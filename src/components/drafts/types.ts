@@ -17,6 +17,8 @@ export type DraftDTO = {
   finalText: string | null;
   sources: DraftSource[];
   quality: DraftQuality | null;
+  /** "simulated" for the offline writer (voice stream). */
+  model?: string | null;
   readyAt: string | null;
   updatedAt: string;
   createdAt: string;

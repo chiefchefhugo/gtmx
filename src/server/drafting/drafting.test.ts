@@ -87,7 +87,8 @@ describe("generateDraft", () => {
     if (r.status !== "ok") throw new Error("expected ok");
     draftId = r.draft.id;
     expect(r.draft.text).toContain("Hi Anna");
-    expect(r.draft.text).toContain("[STUB DRAFT]");
+    expect(r.draft.text).not.toContain("[STUB");
+    expect(r.draft.model).toBe("simulated");
     expect(r.quality).toMatchObject({ unique: true, grounded: true, clean: true });
     expect(r.versions).toHaveLength(1);
     expect(r.draft.sources.length).toBeGreaterThan(0);

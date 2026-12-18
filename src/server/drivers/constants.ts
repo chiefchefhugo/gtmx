@@ -38,6 +38,9 @@ export type DriverSeed = {
   sourceUrl?: string | null;
   lastChecked?: string | null;
   confidence: DriverConfidence;
+  /** Finnish name and description, for Finnish drafts (voice stream, additive). Null/absent: the writer restructures the sentence. */
+  nameFi?: string | null;
+  descriptionFi?: string | null;
 };
 
 /** Driver as the UI sees it (dates as ISO strings). */
