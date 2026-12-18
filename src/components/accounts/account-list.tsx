@@ -7,7 +7,7 @@ import { loadAccounts } from "@/app/(app)/accounts/actions";
 import type { AccountListItem, Page } from "@/lib/types";
 import { Hint } from "../ui/hint";
 import { Icon } from "../ui/icon";
-import { Empty } from "../ui/section";
+import { Empty, EmptyButton, EmptyLink } from "../ui/section";
 
 const SORTS = [
   { key: "name", label: "A–Z", hint: "Alphabetical" },
@@ -347,7 +347,17 @@ export function AccountList({
       </div>
 
       {items.length === 0 ? (
-        <Empty>{q || hasFilter ? "No accounts match these filters." : "No accounts yet. Import a spreadsheet to start."}</Empty>
+        <Empty
+          action={
+            q || hasFilter ? (
+              <EmptyButton onClick={() => setParams({ q: null, owner: null, status: null, starred: null, country: null, driver: null })}>Clear search and filters</EmptyButton>
+            ) : (
+              <EmptyLink href="/import">Import accounts</EmptyLink>
+            )
+          }
+        >
+          {q || hasFilter ? "No accounts match. Loosen a filter or check the spelling." : "No accounts yet. A spreadsheet from your CRM is the fastest start."}
+        </Empty>
       ) : (
         <ul>
           {items.map((a, i) => {

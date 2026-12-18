@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Dashboard } from "@/lib/types";
-import { Empty, Section } from "../ui/section";
+import { Empty, EmptyLink, Section } from "../ui/section";
 
 type Hit = { kind: string; id: string; title: string; subtitle: string | null };
 
@@ -51,7 +51,7 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
       {searching ? (
         <Section id="results" title="People" size="micro">
           {hits.length === 0 ? (
-            <Empty>No one matches yet.</Empty>
+            <Empty action={<EmptyLink href="/import">Import people</EmptyLink>}>No one matches. Try a surname or the start of an email address.</Empty>
           ) : (
             <ul className="stagger">
               {hits.map((h, i) => (
@@ -70,7 +70,7 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
       ) : (
         <Section id="suggested" title="Worth a message today" aside="Most pressing first">
           {suggested.length === 0 ? (
-            <Empty>No one stands out right now. Search above.</Empty>
+            <Empty action={<EmptyLink href="/settings/drivers">Add a business driver</EmptyLink>}>No one stands out right now. Search above, or add a reason to write.</Empty>
           ) : (
             <ul className="stagger">
               {suggested.map((s, i) => (

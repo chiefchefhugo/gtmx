@@ -39,7 +39,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 const ZONES = ["Europe/London", "Europe/Helsinki", "Europe/Stockholm", "Europe/Berlin", "Europe/Paris", "UTC"];
 
-export function ProfileForm({ initial }: { initial: { name: string; emailSignature: string; defaultLanguage: "en" | "fi"; timeZone: string } }) {
+export function ProfileForm({ initial }: { initial: { name: string; emailSignature: string; defaultLanguage: "en" | "fi"; timeZone: string; sells?: string } }) {
   const [p, setP] = useState(initial);
   const [r, setR] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +85,10 @@ export function ProfileForm({ initial }: { initial: { name: string; emailSignatu
           ))}
         </div>
       </fieldset>
+      {/* onboarding stream */}
+      <Field label="What you sell, in one line" hint="Drafts, briefs and the Claude connector use your words. For example: payroll software for recruitment agencies.">
+        <input className={input} value={p.sells ?? ""} maxLength={240} onChange={(e) => setP({ ...p, sells: e.target.value })} />
+      </Field>
       <Field label="Email signature" hint="Added under drafts. Plain text.">
         <textarea
           className={`${input} h-auto min-h-28 py-2.5 leading-relaxed`}

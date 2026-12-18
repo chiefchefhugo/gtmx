@@ -232,7 +232,7 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
             </ul>
           </div>
         ))}
-        {items.length === 0 && <p className="py-6 text-ink-3">No drivers yet. Press N to add one, I to import, or install a preset.</p>}
+        {items.length === 0 && <p className="py-6 text-ink-3">No drivers yet. A driver is a reason to write now, such as a deadline, a funding round or a new leader. Install a preset above, or press N to add your own.</p>}
       </section>
 
       <div className={`flex min-w-0 flex-col gap-10 lg:col-span-7 ${side ? "" : "max-lg:order-first"}`}>

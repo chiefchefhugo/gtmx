@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Suggestion } from "./types";
-import { Empty } from "../ui/section";
+import { Empty, EmptyLink } from "../ui/section";
 
 /** Worth a message: numbered, one line on why, the signal word on the right. */
 export function Suggestions({ items }: { items: Suggestion[] }) {
-  if (items.length === 0) return <Empty>No one stands out right now.</Empty>;
+  if (items.length === 0) return <Empty action={<EmptyLink href="/settings/drivers">Add a business driver</EmptyLink>}>No one stands out yet. A reason to write now, such as a deadline or a new role, makes people appear here.</Empty>;
   return (
     <ul className="stagger">
       {items.map((r, i) => (

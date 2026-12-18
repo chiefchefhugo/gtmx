@@ -18,6 +18,8 @@ export type SenderSettings = {
   timeZone: string;
   /** Default follow-up offset for "Mark as sent". */
   followUpDays: number;
+  /** onboarding stream: what the seller sells, in one line (Settings profile). Empty when not set. */
+  sells: string;
 };
 
 export const DEFAULT_FOLLOW_UP_DAYS = 7;
@@ -37,6 +39,7 @@ export async function getSenderSettings(db: Db): Promise<SenderSettings> {
     firstName: name ? name.split(/\s+/)[0] : undefined,
     language,
     timeZone,
+    sells: saved?.sells?.trim() ?? "",
     followUpDays: typeof days === "number" && days > 0 && days <= 90 ? days : DEFAULT_FOLLOW_UP_DAYS,
   };
 }

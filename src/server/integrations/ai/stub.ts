@@ -186,7 +186,7 @@ function stubDraft(input: DraftInput): DraftOutput {
     follow_up: [past ? `It builds on our last exchange on ${past.date}: ${lowerFirst(stripDot(past.summary))}.` : "It builds on our last exchange.", past ? `Jatkoa viestiimme ${past.date}.` : "Jatkoa aiempaan viestiimme."],
   };
   const second = (whyNow[angle] ?? whyNow.peer_proof)[fi ? 1 : 0];
-  const productLine = product ? (fi ? `${product.name}: ${lowerFirst(stripDot(product.oneLiner))}.` : `${product.name} gives you ${lowerFirst(stripDot(product.oneLiner)).replace(/^one /, "one ")}.`) : "";
+  const productLine = product ? (fi ? `${product.name}: ${lowerFirst(stripDot(product.oneLiner))}.` : `${product.name} gives you ${lowerFirst(stripDot(product.oneLiner)).replace(/^one /, "one ")}.`) : input.sellerOffer ? (fi ? `Tarjoamme: ${lowerFirst(stripDot(input.sellerOffer))}.` : `What I do: ${lowerFirst(stripDot(input.sellerOffer))}.`) : "";
   const steer = input.steer ? `${input.steer.trim().replace(/^./, (c) => c.toUpperCase()).replace(/([^.!?])$/, "$1.")}` : "";
   const slots = input.slots?.slice(0, 3) ?? [];
   const ctasEn = slots.length

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Teammate } from "./types";
-import { Empty } from "../ui/section";
+import { Empty, EmptyLink } from "../ui/section";
 
 /** Compact team requests for the Today panel: square monogram, one request per line. */
 export function TeamRequests({ team, max = 3 }: { team: Teammate[]; max?: number }) {
@@ -8,7 +8,7 @@ export function TeamRequests({ team, max = 3 }: { team: Teammate[]; max?: number
   const rows: { t: Teammate; ti: number; r: Teammate["requests"][number] }[] = [];
   for (let k = 0; rows.length < max && team.some((t) => t.requests[k]); k++)
     team.forEach((t, ti) => t.requests[k] && rows.length < max && rows.push({ t, ti, r: t.requests[k] }));
-  if (rows.length === 0) return <Empty>No open requests from the team.</Empty>;
+  if (rows.length === 0) return <Empty action={<EmptyLink href="/team">Copy a request link</EmptyLink>}>No open requests. Colleagues can ask you for a contact without an account, using their own link.</Empty>;
   return (
     <ul className="flex flex-col gap-3">
       {rows.map(({ t, ti, r }) => (

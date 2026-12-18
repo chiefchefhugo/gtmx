@@ -285,7 +285,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               ))}
               {(searching || empty) && (
                 <li role="presentation" className="px-4 py-4 text-small text-ink-3" aria-live="polite">
-                  {searching ? "Searching" : `Nothing found for "${query.trim()}"`}
+                  {searching ? "Searching" : `Nothing found for "${query.trim()}". Try a company, a person or a driver name.`}
                 </li>
               )}
             </ul>

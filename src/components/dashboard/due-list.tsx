@@ -6,7 +6,7 @@ import { markDone, snooze, undoDue, type DueUndo } from "@/app/(app)/_data/actio
 import { useToast } from "../ui/toast";
 import type { DueItem } from "./types";
 import { Hint } from "../ui/hint";
-import { Empty } from "../ui/section";
+import { Empty, EmptyLink } from "../ui/section";
 
 const tagStyle: Record<DueItem["tag"], string> = {
   Overdue: "text-signal",
@@ -74,7 +74,7 @@ export function DueList({ items, compact = false }: { items: DueItem[]; compact?
   const done = (id: string, who: string) => act(id, `Done: ${who}`, () => markDone(id));
   const later = (id: string, who: string) => act(id, `Snoozed ${who} for a week`, () => snooze(id, 7));
 
-  if (visible.length === 0) return <Empty>Nothing due. Good place to be.</Empty>;
+  if (visible.length === 0) return <Empty action={<EmptyLink href="/drafts/new">Write to someone new</EmptyLink>}>Nothing due. Promised dates and replies you owe will land here.</Empty>;
 
   return (
     <ul className="stagger">

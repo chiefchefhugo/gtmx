@@ -17,6 +17,8 @@ import { headers } from "next/headers";
 import { ConnectorSection } from "@/components/connector/settings-section";
 import { connectorEnabled, listConnections } from "@/server/mcp/oauth";
 import { publicOrigin, resourceUrl } from "@/server/mcp/config";
+import { WelcomeLinks } from "@/components/onboarding/welcome-links"; // onboarding stream
+import { isDemoMode } from "@/server/onboarding/state";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -111,6 +113,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-col gap-14">
         <Block id="profile" n={1} title="Profile" lead="How drafts sign off, and which language and clock GTMx uses.">
           <ProfileForm initial={profile} />
+          <WelcomeLinks demo={isDemoMode()} />
         </Block>
 
         <Block id="followups" n={2} title="Follow-ups" lead="When an email of yours gets no reply, Today shows it under No reply. The follow-up is drafted only when you open it.">

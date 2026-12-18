@@ -80,7 +80,7 @@ test("keyboard: skip link and visible focus ring", async ({ page, isMobile }) =>
   const outline = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement;
     const s = getComputedStyle(el);
-    return { inMain: !!el.closest("main"), width: s.outlineWidth, style: s.outlineStyle };
+    return { inMain: !!el.closest("main, [aria-label=\"Demo workspace\"]"), width: s.outlineWidth, style: s.outlineStyle };
   });
   expect(outline.inMain).toBe(true);
   expect(outline.style).not.toBe("none");

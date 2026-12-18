@@ -7,6 +7,7 @@ import { getDb } from "@/server/db/client";
 import { getPreCallBrief, type PreCallBrief } from "@/server/calls/brief";
 import { isUuid } from "@/server/http";
 import { STAGE_LABELS } from "@/lib/types";
+import { isDemoMode, recordMilestone } from "@/server/onboarding/state"; // onboarding stream
 
 export const metadata: Metadata = { title: "Pre-call brief" };
 
@@ -33,8 +34,10 @@ export default async function BriefPage({ params, searchParams }: Props) {
   const { id } = await params;
   const { contactId } = await searchParams;
   if (!isUuid(id)) notFound();
-  const b: PreCallBrief | null = await getPreCallBrief(await getDb(), id, { contactId: isUuid(contactId) ? contactId : null });
+  const db = await getDb();
+  const b: PreCallBrief | null = await getPreCallBrief(db, id, { contactId: isUuid(contactId) ? contactId : null });
   if (!b) notFound();
+  if (isDemoMode()) await recordMilestone(db, "precall_brief"); // onboarding stream: ticks "Open a pre-call brief"
   const m = b.whyNow.driver;
 
   return (

@@ -64,7 +64,7 @@ export async function buildWritingBrief(db: Db, o: BriefOptions) {
     request: { contactId: o.contactId, channel: i.channel, language: i.language, formality: i.formality ?? "formal", angle: i.angle ?? null, angleLabel: i.angle ? angleLabel(i.angle) : "Best fit (choose)" },
     contact: { id: a.contact.id, name: a.contact.fullName, firstName: a.contact.firstName ?? a.contact.fullName.split(/\s+/)[0], title: a.contact.title },
     account: { id: a.account.id, name: a.account.name, callItBy: i.accountName ?? a.account.name, industry: a.account.industry, country: a.account.hqCountry, sizeBand: a.account.sizeBand },
-    seller: { firstName: i.senderName ?? null },
+    seller: { firstName: i.senderName ?? null, sells: i.sellerOffer ?? null },
     whyNow: drivers,
     facts,
     pastTouches,
@@ -107,6 +107,7 @@ export function renderBrief(b: WritingBrief): string {
       `- contact: ${b.contact.name}${b.contact.title ? `, ${b.contact.title}` : ""} (greet as ${b.contact.firstName})`,
       `- account: ${b.account.name}${b.account.industry ? `, ${b.account.industry}` : ""}${b.account.country ? `, ${b.account.country}` : ""} (call it "${b.account.callItBy}")`,
       `- seller signs off as: ${b.seller.firstName ?? "(no name set)"}`,
+      ...(b.seller.sells ? [`- what the seller sells (their words): ${b.seller.sells}`] : []),
     ]),
     sec("How to work", b.workflow),
     sec(

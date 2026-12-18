@@ -96,6 +96,7 @@ export function draftUser(i: DraftInput): string {
       i.accountName && i.account && i.accountName !== i.account.name ? `call the company: ${i.accountName}` : "",
       `requested angle: ${i.angle ?? "(choose)"}`,
       i.senderName ? `seller first name: ${i.senderName}` : "",
+      i.sellerOffer ? `what the seller sells (their own words; any product example in the instructions is only an example): ${i.sellerOffer}` : "",
       `variation: ${i.variation ?? 0}`,
     ].filter(Boolean)),
     block("Facts (id: claim)", i.facts.map((f) => `- ${f.id}: ${f.claim}`)),

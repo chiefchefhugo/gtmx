@@ -1,0 +1,69 @@
+/* onboarding stream: sign-in entrance, welcome slides, demo guide. Transform and opacity only. */
+
+@keyframes gtmx-rise {
+  from {
+    transform: translate3d(0, 16px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.signin-rise {
+  animation: gtmx-rise var(--duration-slow) var(--ease-out) both;
+}
+.signin-rise-2 {
+  animation-delay: 80ms;
+}
+
+@keyframes gtmx-slide-next {
+  from {
+    transform: translate3d(48px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes gtmx-slide-prev {
+  from {
+    transform: translate3d(-48px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.welcome-slide {
+  animation: gtmx-slide-next var(--duration-slow) var(--ease-out) both;
+}
+.welcome-slide[data-dir="prev"] {
+  animation-name: gtmx-slide-prev;
+}
+
+@keyframes gtmx-sheet-up {
+  from {
+    transform: translate3d(0, 24px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.guide-sheet {
+  animation: gtmx-sheet-up var(--duration-base) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-rise,
+  .welcome-slide,
+  .welcome-slide[data-dir],
+  .guide-sheet {
+    animation: gtmx-fade 120ms linear both;
+    animation-delay: 0ms;
+  }
+}
