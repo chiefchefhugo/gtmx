@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 
 /**
- * Smoke suite: the main journeys, on desktop (1440) and phone (390).
+ * Smoke suite: the main journeys, on desktop (1440) and phone (iPhone 16, 393).
  * Data is invented (e2e/prepare-db.ts). AI runs in stub mode, so drafts are deterministic.
  */
 

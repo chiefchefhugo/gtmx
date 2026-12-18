@@ -640,7 +640,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
       {/* Phone: action bar and tools sheet */}
       {!readOnly && (
         <div
-          className={`fixed inset-x-0 z-20 grid grid-cols-3 gap-2 border-t border-rule bg-paper/95 py-2 pr-[5.25rem] pl-4 backdrop-blur-md lg:hidden ${
+          className={`fixed inset-x-0 z-20 grid grid-cols-3 gap-2 border-t border-rule bg-paper py-2 px-4 lg:hidden ${
             focus ? "bottom-0 pb-[calc(0.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))]"
           }`}
         >
