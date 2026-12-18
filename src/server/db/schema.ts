@@ -486,6 +486,13 @@ export const voiceProfiles = pgTable("voice_profiles", {
   examples: jsonb("examples").$type<string[]>().notNull().default([]),
   bannedPhrases: text("banned_phrases").array().notNull().default(sql`'{}'::text[]`),
   objectionStyles: jsonb("objection_styles").$type<ObjectionStyle[]>().notNull().default([]),
+  // --- stream: ai (intelligence) ---
+  /** Learned style card (plain text) built from sent mail by src/server/intelligence/style.ts. Read by the drafter. */
+  styleCard: text("style_card"),
+  /** Deterministic stats behind the style card (lengths, greetings, sign-offs, formality, overused phrases). */
+  styleStats: jsonb("style_stats").$type<Record<string, unknown>>(),
+  styleCardUpdatedAt: timestamp("style_card_updated_at", { withTimezone: true }),
+  // --- end stream: ai ---
   updatedAt: updated(),
 });
 
@@ -520,6 +527,15 @@ export const aiAuditLog = pgTable(
     inputChars: integer("input_chars").notNull(),
     outputChars: integer("output_chars").notNull().default(0),
     stub: boolean("stub").notNull().default(false),
+    // --- stream: ai (intelligence) --- token usage and cost estimate; never content.
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    costUsd: real("cost_usd").notNull().default(0),
+    /** ok | error | refused_budget | fallback_stub */
+    status: text("status").notNull().default("ok"),
+    // --- end stream: ai ---
   },
   (t) => [index("ai_audit_at_idx").on(t.at)],
 );

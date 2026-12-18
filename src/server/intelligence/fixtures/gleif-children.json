@@ -1,0 +1,5 @@
+{ "meta": { "pagination": { "total": 3 } }, "data": [
+  { "type": "lei-records", "id": "5299000000000000DE01", "attributes": { "lei": "5299000000000000DE01", "entity": { "legalName": { "name": "Esimerkki GmbH" }, "legalAddress": { "country": "DE" } } } },
+  { "type": "lei-records", "id": "2594000000000000PL01", "attributes": { "lei": "2594000000000000PL01", "entity": { "legalName": { "name": "Esimerkki Polska Sp. z o.o." }, "legalAddress": { "country": "PL" } } } },
+  { "type": "lei-records", "id": "5493000000000000SE01", "attributes": { "lei": "5493000000000000SE01", "entity": { "legalName": { "name": "Esimerkki Sverige AB" }, "legalAddress": { "country": "SE" } } } }
+] }

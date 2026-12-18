@@ -28,3 +28,8 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | POST | `/api/slots` | `{ emails, from?, days, durationMin, timeZone, language }` → free slots with labels |
 | GET | `/api/directory?q` | Company directory search (stub) |
 | POST | `/api/drafts` | `{ contactId, channel, language?, steer?, slots? }` → grounded draft (stub AI) or 422 needs_research |
+<!-- stream: ai (intelligence) -->
+| GET | `/api/intelligence/usage` | `{ mode, month, spendUsd, calls, inputTokens, outputTokens, budgetUsd, remainingUsd, overBudget, hardStop }` |
+| POST | `/api/intelligence/style` | Rebuild the style card from sent mail → `{ card, stats, source, sampleSize, stored }` |
+| POST | `/api/intelligence/research` | `{ accountId, applyLocations? }` → 201 brief + facts added + GLEIF location suggestions, or 422 needs_research |
+<!-- end stream: ai -->

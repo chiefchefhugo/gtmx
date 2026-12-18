@@ -4,6 +4,7 @@ import * as S from "../db/schema";
 import { FREEMAIL, normalizeEmail, splitName } from "../lib/normalize";
 import type { M365Provider, MailMessage } from "../integrations/m365/types";
 import { getAi } from "../integrations/ai";
+import { updateAccountMemory } from "../intelligence/memory";
 
 const DAY = 86_400_000;
 /** Inbound categories that are sales-related enough to land in the Review tray when unmatched. */
@@ -166,19 +167,27 @@ export async function ingestMessage(
       .where(inArray(S.contacts.id, contactIds));
   }
 
-  // Append-only account memory.
+  // Append-only account memory + key dates ("come back in January") — see src/server/intelligence/memory.ts.
   const who = people.map((p) => p.name || p.email).join(", ");
-  await db.insert(S.accountMemory).values({
+  await updateAccountMemory(db, {
     accountId,
-    sourceInteractionId: row.id,
-    entry: `${occurredAt.toISOString().slice(0, 10)} ${direction === "outbound" ? "Sent to" : "Reply from"} ${who}: ${cls.summary}`,
+    contactId: contactIds[0] ?? null,
+    interactionId: row.id,
+    direction,
+    category: cls.category,
+    summary: cls.summary,
+    who,
+    occurredAt,
+    subject: msg.subject,
+    body: msg.uniqueBody,
+    datesMentioned: cls.datesMentioned,
   });
 
-  await applyFollowUps(db, { accountId, contactId: contactIds[0] ?? null, interactionId: row.id, direction, category: cls.category, dates: cls.datesMentioned, occurredAt, now });
+  await applyFollowUps(db, { accountId, contactId: contactIds[0] ?? null, interactionId: row.id, direction, category: cls.category, occurredAt, now });
   return { status: "logged", interactionId: row.id, accountId };
 }
 
-/** Outbound mail sets a follow-up; replies close it; "not now" sets a key date; unsubscribe blocks drafts. */
+/** Outbound mail sets a follow-up; replies close it; unsubscribe blocks drafts. (Key dates: intelligence/memory.ts.) */
 async function applyFollowUps(
   db: Db,
   a: {
@@ -187,7 +196,6 @@ async function applyFollowUps(
     interactionId: string;
     direction: "outbound" | "inbound";
     category: string;
-    dates: { date: string; phrase: string }[];
     occurredAt: Date;
     now: Date;
   },
@@ -223,16 +231,6 @@ async function applyFollowUps(
   // Inbound: a real reply closes the pending follow-up (out-of-office does not).
   if (a.category !== "out_of_office") {
     await db.update(S.tasks).set({ status: "done", completedAt: a.now }).where(openFollowUps);
-  }
-  if ((a.category === "not_now" || a.category === "out_of_office") && a.dates.length) {
-    const d = a.dates[0];
-    await db.insert(S.keyDates).values({
-      accountId: a.accountId,
-      contactId: a.contactId,
-      date: d.date,
-      reason: a.category === "out_of_office" ? `Back from leave (“${d.phrase}”)` : `Asked to reconnect (“${d.phrase}”)`,
-      sourceInteractionId: a.interactionId,
-    });
   }
   if (a.category === "unsubscribe" && a.contactId) {
     await db.update(S.contacts).set({ doNotContact: true }).where(eq(S.contacts.id, a.contactId));

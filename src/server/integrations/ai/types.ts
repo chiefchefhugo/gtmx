@@ -25,6 +25,9 @@ export type Classification = {
   summary: string; // one line, <= 20 words, English
   language: "en" | "fi" | "other";
   confidence: number; // 0..1
+  /** Set by real providers. Optional so the stub stays valid. */
+  model?: string;
+  usage?: AiUsage;
 };
 
 export type ClassifyInput = {
@@ -48,6 +51,17 @@ export type DraftInput = {
   products: { name: string; oneLiner: string }[];
   slots?: string[];
   steer?: string;
+  // Optional, additive (intelligence stream). Providers must cope with them missing.
+  /** Account name/industry/country, so the opener can be account-specific. */
+  account?: { name: string; industry?: string | null; country?: string | null };
+  /** Latest research brief text, if any. */
+  researchBrief?: string;
+  /** Angles used in earlier messages to this account, newest first. The drafter rotates away from them. */
+  recentAngles?: string[];
+  /** Finnish register. Default formal (te/Teidän) unless memory says the contact uses sinä. */
+  formality?: "formal" | "informal";
+  /** false marks a batch/background draft, refused first when the monthly budget is spent. */
+  essential?: boolean;
 };
 
 export type DraftOutput =
@@ -60,11 +74,46 @@ export type DraftOutput =
       pastInteractionsReferenced: string[];
       noteForSeller: string;
       model: string;
+      usage?: AiUsage;
     }
-  | { status: "needs_research"; missing: string[]; model: string };
+  | { status: "needs_research"; missing: string[]; model: string; usage?: AiUsage };
+
+/** Token usage of one provider call (summed over retries/repairs). Never contains content. */
+export type AiUsage = {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  costUsd: number;
+};
+
+/** Style-card learning input: the user's own sent emails (outbound), newest first. */
+export type StyleCardInput = {
+  emails: { subject: string; body: string; language?: string | null }[];
+  /** Deterministic stats computed first (see intelligence/style.ts); the model refines, never contradicts, them. */
+  stats: Record<string, unknown>;
+  currentCard?: string | null;
+};
+export type StyleCardOutput = { card: string; model: string; usage?: AiUsage };
+
+export type ResearchBriefInput = {
+  accountId: string;
+  accountName: string;
+  country?: string | null;
+  facts: { id: string; claim: string; sourceUrl?: string | null; foundAt: string }[];
+  products: { name: string; oneLiner: string }[];
+};
+export type ResearchBriefOutput =
+  | { status: "ok"; text: string; pitchAngle: string; factIds: string[]; model: string; usage?: AiUsage }
+  | { status: "needs_research"; missing: string[]; model: string; usage?: AiUsage };
 
 export interface AiProvider {
   readonly mode: "stub" | "anthropic";
   classify(input: ClassifyInput): Promise<Classification>;
   draft(input: DraftInput): Promise<DraftOutput>;
+  /** Optional: providers without it get the deterministic style card. */
+  styleCard?(input: StyleCardInput): Promise<StyleCardOutput>;
+  /** Optional: providers without it get the deterministic fact-list brief. */
+  researchBrief?(input: ResearchBriefInput): Promise<ResearchBriefOutput>;
 }

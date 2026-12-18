@@ -15,6 +15,13 @@
       "when": 1797552917355,
       "tag": "0001_sync_state",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797580691093,
+      "tag": "0002_ai_intelligence",
+      "breakpoints": true
     }
   ]
 }
