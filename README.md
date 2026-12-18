@@ -23,4 +23,6 @@ Stop `pnpm dev` before running `pnpm db:seed` (PGlite allows one process per dat
 | `src/app/api/**`, `src/server/**`, `drizzle/**`, `scripts/**` | back end | API, DB schema, import, integrations |
 | `src/lib/types.ts` | shared | Domain types (client-safe) |
 
-See `docs/` for the plan, data model, API and decisions.
+Sample import files with invented data: `samples/accounts.xlsx`, `samples/accounts.csv`, `samples/contacts.csv` (`npx tsx scripts/make-samples.ts 300` regenerates them).
+
+See `docs/DATA_MODEL.md`, `docs/API.md` and `docs/DECISIONS.md`.

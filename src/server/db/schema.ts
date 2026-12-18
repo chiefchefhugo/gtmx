@@ -523,3 +523,10 @@ export const aiAuditLog = pgTable(
   },
   (t) => [index("ai_audit_at_idx").on(t.at)],
 );
+
+/** Small key-value store for integration cursors (Graph delta links, subscription ids). */
+export const syncState = pgTable("sync_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updated(),
+});

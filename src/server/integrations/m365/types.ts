@@ -1,0 +1,40 @@
+/**
+ * Microsoft 365 boundary. The real implementation (MSAL + Microsoft Graph,
+ * delegated Mail.Read, Calendars.ReadBasic, User.ReadBasic.All, offline_access)
+ * lands after IT approval / a test tenant. Until then `stub` serves fake data.
+ * Shapes follow the Graph fields the intelligence spec keeps.
+ */
+export type MailAddress = { name?: string; address: string };
+
+export type MailMessage = {
+  id: string;
+  internetMessageId: string;
+  conversationId: string;
+  from: MailAddress;
+  toRecipients: MailAddress[];
+  ccRecipients: MailAddress[];
+  sentDateTime: string; // ISO
+  subject: string;
+  /** New text only, without quoted history (Graph uniqueBody). */
+  uniqueBody: string;
+  bodyPreview: string;
+  inReplyTo?: string;
+  isAutoReply?: boolean;
+};
+
+export type MailDelta = { messages: MailMessage[]; deltaLink: string };
+
+export type BusyInterval = { start: string; end: string };
+export type Schedule = { email: string; busy: BusyInterval[]; workingHours?: { start: string; end: string; timeZone: string } };
+
+export type DirectoryPerson = { id: string; displayName: string; email: string; jobTitle?: string };
+
+export interface M365Provider {
+  readonly mode: "stub" | "graph";
+  /** The signed-in user's own address and tenant domains (internal mail is never prospect activity). */
+  me(): Promise<{ email: string; name: string; tenantDomains: string[] }>;
+  /** Changes in Inbox / Sent Items since the stored delta link (null = initial sync window). */
+  mailDelta(folder: "inbox" | "sentitems", deltaLink: string | null): Promise<MailDelta>;
+  getSchedule(emails: string[], startIso: string, endIso: string): Promise<Schedule[]>;
+  searchDirectory(query: string): Promise<DirectoryPerson[]>;
+}
