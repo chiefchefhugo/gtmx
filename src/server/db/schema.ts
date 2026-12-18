@@ -1,0 +1,532 @@
+/**
+ * GTMx data model (phase 0/1). Accounts, contacts and interactions are the heart;
+ * everything else hangs off them. See docs/DATA_MODEL.md for the why.
+ *
+ * Conventions: uuid primary keys, timestamptz everywhere, ISO 3166-1 alpha-2
+ * country codes, lower-cased emails and domains.
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+// ---------- enums ----------
+export const accountStatus = pgEnum("account_status", [
+  "prospect",
+  "engaged",
+  "customer",
+  "paused",
+  "disqualified",
+]);
+export const locationType = pgEnum("location_type", ["hq", "subsidiary", "branch"]);
+export const seniority = pgEnum("seniority", ["c_level", "vp", "director", "head", "manager", "specialist", "other"]);
+export const contactStatus = pgEnum("contact_status", ["active", "left", "bounced"]);
+export const language = pgEnum("language", ["en", "fi", "sv", "other"]);
+export const channel = pgEnum("channel", ["email", "linkedin", "call", "meeting", "note"]);
+export const direction = pgEnum("direction", ["outbound", "inbound", "internal"]);
+export const keyDateStatus = pgEnum("key_date_status", ["open", "done", "dismissed"]);
+export const triggerType = pgEnum("trigger_type", ["mandate", "news", "job_change", "funding", "other"]);
+export const campaignStatus = pgEnum("campaign_status", ["draft", "active", "paused", "done"]);
+export const draftStatus = pgEnum("draft_status", ["draft", "sent", "discarded"]);
+export const taskType = pgEnum("task_type", ["follow_up", "call", "research", "request", "other"]);
+export const taskStatus = pgEnum("task_status", ["open", "done", "snoozed"]);
+export const taskSource = pgEnum("task_source", ["app", "voice", "request_link", "auto"]);
+export const stage = pgEnum("opportunity_stage", ["booked", "held", "opportunity", "proposal", "won", "lost"]);
+export const importKind = pgEnum("import_kind", ["accounts", "contacts"]);
+export const importStatus = pgEnum("import_status", ["previewed", "running", "done", "failed"]);
+
+const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updated = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+// ---------- team ----------
+/** Teammates: account owners and colleagues whose calendars we may check. `isMe` marks the user. */
+export const teammates = pgTable(
+  "teammates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    role: text("role"),
+    isMe: boolean("is_me").notNull().default(false),
+    isKeyPerson: boolean("is_key_person").notNull().default(false),
+    calendarAccess: boolean("calendar_access").notNull().default(false),
+    /** Secret token for the no-login request link. Rotate to revoke. */
+    requestLinkToken: text("request_link_token"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [uniqueIndex("teammates_email_uq").on(t.email), uniqueIndex("teammates_token_uq").on(t.requestLinkToken)],
+);
+
+// ---------- accounts ----------
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Normalised name used for fuzzy de-duplication when no domain is known. */
+    nameKey: text("name_key").notNull(),
+    /** First domain is primary. Used to match email to accounts. */
+    domains: text("domains").array().notNull().default(sql`'{}'::text[]`),
+    website: text("website"),
+    industry: text("industry"),
+    description: text("description"),
+    employeeCount: integer("employee_count"),
+    sizeBand: text("size_band"),
+    revenueBand: text("revenue_band"),
+    hqCountry: text("hq_country"),
+    /** Finnish Business ID (Y-tunnus), verified against YTJ before registry data is attached. */
+    businessId: text("business_id"),
+    lei: text("lei"),
+    /** Parent group LEI from GLEIF level 2; links accounts in the same company group for recall. */
+    parentLei: text("parent_lei"),
+    starred: boolean("starred").notNull().default(false),
+    /** 0..1, computed from subsidiary countries against the mandate table. */
+    mandateScore: real("mandate_score"),
+    /** 0..1, industry/size/country match to the seller's best customers. */
+    fitScore: real("fit_score"),
+    status: accountStatus("status").notNull().default("prospect"),
+    ownerId: uuid("owner_id").references(() => teammates.id, { onDelete: "set null" }),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    notes: text("notes"),
+    /** Free-form extra columns from imports, kept so nothing the user curated is lost. */
+    extra: jsonb("extra").$type<Record<string, string>>().notNull().default({}),
+    source: text("source"),
+    lastTouchAt: timestamp("last_touch_at", { withTimezone: true }),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index("accounts_name_key_idx").on(t.nameKey),
+    index("accounts_domains_gin").using("gin", t.domains),
+    index("accounts_owner_idx").on(t.ownerId),
+    index("accounts_status_idx").on(t.status),
+    index("accounts_hq_country_idx").on(t.hqCountry),
+    index("accounts_last_touch_idx").on(t.lastTouchAt),
+    index("accounts_business_id_idx").on(t.businessId),
+    index("accounts_parent_lei_idx").on(t.parentLei),
+  ],
+);
+
+/** Where an account operates. Drives mandate and country campaigns. */
+export const accountLocations = pgTable(
+  "account_locations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    country: text("country").notNull(),
+    entityName: text("entity_name"),
+    type: locationType("type").notNull().default("subsidiary"),
+    source: text("source"),
+    createdAt: created(),
+  },
+  (t) => [
+    index("locations_account_idx").on(t.accountId),
+    index("locations_country_idx").on(t.country),
+    uniqueIndex("locations_account_country_type_uq").on(t.accountId, t.country, t.type),
+  ],
+);
+
+// ---------- contacts ----------
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    fullName: text("full_name").notNull(),
+    title: text("title"),
+    function: text("function"),
+    seniority: seniority("seniority"),
+    email: text("email"),
+    phone: text("phone"),
+    linkedinUrl: text("linkedin_url"),
+    startedAt: date("started_at"),
+    language: language("language"),
+    status: contactStatus("status").notNull().default("active"),
+    /** Set on unsubscribe or by hand. Blocks drafts to this person. */
+    doNotContact: boolean("do_not_contact").notNull().default(false),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }),
+    extra: jsonb("extra").$type<Record<string, string>>().notNull().default({}),
+    source: text("source"),
+    lastTouchAt: timestamp("last_touch_at", { withTimezone: true }),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("contacts_email_uq").on(t.email),
+    index("contacts_account_idx").on(t.accountId),
+    index("contacts_name_idx").on(t.fullName),
+  ],
+);
+
+// ---------- interactions (account memory) ----------
+export const interactions = pgTable(
+  "interactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+    channel: channel("channel").notNull(),
+    direction: direction("direction").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    subject: text("subject"),
+    body: text("body"),
+    summary: text("summary"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    outcome: text("outcome"),
+    /** Classifier output (see intelligence spec): category, objection type, confidence, language. */
+    category: text("category"),
+    objectionType: text("objection_type"),
+    confidence: real("confidence"),
+    language: language("language"),
+    /** Unmatched or low-confidence mail waits in the Review tray until the user links it. */
+    needsReview: boolean("needs_review").notNull().default(false),
+    inReplyTo: text("in_reply_to"),
+    /** Graph internetMessageId or similar; makes mail sync idempotent. */
+    sourceMessageId: text("source_message_id"),
+    conversationId: text("conversation_id"),
+    loggedById: uuid("logged_by_id").references(() => teammates.id, { onDelete: "set null" }),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex("interactions_source_msg_uq").on(t.sourceMessageId),
+    index("interactions_account_time_idx").on(t.accountId, t.occurredAt),
+    index("interactions_conversation_idx").on(t.conversationId),
+    index("interactions_review_idx").on(t.needsReview),
+  ],
+);
+
+export const interactionContacts = pgTable(
+  "interaction_contacts",
+  {
+    interactionId: uuid("interaction_id")
+      .notNull()
+      .references(() => interactions.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("to"), // from | to | cc | attendee
+  },
+  (t) => [primaryKey({ columns: [t.interactionId, t.contactId] }), index("ic_contact_idx").on(t.contactId)],
+);
+
+/** "Come back to me in January 2027": promised return dates and other key dates. */
+export const keyDates = pgTable(
+  "key_dates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    date: date("date").notNull(),
+    reason: text("reason").notNull(),
+    sourceInteractionId: uuid("source_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+    status: keyDateStatus("status").notNull().default("open"),
+    createdAt: created(),
+  },
+  (t) => [index("key_dates_date_idx").on(t.status, t.date), index("key_dates_account_idx").on(t.accountId)],
+);
+
+// ---------- fact store ----------
+export const factSource = pgEnum("fact_source", [
+  "web",
+  "registry",
+  "email",
+  "linkedin_manual",
+  "voice",
+  "import",
+  "user",
+]);
+
+/** Every claim a draft may use, with its source and expiry. Drafts may only cite non-expired facts. */
+export const accountFacts = pgTable(
+  "account_facts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    claim: text("claim").notNull(),
+    category: text("category"), // e.g. registry, news, job_ad, mandate, erp, pain
+    source: factSource("source").notNull(),
+    sourceUrl: text("source_url"),
+    sourceInteractionId: uuid("source_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+    confidence: real("confidence"),
+    foundAt: timestamp("found_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+  },
+  (t) => [index("facts_account_idx").on(t.accountId, t.expiresAt)],
+);
+
+/** Append-only running record per account. Never rewritten, so recall stays auditable. */
+export const accountMemory = pgTable(
+  "account_memory",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    entry: text("entry").notNull(),
+    sourceInteractionId: uuid("source_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+    createdAt: created(),
+  },
+  (t) => [index("memory_account_idx").on(t.accountId, t.createdAt)],
+);
+
+/** What a sent email used, so later drafts can avoid repeating it. */
+export const messageFingerprints = pgTable(
+  "message_fingerprints",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    interactionId: uuid("interaction_id")
+      .notNull()
+      .references(() => interactions.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+    openerType: text("opener_type"),
+    angle: text("angle"),
+    proofPoint: text("proof_point"),
+    callToAction: text("call_to_action"),
+    phrases: text("phrases").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("fingerprints_interaction_uq").on(t.interactionId), index("fingerprints_account_idx").on(t.accountId)],
+);
+
+// ---------- research, products, triggers, campaigns ----------
+export type Citation = { title: string; url: string; quote?: string };
+
+export const researchBriefs = pgTable(
+  "research_briefs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    pitchAngle: text("pitch_angle"),
+    citations: jsonb("citations").$type<Citation[]>().notNull().default([]),
+    model: text("model"),
+    generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),
+    staleAfter: timestamp("stale_after", { withTimezone: true }),
+  },
+  (t) => [index("briefs_account_idx").on(t.accountId, t.generatedAt)],
+);
+
+export type ObjectionAnswer = { objection: string; answer: string };
+
+export const products = pgTable("products", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  oneLiner: text("one_liner").notNull(),
+  whoItFits: text("who_it_fits"),
+  triggers: text("triggers").array().notNull().default(sql`'{}'::text[]`),
+  proofPoints: text("proof_points").array().notNull().default(sql`'{}'::text[]`),
+  objections: jsonb("objections").$type<ObjectionAnswer[]>().notNull().default([]),
+  countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+  pricingNotes: text("pricing_notes"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+export const triggers = pgTable(
+  "triggers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: triggerType("type").notNull(),
+    country: text("country"),
+    date: date("date"),
+    title: text("title").notNull(),
+    description: text("description"),
+    sourceUrl: text("source_url"),
+    createdAt: created(),
+  },
+  (t) => [index("triggers_country_date_idx").on(t.country, t.date)],
+);
+
+export type AudienceFilter = {
+  countries?: string[];
+  industries?: string[];
+  sizeBands?: string[];
+  ownerIds?: string[];
+  tags?: string[];
+};
+
+export const campaigns = pgTable("campaigns", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  triggerId: uuid("trigger_id").references(() => triggers.id, { onDelete: "set null" }),
+  productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+  angle: text("angle"),
+  audience: jsonb("audience").$type<AudienceFilter>().notNull().default({}),
+  followUpDays: integer("follow_up_days"),
+  status: campaignStatus("status").notNull().default("draft"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+// ---------- drafting ----------
+export type DraftSource = { kind: "account" | "interaction" | "research" | "product" | "trigger"; id: string; label: string };
+
+export const drafts = pgTable(
+  "drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    campaignId: uuid("campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
+    channel: channel("channel").notNull().default("email"),
+    language: language("language").notNull().default("en"),
+    angle: text("angle"),
+    subject: text("subject"),
+    text: text("text").notNull(),
+    sources: jsonb("sources").$type<DraftSource[]>().notNull().default([]),
+    similarityScore: real("similarity_score"),
+    status: draftStatus("status").notNull().default("draft"),
+    /** The text the user actually sent, when different. Feeds the voice profile. */
+    finalText: text("final_text"),
+    sentInteractionId: uuid("sent_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+    model: text("model"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt)],
+);
+
+// ---------- tasks and pipeline ----------
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: taskType("type").notNull(),
+    title: text("title").notNull(),
+    context: text("context"),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    fromTeammateId: uuid("from_teammate_id").references(() => teammates.id, { onDelete: "set null" }),
+    linkedInteractionId: uuid("linked_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+    status: taskStatus("status").notNull().default("open"),
+    snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
+    source: taskSource("source").notNull().default("app"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index("tasks_status_due_idx").on(t.status, t.dueAt),
+    index("tasks_from_idx").on(t.fromTeammateId),
+    index("tasks_account_idx").on(t.accountId),
+  ],
+);
+
+export const opportunities = pgTable(
+  "opportunities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    ownerId: uuid("owner_id").references(() => teammates.id, { onDelete: "set null" }),
+    stage: stage("stage").notNull().default("booked"),
+    meetingAt: timestamp("meeting_at", { withTimezone: true }),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    sizeEstimate: numeric("size_estimate", { precision: 14, scale: 2 }),
+    currency: text("currency").default("EUR"),
+    nextStep: text("next_step"),
+    closedReason: text("closed_reason"),
+    /** Calendar event id when created from a detected meeting invite. */
+    sourceEventId: text("source_event_id"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index("opps_stage_idx").on(t.stage),
+    index("opps_account_idx").on(t.accountId),
+    uniqueIndex("opps_source_event_uq").on(t.sourceEventId),
+  ],
+);
+
+// ---------- user settings and voice ----------
+export type VoiceRule = { rule: string; example?: string };
+export type ObjectionStyle = { objection: string; howIAnswer: string; example?: string };
+
+/** Single row for the personal-tool phase. Readable and editable by the user. */
+export const voiceProfiles = pgTable("voice_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teammateId: uuid("teammate_id")
+    .notNull()
+    .references(() => teammates.id, { onDelete: "cascade" }),
+  defaultLanguage: language("default_language").notNull().default("en"),
+  defaultFollowUpDays: integer("default_follow_up_days").notNull().default(5),
+  timezone: text("timezone").notNull().default("Europe/London"),
+  rules: jsonb("rules").$type<VoiceRule[]>().notNull().default([]),
+  examples: jsonb("examples").$type<string[]>().notNull().default([]),
+  bannedPhrases: text("banned_phrases").array().notNull().default(sql`'{}'::text[]`),
+  objectionStyles: jsonb("objection_styles").$type<ObjectionStyle[]>().notNull().default([]),
+  updatedAt: updated(),
+});
+
+// ---------- imports and audit ----------
+export type ImportError = { row: number; message: string };
+
+export const importJobs = pgTable("import_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: importKind("kind").notNull(),
+  filename: text("filename").notNull(),
+  status: importStatus("status").notNull().default("previewed"),
+  mapping: jsonb("mapping").$type<Record<string, string>>().notNull().default({}),
+  totalRows: integer("total_rows").notNull().default(0),
+  inserted: integer("inserted").notNull().default(0),
+  updated: integer("updated").notNull().default(0),
+  skipped: integer("skipped").notNull().default(0),
+  errors: jsonb("errors").$type<ImportError[]>().notNull().default([]),
+  createdAt: created(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+});
+
+/** Hard rule: log every call that sends data to a model provider. Content is not stored, only its size and hash. */
+export const aiAuditLog = pgTable(
+  "ai_audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    purpose: text("purpose").notNull(),
+    model: text("model").notNull(),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    inputSha256: text("input_sha256").notNull(),
+    inputChars: integer("input_chars").notNull(),
+    outputChars: integer("output_chars").notNull().default(0),
+    stub: boolean("stub").notNull().default(false),
+  },
+  (t) => [index("ai_audit_at_idx").on(t.at)],
+);
+
+/** Small key-value store for integration cursors (Graph delta links, subscription ids). */
+export const syncState = pgTable("sync_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updated(),
+});

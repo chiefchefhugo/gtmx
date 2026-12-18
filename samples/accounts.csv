@@ -1,0 +1,301 @@
+﻿Yritys;Verkkosivu;Y-tunnus;Toimiala;Henkilöstö;Maa;Tytäryhtiöt;Muistiinpanot
+Kuusipohja Logistiikka Oy;https://www.kuusipohjalogistiikka.example;3000000-0;Logistics;50;Suomi;"Saksa; Ranska";Met at a conference
+Kuusipohja Energia Oy;https://www.kuusipohjaenergia.example;3000001-1;Energy;87;Suomi;Viro;
+Kuusipohja Rakennus Oy;https://www.kuusipohjarakennus.example;3000002-2;Construction;124;Suomi;Ruotsi;
+Kuusipohja Teollisuus Oy;https://www.kuusipohjateollisuus.example;3000003-3;Manufacturing;161;Suomi;"Puola; Belgia";
+Kuusipohja Kauppa Oy;https://www.kuusipohjakauppa.example;3000004-4;Retail;198;Suomi;"Saksa; Ranska";
+Kuusipohja Palvelut Oy;https://www.kuusipohjapalvelut.example;3000005-5;Professional services;235;Suomi;Viro;
+Kuusirauta Logistiikka Oy;https://www.kuusirautalogistiikka.example;3000006-6;Logistics;272;Suomi;Ruotsi;
+Kuusirauta Energia Oy;https://www.kuusirautaenergia.example;3000007-7;Energy;309;Suomi;"Puola; Belgia";Met at a conference
+Kuusirauta Rakennus Oy;https://www.kuusirautarakennus.example;3000008-8;Construction;346;Suomi;"Saksa; Ranska";
+Kuusirauta Teollisuus Oy;https://www.kuusirautateollisuus.example;3000009-9;Manufacturing;383;Suomi;Viro;
+Kuusirauta Kauppa Oy;https://www.kuusirautakauppa.example;3000010-0;Retail;420;Suomi;Ruotsi;
+Kuusirauta Palvelut Oy;https://www.kuusirautapalvelut.example;3000011-1;Professional services;457;Suomi;"Puola; Belgia";
+Kuusivesi Logistiikka Oy;https://www.kuusivesilogistiikka.example;3000012-2;Logistics;494;Suomi;"Saksa; Ranska";
+Kuusivesi Energia Oy;https://www.kuusivesienergia.example;3000013-3;Energy;531;Suomi;Viro;
+Kuusivesi Rakennus Oy;https://www.kuusivesirakennus.example;3000014-4;Construction;568;Suomi;Ruotsi;Met at a conference
+Kuusivesi Teollisuus Oy;https://www.kuusivesiteollisuus.example;3000015-5;Manufacturing;605;Suomi;"Puola; Belgia";
+Kuusivesi Kauppa Oy;https://www.kuusivesikauppa.example;3000016-6;Retail;642;Suomi;"Saksa; Ranska";
+Kuusivesi Palvelut Oy;https://www.kuusivesipalvelut.example;3000017-7;Professional services;679;Suomi;Viro;
+Kuusikallio Logistiikka Oy;https://www.kuusikalliologistiikka.example;3000018-8;Logistics;716;Suomi;Ruotsi;
+Kuusikallio Energia Oy;https://www.kuusikallioenergia.example;3000019-9;Energy;753;Suomi;"Puola; Belgia";
+Kuusikallio Rakennus Oy;https://www.kuusikalliorakennus.example;3000020-0;Construction;790;Suomi;"Saksa; Ranska";
+Kuusikallio Teollisuus Oy;https://www.kuusikallioteollisuus.example;3000021-1;Manufacturing;827;Suomi;Viro;Met at a conference
+Kuusikallio Kauppa Oy;https://www.kuusikalliokauppa.example;3000022-2;Retail;864;Suomi;Ruotsi;
+Kuusikallio Palvelut Oy;https://www.kuusikalliopalvelut.example;3000023-3;Professional services;901;Suomi;"Puola; Belgia";
+Kuusilumi Logistiikka Oy;https://www.kuusilumilogistiikka.example;3000024-4;Logistics;938;Suomi;"Saksa; Ranska";
+Kuusilumi Energia Oy;https://www.kuusilumienergia.example;3000025-5;Energy;975;Suomi;Viro;
+Kuusilumi Rakennus Oy;https://www.kuusilumirakennus.example;3000026-6;Construction;1012;Suomi;Ruotsi;
+Kuusilumi Teollisuus Oy;https://www.kuusilumiteollisuus.example;3000027-7;Manufacturing;1049;Suomi;"Puola; Belgia";
+Kuusilumi Kauppa Oy;https://www.kuusilumikauppa.example;3000028-8;Retail;1086;Suomi;"Saksa; Ranska";Met at a conference
+Kuusilumi Palvelut Oy;https://www.kuusilumipalvelut.example;3000029-9;Professional services;1123;Suomi;Viro;
+Kuusitähti Logistiikka Oy;https://www.kuusitahtilogistiikka.example;3000030-0;Logistics;1160;Suomi;Ruotsi;
+Kuusitähti Energia Oy;https://www.kuusitahtienergia.example;3000031-1;Energy;1197;Suomi;"Puola; Belgia";
+Kuusitähti Rakennus Oy;https://www.kuusitahtirakennus.example;3000032-2;Construction;1234;Suomi;"Saksa; Ranska";
+Kuusitähti Teollisuus Oy;https://www.kuusitahtiteollisuus.example;3000033-3;Manufacturing;1271;Suomi;Viro;
+Kuusitähti Kauppa Oy;https://www.kuusitahtikauppa.example;3000034-4;Retail;1308;Suomi;Ruotsi;
+Kuusitähti Palvelut Oy;https://www.kuusitahtipalvelut.example;3000035-5;Professional services;1345;Suomi;"Puola; Belgia";Met at a conference
+Kuusimetsä Logistiikka Oy;https://www.kuusimetsalogistiikka.example;3000036-6;Logistics;1382;Suomi;"Saksa; Ranska";
+Kuusimetsä Energia Oy;https://www.kuusimetsaenergia.example;3000037-7;Energy;1419;Suomi;Viro;
+Kuusimetsä Rakennus Oy;https://www.kuusimetsarakennus.example;3000038-8;Construction;1456;Suomi;Ruotsi;
+Kuusimetsä Teollisuus Oy;https://www.kuusimetsateollisuus.example;3000039-9;Manufacturing;1493;Suomi;"Puola; Belgia";
+Kuusimetsä Kauppa Oy;https://www.kuusimetsakauppa.example;3000040-0;Retail;1530;Suomi;"Saksa; Ranska";
+Kuusimetsä Palvelut Oy;https://www.kuusimetsapalvelut.example;3000041-1;Professional services;1567;Suomi;Viro;
+Kuusijärvi Logistiikka Oy;https://www.kuusijarvilogistiikka.example;3000042-2;Logistics;1604;Suomi;Ruotsi;Met at a conference
+Kuusijärvi Energia Oy;https://www.kuusijarvienergia.example;3000043-3;Energy;1641;Suomi;"Puola; Belgia";
+Kuusijärvi Rakennus Oy;https://www.kuusijarvirakennus.example;3000044-4;Construction;1678;Suomi;"Saksa; Ranska";
+Kuusijärvi Teollisuus Oy;https://www.kuusijarviteollisuus.example;3000045-5;Manufacturing;1715;Suomi;Viro;
+Kuusijärvi Kauppa Oy;https://www.kuusijarvikauppa.example;3000046-6;Retail;1752;Suomi;Ruotsi;
+Kuusijärvi Palvelut Oy;https://www.kuusijarvipalvelut.example;3000047-7;Professional services;1789;Suomi;"Puola; Belgia";
+Kuusirevon Logistiikka Oy;https://www.kuusirevonlogistiikka.example;3000048-8;Logistics;1826;Suomi;"Saksa; Ranska";
+Kuusirevon Energia Oy;https://www.kuusirevonenergia.example;3000049-9;Energy;1863;Suomi;Viro;Met at a conference
+Kuusirevon Rakennus Oy;https://www.kuusirevonrakennus.example;3000050-0;Construction;1900;Suomi;Ruotsi;
+Kuusirevon Teollisuus Oy;https://www.kuusirevonteollisuus.example;3000051-1;Manufacturing;1937;Suomi;"Puola; Belgia";
+Kuusirevon Kauppa Oy;https://www.kuusirevonkauppa.example;3000052-2;Retail;1974;Suomi;"Saksa; Ranska";
+Kuusirevon Palvelut Oy;https://www.kuusirevonpalvelut.example;3000053-3;Professional services;2011;Suomi;Viro;
+Kuusikivi Logistiikka Oy;https://www.kuusikivilogistiikka.example;3000054-4;Logistics;2048;Suomi;Ruotsi;
+Kuusikivi Energia Oy;https://www.kuusikivienergia.example;3000055-5;Energy;2085;Suomi;"Puola; Belgia";
+Kuusikivi Rakennus Oy;https://www.kuusikivirakennus.example;3000056-6;Construction;2122;Suomi;"Saksa; Ranska";Met at a conference
+Kuusikivi Teollisuus Oy;https://www.kuusikiviteollisuus.example;3000057-7;Manufacturing;2159;Suomi;Viro;
+Kuusikivi Kauppa Oy;https://www.kuusikivikauppa.example;3000058-8;Retail;2196;Suomi;Ruotsi;
+Kuusikivi Palvelut Oy;https://www.kuusikivipalvelut.example;3000059-9;Professional services;2233;Suomi;"Puola; Belgia";
+Kuusihalla Logistiikka Oy;https://www.kuusihallalogistiikka.example;3000060-0;Logistics;2270;Suomi;"Saksa; Ranska";
+Kuusihalla Energia Oy;https://www.kuusihallaenergia.example;3000061-1;Energy;2307;Suomi;Viro;
+Kuusihalla Rakennus Oy;https://www.kuusihallarakennus.example;3000062-2;Construction;2344;Suomi;Ruotsi;
+Kuusihalla Teollisuus Oy;https://www.kuusihallateollisuus.example;3000063-3;Manufacturing;2381;Suomi;"Puola; Belgia";Met at a conference
+Kuusihalla Kauppa Oy;https://www.kuusihallakauppa.example;3000064-4;Retail;2418;Suomi;"Saksa; Ranska";
+Kuusihalla Palvelut Oy;https://www.kuusihallapalvelut.example;3000065-5;Professional services;2455;Suomi;Viro;
+Kuusisampi Logistiikka Oy;https://www.kuusisampilogistiikka.example;3000066-6;Logistics;2492;Suomi;Ruotsi;
+Kuusisampi Energia Oy;https://www.kuusisampienergia.example;3000067-7;Energy;2529;Suomi;"Puola; Belgia";
+Kuusisampi Rakennus Oy;https://www.kuusisampirakennus.example;3000068-8;Construction;2566;Suomi;"Saksa; Ranska";
+Kuusisampi Teollisuus Oy;https://www.kuusisampiteollisuus.example;3000069-9;Manufacturing;2603;Suomi;Viro;
+Kuusisampi Kauppa Oy;https://www.kuusisampikauppa.example;3000070-0;Retail;2640;Suomi;Ruotsi;Met at a conference
+Kuusisampi Palvelut Oy;https://www.kuusisampipalvelut.example;3000071-1;Professional services;2677;Suomi;"Puola; Belgia";
+Kuusiilves Logistiikka Oy;https://www.kuusiilveslogistiikka.example;3000072-2;Logistics;2714;Suomi;"Saksa; Ranska";
+Kuusiilves Energia Oy;https://www.kuusiilvesenergia.example;3000073-3;Energy;2751;Suomi;Viro;
+Kuusiilves Rakennus Oy;https://www.kuusiilvesrakennus.example;3000074-4;Construction;2788;Suomi;Ruotsi;
+Kuusiilves Teollisuus Oy;https://www.kuusiilvesteollisuus.example;3000075-5;Manufacturing;2825;Suomi;"Puola; Belgia";
+Kuusiilves Kauppa Oy;https://www.kuusiilveskauppa.example;3000076-6;Retail;2862;Suomi;"Saksa; Ranska";
+Kuusiilves Palvelut Oy;https://www.kuusiilvespalvelut.example;3000077-7;Professional services;2899;Suomi;Viro;Met at a conference
+Kuusikaarna Logistiikka Oy;https://www.kuusikaarnalogistiikka.example;3000078-8;Logistics;2936;Suomi;Ruotsi;
+Kuusikaarna Energia Oy;https://www.kuusikaarnaenergia.example;3000079-9;Energy;2973;Suomi;"Puola; Belgia";
+Kuusikaarna Rakennus Oy;https://www.kuusikaarnarakennus.example;3000080-0;Construction;3010;Suomi;"Saksa; Ranska";
+Kuusikaarna Teollisuus Oy;https://www.kuusikaarnateollisuus.example;3000081-1;Manufacturing;3047;Suomi;Viro;
+Kuusikaarna Kauppa Oy;https://www.kuusikaarnakauppa.example;3000082-2;Retail;3084;Suomi;Ruotsi;
+Kuusikaarna Palvelut Oy;https://www.kuusikaarnapalvelut.example;3000083-3;Professional services;3121;Suomi;"Puola; Belgia";
+Pohjakuusi Logistiikka Oy;https://www.pohjakuusilogistiikka.example;3000084-4;Logistics;3158;Suomi;"Saksa; Ranska";Met at a conference
+Pohjakuusi Energia Oy;https://www.pohjakuusienergia.example;3000085-5;Energy;3195;Suomi;Viro;
+Pohjakuusi Rakennus Oy;https://www.pohjakuusirakennus.example;3000086-6;Construction;3232;Suomi;Ruotsi;
+Pohjakuusi Teollisuus Oy;https://www.pohjakuusiteollisuus.example;3000087-7;Manufacturing;3269;Suomi;"Puola; Belgia";
+Pohjakuusi Kauppa Oy;https://www.pohjakuusikauppa.example;3000088-8;Retail;3306;Suomi;"Saksa; Ranska";
+Pohjakuusi Palvelut Oy;https://www.pohjakuusipalvelut.example;3000089-9;Professional services;3343;Suomi;Viro;
+Pohjarauta Logistiikka Oy;https://www.pohjarautalogistiikka.example;3000090-0;Logistics;3380;Suomi;Ruotsi;
+Pohjarauta Energia Oy;https://www.pohjarautaenergia.example;3000091-1;Energy;3417;Suomi;"Puola; Belgia";Met at a conference
+Pohjarauta Rakennus Oy;https://www.pohjarautarakennus.example;3000092-2;Construction;3454;Suomi;"Saksa; Ranska";
+Pohjarauta Teollisuus Oy;https://www.pohjarautateollisuus.example;3000093-3;Manufacturing;3491;Suomi;Viro;
+Pohjarauta Kauppa Oy;https://www.pohjarautakauppa.example;3000094-4;Retail;3528;Suomi;Ruotsi;
+Pohjarauta Palvelut Oy;https://www.pohjarautapalvelut.example;3000095-5;Professional services;3565;Suomi;"Puola; Belgia";
+Pohjavesi Logistiikka Oy;https://www.pohjavesilogistiikka.example;3000096-6;Logistics;3602;Suomi;"Saksa; Ranska";
+Pohjavesi Energia Oy;https://www.pohjavesienergia.example;3000097-7;Energy;3639;Suomi;Viro;
+Pohjavesi Rakennus Oy;https://www.pohjavesirakennus.example;3000098-8;Construction;3676;Suomi;Ruotsi;Met at a conference
+Pohjavesi Teollisuus Oy;https://www.pohjavesiteollisuus.example;3000099-9;Manufacturing;3713;Suomi;"Puola; Belgia";
+Pohjavesi Kauppa Oy;https://www.pohjavesikauppa.example;3000100-0;Retail;3750;Suomi;"Saksa; Ranska";
+Pohjavesi Palvelut Oy;https://www.pohjavesipalvelut.example;3000101-1;Professional services;3787;Suomi;Viro;
+Pohjakallio Logistiikka Oy;https://www.pohjakalliologistiikka.example;3000102-2;Logistics;3824;Suomi;Ruotsi;
+Pohjakallio Energia Oy;https://www.pohjakallioenergia.example;3000103-3;Energy;3861;Suomi;"Puola; Belgia";
+Pohjakallio Rakennus Oy;https://www.pohjakalliorakennus.example;3000104-4;Construction;3898;Suomi;"Saksa; Ranska";
+Pohjakallio Teollisuus Oy;https://www.pohjakallioteollisuus.example;3000105-5;Manufacturing;3935;Suomi;Viro;Met at a conference
+Pohjakallio Kauppa Oy;https://www.pohjakalliokauppa.example;3000106-6;Retail;3972;Suomi;Ruotsi;
+Pohjakallio Palvelut Oy;https://www.pohjakalliopalvelut.example;3000107-7;Professional services;4009;Suomi;"Puola; Belgia";
+Pohjalumi Logistiikka Oy;https://www.pohjalumilogistiikka.example;3000108-8;Logistics;4046;Suomi;"Saksa; Ranska";
+Pohjalumi Energia Oy;https://www.pohjalumienergia.example;3000109-9;Energy;83;Suomi;Viro;
+Pohjalumi Rakennus Oy;https://www.pohjalumirakennus.example;3000110-0;Construction;120;Suomi;Ruotsi;
+Pohjalumi Teollisuus Oy;https://www.pohjalumiteollisuus.example;3000111-1;Manufacturing;157;Suomi;"Puola; Belgia";
+Pohjalumi Kauppa Oy;https://www.pohjalumikauppa.example;3000112-2;Retail;194;Suomi;"Saksa; Ranska";Met at a conference
+Pohjalumi Palvelut Oy;https://www.pohjalumipalvelut.example;3000113-3;Professional services;231;Suomi;Viro;
+Pohjatähti Logistiikka Oy;https://www.pohjatahtilogistiikka.example;3000114-4;Logistics;268;Suomi;Ruotsi;
+Pohjatähti Energia Oy;https://www.pohjatahtienergia.example;3000115-5;Energy;305;Suomi;"Puola; Belgia";
+Pohjatähti Rakennus Oy;https://www.pohjatahtirakennus.example;3000116-6;Construction;342;Suomi;"Saksa; Ranska";
+Pohjatähti Teollisuus Oy;https://www.pohjatahtiteollisuus.example;3000117-7;Manufacturing;379;Suomi;Viro;
+Pohjatähti Kauppa Oy;https://www.pohjatahtikauppa.example;3000118-8;Retail;416;Suomi;Ruotsi;
+Pohjatähti Palvelut Oy;https://www.pohjatahtipalvelut.example;3000119-9;Professional services;453;Suomi;"Puola; Belgia";Met at a conference
+Pohjametsä Logistiikka Oy;https://www.pohjametsalogistiikka.example;3000120-0;Logistics;490;Suomi;"Saksa; Ranska";
+Pohjametsä Energia Oy;https://www.pohjametsaenergia.example;3000121-1;Energy;527;Suomi;Viro;
+Pohjametsä Rakennus Oy;https://www.pohjametsarakennus.example;3000122-2;Construction;564;Suomi;Ruotsi;
+Pohjametsä Teollisuus Oy;https://www.pohjametsateollisuus.example;3000123-3;Manufacturing;601;Suomi;"Puola; Belgia";
+Pohjametsä Kauppa Oy;https://www.pohjametsakauppa.example;3000124-4;Retail;638;Suomi;"Saksa; Ranska";
+Pohjametsä Palvelut Oy;https://www.pohjametsapalvelut.example;3000125-5;Professional services;675;Suomi;Viro;
+Pohjajärvi Logistiikka Oy;https://www.pohjajarvilogistiikka.example;3000126-6;Logistics;712;Suomi;Ruotsi;Met at a conference
+Pohjajärvi Energia Oy;https://www.pohjajarvienergia.example;3000127-7;Energy;749;Suomi;"Puola; Belgia";
+Pohjajärvi Rakennus Oy;https://www.pohjajarvirakennus.example;3000128-8;Construction;786;Suomi;"Saksa; Ranska";
+Pohjajärvi Teollisuus Oy;https://www.pohjajarviteollisuus.example;3000129-9;Manufacturing;823;Suomi;Viro;
+Pohjajärvi Kauppa Oy;https://www.pohjajarvikauppa.example;3000130-0;Retail;860;Suomi;Ruotsi;
+Pohjajärvi Palvelut Oy;https://www.pohjajarvipalvelut.example;3000131-1;Professional services;897;Suomi;"Puola; Belgia";
+Pohjarevon Logistiikka Oy;https://www.pohjarevonlogistiikka.example;3000132-2;Logistics;934;Suomi;"Saksa; Ranska";
+Pohjarevon Energia Oy;https://www.pohjarevonenergia.example;3000133-3;Energy;971;Suomi;Viro;Met at a conference
+Pohjarevon Rakennus Oy;https://www.pohjarevonrakennus.example;3000134-4;Construction;1008;Suomi;Ruotsi;
+Pohjarevon Teollisuus Oy;https://www.pohjarevonteollisuus.example;3000135-5;Manufacturing;1045;Suomi;"Puola; Belgia";
+Pohjarevon Kauppa Oy;https://www.pohjarevonkauppa.example;3000136-6;Retail;1082;Suomi;"Saksa; Ranska";
+Pohjarevon Palvelut Oy;https://www.pohjarevonpalvelut.example;3000137-7;Professional services;1119;Suomi;Viro;
+Pohjakivi Logistiikka Oy;https://www.pohjakivilogistiikka.example;3000138-8;Logistics;1156;Suomi;Ruotsi;
+Pohjakivi Energia Oy;https://www.pohjakivienergia.example;3000139-9;Energy;1193;Suomi;"Puola; Belgia";
+Pohjakivi Rakennus Oy;https://www.pohjakivirakennus.example;3000140-0;Construction;1230;Suomi;"Saksa; Ranska";Met at a conference
+Pohjakivi Teollisuus Oy;https://www.pohjakiviteollisuus.example;3000141-1;Manufacturing;1267;Suomi;Viro;
+Pohjakivi Kauppa Oy;https://www.pohjakivikauppa.example;3000142-2;Retail;1304;Suomi;Ruotsi;
+Pohjakivi Palvelut Oy;https://www.pohjakivipalvelut.example;3000143-3;Professional services;1341;Suomi;"Puola; Belgia";
+Pohjahalla Logistiikka Oy;https://www.pohjahallalogistiikka.example;3000144-4;Logistics;1378;Suomi;"Saksa; Ranska";
+Pohjahalla Energia Oy;https://www.pohjahallaenergia.example;3000145-5;Energy;1415;Suomi;Viro;
+Pohjahalla Rakennus Oy;https://www.pohjahallarakennus.example;3000146-6;Construction;1452;Suomi;Ruotsi;
+Pohjahalla Teollisuus Oy;https://www.pohjahallateollisuus.example;3000147-7;Manufacturing;1489;Suomi;"Puola; Belgia";Met at a conference
+Pohjahalla Kauppa Oy;https://www.pohjahallakauppa.example;3000148-8;Retail;1526;Suomi;"Saksa; Ranska";
+Pohjahalla Palvelut Oy;https://www.pohjahallapalvelut.example;3000149-9;Professional services;1563;Suomi;Viro;
+Pohjasampi Logistiikka Oy;https://www.pohjasampilogistiikka.example;3000150-0;Logistics;1600;Suomi;Ruotsi;
+Pohjasampi Energia Oy;https://www.pohjasampienergia.example;3000151-1;Energy;1637;Suomi;"Puola; Belgia";
+Pohjasampi Rakennus Oy;https://www.pohjasampirakennus.example;3000152-2;Construction;1674;Suomi;"Saksa; Ranska";
+Pohjasampi Teollisuus Oy;https://www.pohjasampiteollisuus.example;3000153-3;Manufacturing;1711;Suomi;Viro;
+Pohjasampi Kauppa Oy;https://www.pohjasampikauppa.example;3000154-4;Retail;1748;Suomi;Ruotsi;Met at a conference
+Pohjasampi Palvelut Oy;https://www.pohjasampipalvelut.example;3000155-5;Professional services;1785;Suomi;"Puola; Belgia";
+Pohjailves Logistiikka Oy;https://www.pohjailveslogistiikka.example;3000156-6;Logistics;1822;Suomi;"Saksa; Ranska";
+Pohjailves Energia Oy;https://www.pohjailvesenergia.example;3000157-7;Energy;1859;Suomi;Viro;
+Pohjailves Rakennus Oy;https://www.pohjailvesrakennus.example;3000158-8;Construction;1896;Suomi;Ruotsi;
+Pohjailves Teollisuus Oy;https://www.pohjailvesteollisuus.example;3000159-9;Manufacturing;1933;Suomi;"Puola; Belgia";
+Pohjailves Kauppa Oy;https://www.pohjailveskauppa.example;3000160-0;Retail;1970;Suomi;"Saksa; Ranska";
+Pohjailves Palvelut Oy;https://www.pohjailvespalvelut.example;3000161-1;Professional services;2007;Suomi;Viro;Met at a conference
+Pohjakaarna Logistiikka Oy;https://www.pohjakaarnalogistiikka.example;3000162-2;Logistics;2044;Suomi;Ruotsi;
+Pohjakaarna Energia Oy;https://www.pohjakaarnaenergia.example;3000163-3;Energy;2081;Suomi;"Puola; Belgia";
+Pohjakaarna Rakennus Oy;https://www.pohjakaarnarakennus.example;3000164-4;Construction;2118;Suomi;"Saksa; Ranska";
+Pohjakaarna Teollisuus Oy;https://www.pohjakaarnateollisuus.example;3000165-5;Manufacturing;2155;Suomi;Viro;
+Pohjakaarna Kauppa Oy;https://www.pohjakaarnakauppa.example;3000166-6;Retail;2192;Suomi;Ruotsi;
+Pohjakaarna Palvelut Oy;https://www.pohjakaarnapalvelut.example;3000167-7;Professional services;2229;Suomi;"Puola; Belgia";
+Rautakuusi Logistiikka Oy;https://www.rautakuusilogistiikka.example;3000168-8;Logistics;2266;Suomi;"Saksa; Ranska";Met at a conference
+Rautakuusi Energia Oy;https://www.rautakuusienergia.example;3000169-9;Energy;2303;Suomi;Viro;
+Rautakuusi Rakennus Oy;https://www.rautakuusirakennus.example;3000170-0;Construction;2340;Suomi;Ruotsi;
+Rautakuusi Teollisuus Oy;https://www.rautakuusiteollisuus.example;3000171-1;Manufacturing;2377;Suomi;"Puola; Belgia";
+Rautakuusi Kauppa Oy;https://www.rautakuusikauppa.example;3000172-2;Retail;2414;Suomi;"Saksa; Ranska";
+Rautakuusi Palvelut Oy;https://www.rautakuusipalvelut.example;3000173-3;Professional services;2451;Suomi;Viro;
+Rautapohja Logistiikka Oy;https://www.rautapohjalogistiikka.example;3000174-4;Logistics;2488;Suomi;Ruotsi;
+Rautapohja Energia Oy;https://www.rautapohjaenergia.example;3000175-5;Energy;2525;Suomi;"Puola; Belgia";Met at a conference
+Rautapohja Rakennus Oy;https://www.rautapohjarakennus.example;3000176-6;Construction;2562;Suomi;"Saksa; Ranska";
+Rautapohja Teollisuus Oy;https://www.rautapohjateollisuus.example;3000177-7;Manufacturing;2599;Suomi;Viro;
+Rautapohja Kauppa Oy;https://www.rautapohjakauppa.example;3000178-8;Retail;2636;Suomi;Ruotsi;
+Rautapohja Palvelut Oy;https://www.rautapohjapalvelut.example;3000179-9;Professional services;2673;Suomi;"Puola; Belgia";
+Rautavesi Logistiikka Oy;https://www.rautavesilogistiikka.example;3000180-0;Logistics;2710;Suomi;"Saksa; Ranska";
+Rautavesi Energia Oy;https://www.rautavesienergia.example;3000181-1;Energy;2747;Suomi;Viro;
+Rautavesi Rakennus Oy;https://www.rautavesirakennus.example;3000182-2;Construction;2784;Suomi;Ruotsi;Met at a conference
+Rautavesi Teollisuus Oy;https://www.rautavesiteollisuus.example;3000183-3;Manufacturing;2821;Suomi;"Puola; Belgia";
+Rautavesi Kauppa Oy;https://www.rautavesikauppa.example;3000184-4;Retail;2858;Suomi;"Saksa; Ranska";
+Rautavesi Palvelut Oy;https://www.rautavesipalvelut.example;3000185-5;Professional services;2895;Suomi;Viro;
+Rautakallio Logistiikka Oy;https://www.rautakalliologistiikka.example;3000186-6;Logistics;2932;Suomi;Ruotsi;
+Rautakallio Energia Oy;https://www.rautakallioenergia.example;3000187-7;Energy;2969;Suomi;"Puola; Belgia";
+Rautakallio Rakennus Oy;https://www.rautakalliorakennus.example;3000188-8;Construction;3006;Suomi;"Saksa; Ranska";
+Rautakallio Teollisuus Oy;https://www.rautakallioteollisuus.example;3000189-9;Manufacturing;3043;Suomi;Viro;Met at a conference
+Rautakallio Kauppa Oy;https://www.rautakalliokauppa.example;3000190-0;Retail;3080;Suomi;Ruotsi;
+Rautakallio Palvelut Oy;https://www.rautakalliopalvelut.example;3000191-1;Professional services;3117;Suomi;"Puola; Belgia";
+Rautalumi Logistiikka Oy;https://www.rautalumilogistiikka.example;3000192-2;Logistics;3154;Suomi;"Saksa; Ranska";
+Rautalumi Energia Oy;https://www.rautalumienergia.example;3000193-3;Energy;3191;Suomi;Viro;
+Rautalumi Rakennus Oy;https://www.rautalumirakennus.example;3000194-4;Construction;3228;Suomi;Ruotsi;
+Rautalumi Teollisuus Oy;https://www.rautalumiteollisuus.example;3000195-5;Manufacturing;3265;Suomi;"Puola; Belgia";
+Rautalumi Kauppa Oy;https://www.rautalumikauppa.example;3000196-6;Retail;3302;Suomi;"Saksa; Ranska";Met at a conference
+Rautalumi Palvelut Oy;https://www.rautalumipalvelut.example;3000197-7;Professional services;3339;Suomi;Viro;
+Rautatähti Logistiikka Oy;https://www.rautatahtilogistiikka.example;3000198-8;Logistics;3376;Suomi;Ruotsi;
+Rautatähti Energia Oy;https://www.rautatahtienergia.example;3000199-9;Energy;3413;Suomi;"Puola; Belgia";
+Rautatähti Rakennus Oy;https://www.rautatahtirakennus.example;3000200-0;Construction;3450;Suomi;"Saksa; Ranska";
+Rautatähti Teollisuus Oy;https://www.rautatahtiteollisuus.example;3000201-1;Manufacturing;3487;Suomi;Viro;
+Rautatähti Kauppa Oy;https://www.rautatahtikauppa.example;3000202-2;Retail;3524;Suomi;Ruotsi;
+Rautatähti Palvelut Oy;https://www.rautatahtipalvelut.example;3000203-3;Professional services;3561;Suomi;"Puola; Belgia";Met at a conference
+Rautametsä Logistiikka Oy;https://www.rautametsalogistiikka.example;3000204-4;Logistics;3598;Suomi;"Saksa; Ranska";
+Rautametsä Energia Oy;https://www.rautametsaenergia.example;3000205-5;Energy;3635;Suomi;Viro;
+Rautametsä Rakennus Oy;https://www.rautametsarakennus.example;3000206-6;Construction;3672;Suomi;Ruotsi;
+Rautametsä Teollisuus Oy;https://www.rautametsateollisuus.example;3000207-7;Manufacturing;3709;Suomi;"Puola; Belgia";
+Rautametsä Kauppa Oy;https://www.rautametsakauppa.example;3000208-8;Retail;3746;Suomi;"Saksa; Ranska";
+Rautametsä Palvelut Oy;https://www.rautametsapalvelut.example;3000209-9;Professional services;3783;Suomi;Viro;
+Rautajärvi Logistiikka Oy;https://www.rautajarvilogistiikka.example;3000210-0;Logistics;3820;Suomi;Ruotsi;Met at a conference
+Rautajärvi Energia Oy;https://www.rautajarvienergia.example;3000211-1;Energy;3857;Suomi;"Puola; Belgia";
+Rautajärvi Rakennus Oy;https://www.rautajarvirakennus.example;3000212-2;Construction;3894;Suomi;"Saksa; Ranska";
+Rautajärvi Teollisuus Oy;https://www.rautajarviteollisuus.example;3000213-3;Manufacturing;3931;Suomi;Viro;
+Rautajärvi Kauppa Oy;https://www.rautajarvikauppa.example;3000214-4;Retail;3968;Suomi;Ruotsi;
+Rautajärvi Palvelut Oy;https://www.rautajarvipalvelut.example;3000215-5;Professional services;4005;Suomi;"Puola; Belgia";
+Rautarevon Logistiikka Oy;https://www.rautarevonlogistiikka.example;3000216-6;Logistics;4042;Suomi;"Saksa; Ranska";
+Rautarevon Energia Oy;https://www.rautarevonenergia.example;3000217-7;Energy;79;Suomi;Viro;Met at a conference
+Rautarevon Rakennus Oy;https://www.rautarevonrakennus.example;3000218-8;Construction;116;Suomi;Ruotsi;
+Rautarevon Teollisuus Oy;https://www.rautarevonteollisuus.example;3000219-9;Manufacturing;153;Suomi;"Puola; Belgia";
+Rautarevon Kauppa Oy;https://www.rautarevonkauppa.example;3000220-0;Retail;190;Suomi;"Saksa; Ranska";
+Rautarevon Palvelut Oy;https://www.rautarevonpalvelut.example;3000221-1;Professional services;227;Suomi;Viro;
+Rautakivi Logistiikka Oy;https://www.rautakivilogistiikka.example;3000222-2;Logistics;264;Suomi;Ruotsi;
+Rautakivi Energia Oy;https://www.rautakivienergia.example;3000223-3;Energy;301;Suomi;"Puola; Belgia";
+Rautakivi Rakennus Oy;https://www.rautakivirakennus.example;3000224-4;Construction;338;Suomi;"Saksa; Ranska";Met at a conference
+Rautakivi Teollisuus Oy;https://www.rautakiviteollisuus.example;3000225-5;Manufacturing;375;Suomi;Viro;
+Rautakivi Kauppa Oy;https://www.rautakivikauppa.example;3000226-6;Retail;412;Suomi;Ruotsi;
+Rautakivi Palvelut Oy;https://www.rautakivipalvelut.example;3000227-7;Professional services;449;Suomi;"Puola; Belgia";
+Rautahalla Logistiikka Oy;https://www.rautahallalogistiikka.example;3000228-8;Logistics;486;Suomi;"Saksa; Ranska";
+Rautahalla Energia Oy;https://www.rautahallaenergia.example;3000229-9;Energy;523;Suomi;Viro;
+Rautahalla Rakennus Oy;https://www.rautahallarakennus.example;3000230-0;Construction;560;Suomi;Ruotsi;
+Rautahalla Teollisuus Oy;https://www.rautahallateollisuus.example;3000231-1;Manufacturing;597;Suomi;"Puola; Belgia";Met at a conference
+Rautahalla Kauppa Oy;https://www.rautahallakauppa.example;3000232-2;Retail;634;Suomi;"Saksa; Ranska";
+Rautahalla Palvelut Oy;https://www.rautahallapalvelut.example;3000233-3;Professional services;671;Suomi;Viro;
+Rautasampi Logistiikka Oy;https://www.rautasampilogistiikka.example;3000234-4;Logistics;708;Suomi;Ruotsi;
+Rautasampi Energia Oy;https://www.rautasampienergia.example;3000235-5;Energy;745;Suomi;"Puola; Belgia";
+Rautasampi Rakennus Oy;https://www.rautasampirakennus.example;3000236-6;Construction;782;Suomi;"Saksa; Ranska";
+Rautasampi Teollisuus Oy;https://www.rautasampiteollisuus.example;3000237-7;Manufacturing;819;Suomi;Viro;
+Rautasampi Kauppa Oy;https://www.rautasampikauppa.example;3000238-8;Retail;856;Suomi;Ruotsi;Met at a conference
+Rautasampi Palvelut Oy;https://www.rautasampipalvelut.example;3000239-9;Professional services;893;Suomi;"Puola; Belgia";
+Rautailves Logistiikka Oy;https://www.rautailveslogistiikka.example;3000240-0;Logistics;930;Suomi;"Saksa; Ranska";
+Rautailves Energia Oy;https://www.rautailvesenergia.example;3000241-1;Energy;967;Suomi;Viro;
+Rautailves Rakennus Oy;https://www.rautailvesrakennus.example;3000242-2;Construction;1004;Suomi;Ruotsi;
+Rautailves Teollisuus Oy;https://www.rautailvesteollisuus.example;3000243-3;Manufacturing;1041;Suomi;"Puola; Belgia";
+Rautailves Kauppa Oy;https://www.rautailveskauppa.example;3000244-4;Retail;1078;Suomi;"Saksa; Ranska";
+Rautailves Palvelut Oy;https://www.rautailvespalvelut.example;3000245-5;Professional services;1115;Suomi;Viro;Met at a conference
+Rautakaarna Logistiikka Oy;https://www.rautakaarnalogistiikka.example;3000246-6;Logistics;1152;Suomi;Ruotsi;
+Rautakaarna Energia Oy;https://www.rautakaarnaenergia.example;3000247-7;Energy;1189;Suomi;"Puola; Belgia";
+Rautakaarna Rakennus Oy;https://www.rautakaarnarakennus.example;3000248-8;Construction;1226;Suomi;"Saksa; Ranska";
+Rautakaarna Teollisuus Oy;https://www.rautakaarnateollisuus.example;3000249-9;Manufacturing;1263;Suomi;Viro;
+Rautakaarna Kauppa Oy;https://www.rautakaarnakauppa.example;3000250-0;Retail;1300;Suomi;Ruotsi;
+Rautakaarna Palvelut Oy;https://www.rautakaarnapalvelut.example;3000251-1;Professional services;1337;Suomi;"Puola; Belgia";
+Vesikuusi Logistiikka Oy;https://www.vesikuusilogistiikka.example;3000252-2;Logistics;1374;Suomi;"Saksa; Ranska";Met at a conference
+Vesikuusi Energia Oy;https://www.vesikuusienergia.example;3000253-3;Energy;1411;Suomi;Viro;
+Vesikuusi Rakennus Oy;https://www.vesikuusirakennus.example;3000254-4;Construction;1448;Suomi;Ruotsi;
+Vesikuusi Teollisuus Oy;https://www.vesikuusiteollisuus.example;3000255-5;Manufacturing;1485;Suomi;"Puola; Belgia";
+Vesikuusi Kauppa Oy;https://www.vesikuusikauppa.example;3000256-6;Retail;1522;Suomi;"Saksa; Ranska";
+Vesikuusi Palvelut Oy;https://www.vesikuusipalvelut.example;3000257-7;Professional services;1559;Suomi;Viro;
+Vesipohja Logistiikka Oy;https://www.vesipohjalogistiikka.example;3000258-8;Logistics;1596;Suomi;Ruotsi;
+Vesipohja Energia Oy;https://www.vesipohjaenergia.example;3000259-9;Energy;1633;Suomi;"Puola; Belgia";Met at a conference
+Vesipohja Rakennus Oy;https://www.vesipohjarakennus.example;3000260-0;Construction;1670;Suomi;"Saksa; Ranska";
+Vesipohja Teollisuus Oy;https://www.vesipohjateollisuus.example;3000261-1;Manufacturing;1707;Suomi;Viro;
+Vesipohja Kauppa Oy;https://www.vesipohjakauppa.example;3000262-2;Retail;1744;Suomi;Ruotsi;
+Vesipohja Palvelut Oy;https://www.vesipohjapalvelut.example;3000263-3;Professional services;1781;Suomi;"Puola; Belgia";
+Vesirauta Logistiikka Oy;https://www.vesirautalogistiikka.example;3000264-4;Logistics;1818;Suomi;"Saksa; Ranska";
+Vesirauta Energia Oy;https://www.vesirautaenergia.example;3000265-5;Energy;1855;Suomi;Viro;
+Vesirauta Rakennus Oy;https://www.vesirautarakennus.example;3000266-6;Construction;1892;Suomi;Ruotsi;Met at a conference
+Vesirauta Teollisuus Oy;https://www.vesirautateollisuus.example;3000267-7;Manufacturing;1929;Suomi;"Puola; Belgia";
+Vesirauta Kauppa Oy;https://www.vesirautakauppa.example;3000268-8;Retail;1966;Suomi;"Saksa; Ranska";
+Vesirauta Palvelut Oy;https://www.vesirautapalvelut.example;3000269-9;Professional services;2003;Suomi;Viro;
+Vesikallio Logistiikka Oy;https://www.vesikalliologistiikka.example;3000270-0;Logistics;2040;Suomi;Ruotsi;
+Vesikallio Energia Oy;https://www.vesikallioenergia.example;3000271-1;Energy;2077;Suomi;"Puola; Belgia";
+Vesikallio Rakennus Oy;https://www.vesikalliorakennus.example;3000272-2;Construction;2114;Suomi;"Saksa; Ranska";
+Vesikallio Teollisuus Oy;https://www.vesikallioteollisuus.example;3000273-3;Manufacturing;2151;Suomi;Viro;Met at a conference
+Vesikallio Kauppa Oy;https://www.vesikalliokauppa.example;3000274-4;Retail;2188;Suomi;Ruotsi;
+Vesikallio Palvelut Oy;https://www.vesikalliopalvelut.example;3000275-5;Professional services;2225;Suomi;"Puola; Belgia";
+Vesilumi Logistiikka Oy;https://www.vesilumilogistiikka.example;3000276-6;Logistics;2262;Suomi;"Saksa; Ranska";
+Vesilumi Energia Oy;https://www.vesilumienergia.example;3000277-7;Energy;2299;Suomi;Viro;
+Vesilumi Rakennus Oy;https://www.vesilumirakennus.example;3000278-8;Construction;2336;Suomi;Ruotsi;
+Vesilumi Teollisuus Oy;https://www.vesilumiteollisuus.example;3000279-9;Manufacturing;2373;Suomi;"Puola; Belgia";
+Vesilumi Kauppa Oy;https://www.vesilumikauppa.example;3000280-0;Retail;2410;Suomi;"Saksa; Ranska";Met at a conference
+Vesilumi Palvelut Oy;https://www.vesilumipalvelut.example;3000281-1;Professional services;2447;Suomi;Viro;
+Vesitähti Logistiikka Oy;https://www.vesitahtilogistiikka.example;3000282-2;Logistics;2484;Suomi;Ruotsi;
+Vesitähti Energia Oy;https://www.vesitahtienergia.example;3000283-3;Energy;2521;Suomi;"Puola; Belgia";
+Vesitähti Rakennus Oy;https://www.vesitahtirakennus.example;3000284-4;Construction;2558;Suomi;"Saksa; Ranska";
+Vesitähti Teollisuus Oy;https://www.vesitahtiteollisuus.example;3000285-5;Manufacturing;2595;Suomi;Viro;
+Vesitähti Kauppa Oy;https://www.vesitahtikauppa.example;3000286-6;Retail;2632;Suomi;Ruotsi;
+Vesitähti Palvelut Oy;https://www.vesitahtipalvelut.example;3000287-7;Professional services;2669;Suomi;"Puola; Belgia";Met at a conference
+Vesimetsä Logistiikka Oy;https://www.vesimetsalogistiikka.example;3000288-8;Logistics;2706;Suomi;"Saksa; Ranska";
+Vesimetsä Energia Oy;https://www.vesimetsaenergia.example;3000289-9;Energy;2743;Suomi;Viro;
+Vesimetsä Rakennus Oy;https://www.vesimetsarakennus.example;3000290-0;Construction;2780;Suomi;Ruotsi;
+Vesimetsä Teollisuus Oy;https://www.vesimetsateollisuus.example;3000291-1;Manufacturing;2817;Suomi;"Puola; Belgia";
+Vesimetsä Kauppa Oy;https://www.vesimetsakauppa.example;3000292-2;Retail;2854;Suomi;"Saksa; Ranska";
+Vesimetsä Palvelut Oy;https://www.vesimetsapalvelut.example;3000293-3;Professional services;2891;Suomi;Viro;
+Vesijärvi Logistiikka Oy;https://www.vesijarvilogistiikka.example;3000294-4;Logistics;2928;Suomi;Ruotsi;Met at a conference
+Vesijärvi Energia Oy;https://www.vesijarvienergia.example;3000295-5;Energy;2965;Suomi;"Puola; Belgia";
+Vesijärvi Rakennus Oy;https://www.vesijarvirakennus.example;3000296-6;Construction;3002;Suomi;"Saksa; Ranska";
+Vesijärvi Teollisuus Oy;https://www.vesijarviteollisuus.example;3000297-7;Manufacturing;3039;Suomi;Viro;
+Vesijärvi Kauppa Oy;https://www.vesijarvikauppa.example;3000298-8;Retail;3076;Suomi;Ruotsi;
+Vesijärvi Palvelut Oy;https://www.vesijarvipalvelut.example;3000299-9;Professional services;3113;Suomi;"Puola; Belgia";
