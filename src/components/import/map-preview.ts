@@ -1,4 +1,5 @@
 /** Pure helpers for the import wizard: live mapped preview and the error CSV. */
+import { toCsv } from "@/server/security/csv";
 
 export const IGNORE = "";
 export const EXTRA = "extra";
@@ -38,12 +39,7 @@ export function mappingProblem(kind: "accounts" | "contacts", mapping: Record<st
   return ok ? null : "Map a column to Email or to a name.";
 }
 
-const cell = (s: string | number) => {
-  const t = String(s);
-  return /[",\n\r;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-};
-
-/** CSV of row errors; the leading BOM lets Excel read UTF-8. */
+/** CSV of row errors (formula-safe via toCsv); the leading BOM lets Excel read UTF-8. */
 export function errorsToCsv(errors: { row: number; message: string }[]): string {
-  return "\uFEFF" + ["row,message", ...errors.map((e) => `${e.row},${cell(e.message)}`)].join("\r\n") + "\r\n";
+  return "\uFEFF" + toCsv(errors, ["row", "message"]);
 }

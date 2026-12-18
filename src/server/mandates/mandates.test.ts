@@ -102,5 +102,7 @@ describe("mapping preview", () => {
   });
   it("quotes CSV errors", () => {
     expect(errorsToCsv([{ row: 3, message: 'Bad "x", y' }])).toBe('\uFEFFrow,message\r\n3,"Bad ""x"", y"\r\n');
+    // Formula injection: a cell from the uploaded file that starts with = is neutralised.
+    expect(errorsToCsv([{ row: 4, message: "=HYPERLINK(\"x\")" }])).toBe('\uFEFFrow,message\r\n4,"\'=HYPERLINK(""x"")"\r\n');
   });
 });
