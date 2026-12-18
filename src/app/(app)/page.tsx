@@ -8,14 +8,13 @@ import { Page } from "@/components/shell/page";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
-import { today } from "@/lib/mock/dashboard";
 import Link from "next/link";
+import { loadToday } from "./_data/today";
 
 export const metadata: Metadata = { title: "Today" };
 
-// TODO(back end): replace fixture with src/server/queries/today.
-export default function TodayPage() {
-  const d = today;
+export default async function TodayPage() {
+  const d = await loadToday();
   return (
     <Page
       eyebrow={d.dateLabel}
@@ -56,10 +55,10 @@ export default function TodayPage() {
       <div className="flex flex-wrap gap-10 lg:gap-12">
         <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-10">
           <Section id="due" title="Due back" aside={<span className="hidden sm:inline">Promised dates and overdue replies</span>}>
-            <DueList items={d.due} />
+            <DueList items={d.due.slice(0, 8)} />
           </Section>
           <Section id="next" title="Worth a message now" aside={<span className="hidden sm:inline">Why each one, in one line</span>}>
-            <Suggestions items={d.suggestions} />
+            <Suggestions items={d.suggestions.slice(0, 3)} />
           </Section>
         </div>
 

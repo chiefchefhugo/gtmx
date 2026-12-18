@@ -1,8 +1,10 @@
 import Link from "next/link";
-import type { Teammate } from "@/lib/mock/dashboard";
+import type { Teammate } from "./types";
+import { Empty } from "../ui/section";
 
 /** Requests from account owners, grouped by teammate. */
-export function TeamRequests({ team }: { team: Teammate[] }) {
+export function TeamRequests({ team, perPerson = 2 }: { team: Teammate[]; perPerson?: number }) {
+  if (team.length === 0) return <Empty>No open requests from the team.</Empty>;
   return (
     <div>
       {team.map((t) => (
@@ -12,7 +14,7 @@ export function TeamRequests({ team }: { team: Teammate[] }) {
             <span className="font-semibold">{t.name}</span>
             <span className="text-small text-ink-3">{t.role}</span>
           </div>
-          {t.requests.map((r) => (
+          {t.requests.slice(0, perPerson).map((r) => (
             <Link
               key={r.id}
               href={`/accounts/${r.accountId}`}
@@ -22,6 +24,11 @@ export function TeamRequests({ team }: { team: Teammate[] }) {
               <span className="text-small text-ink-3">{r.meta}</span>
             </Link>
           ))}
+          {t.requests.length > perPerson && (
+            <Link href="/team" className="block py-2 pl-8.5 text-small text-ink-3 hover:text-ink">
+              +{t.requests.length - perPerson} more
+            </Link>
+          )}
         </div>
       ))}
     </div>

@@ -1,35 +1,141 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Page } from "@/components/shell/page";
+import { Hint } from "@/components/ui/hint";
 import { Empty, Section } from "@/components/ui/section";
-import { accountsById } from "@/lib/mock/dashboard";
+import { getDb } from "@/server/db/client";
+import { getAccount, getTimeline } from "@/server/queries/accounts";
 
 type Props = { params: Promise<{ id: string }> };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const load = cache(async (id: string) => (UUID.test(id) ? getAccount(await getDb(), id) : null));
+
+const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" });
+const asDate = (d: Date | string) => fmt.format(d instanceof Date ? d : new Date(d));
+
+const CHANNEL: Record<string, string> = { email: "Email", linkedin: "LinkedIn", call: "Call", meeting: "Meeting", note: "Note" };
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  return { title: accountsById[id]?.name ?? "Account" };
+  return { title: (await load(id))?.name ?? "Account" };
 }
 
 export default async function AccountPage({ params }: Props) {
   const { id } = await params;
-  const account = accountsById[id];
-  if (!account) notFound();
+  const a = await load(id);
+  if (!a) notFound();
+  const timeline = await getTimeline(await getDb(), id, { limit: 20 });
+  const countries = [...new Set(a.locations.map((l) => l.country))];
+
   return (
-    <Page eyebrow={account.country} title={account.name}>
+    <Page eyebrow={[a.industry, a.hqCountry].filter(Boolean).join(" · ") || "Account"} title={a.name}>
       <Link href="/accounts" className="-mt-4 text-small text-ink-3 hover:text-ink">
         ← Accounts
       </Link>
-      <dl className="grid grid-cols-2 gap-6 border-b border-rule pb-6 sm:grid-cols-4">
-        <div>
-          <dt className="eyebrow text-ink-3">Owner</dt>
-          <dd className="pt-1 font-semibold">{account.owner}</dd>
-        </div>
+
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-rule pb-6 sm:grid-cols-4">
+        <Fact label="Owner" hint="Account owner on your team" value={a.owner?.name ?? "Unassigned"} />
+        <Fact label="Operates in" hint="HQ and subsidiaries" value={countries.join(", ") || a.hqCountry || "Unknown"} />
+        <Fact label="Size" value={a.sizeBand ?? (a.employeeCount ? `${a.employeeCount} people` : "Unknown")} />
+        <Fact label="Status" value={a.status.charAt(0).toUpperCase() + a.status.slice(1)} />
       </dl>
-      <Section id="timeline" title="Timeline">
-        <Empty>Every email, call and LinkedIn touch will show here.</Empty>
-      </Section>
+
+      <div className="flex flex-wrap gap-10 lg:gap-12">
+        <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-10">
+          {(a.keyDates.length > 0 || a.openTasks.length > 0) && (
+            <Section id="next" title="Coming up">
+              <ul>
+                {a.keyDates.map((k) => (
+                  <li key={k.id} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-3">
+                    <span className="text-small font-semibold uppercase tracking-[0.04em]">{asDate(k.date)}</span>
+                    <span>{k.reason}</span>
+                  </li>
+                ))}
+                {a.openTasks.map((t) => (
+                  <li key={t.id} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-3">
+                    <span className="text-small font-semibold uppercase tracking-[0.04em] text-ink-3">{t.dueAt ? asDate(t.dueAt) : "Open"}</span>
+                    <span>{t.title}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          <Section id="timeline" title="Timeline" aside="Every touch, newest first">
+            {timeline.items.length === 0 ? (
+              <Empty>No emails, calls or LinkedIn touches logged yet.</Empty>
+            ) : (
+              <ol className="stagger">
+                {timeline.items.map((t, i) => (
+                  <li
+                    key={t.id}
+                    style={{ "--i": i } as React.CSSProperties}
+                    className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-4"
+                  >
+                    <span className="flex flex-col">
+                      <span className="text-small font-semibold uppercase tracking-[0.04em]">{CHANNEL[t.channel] ?? t.channel}</span>
+                      <span className="text-small text-ink-3">{asDate(t.occurredAt)}</span>
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-semibold">
+                        {t.subject ?? (t.direction === "inbound" ? "Reply received" : "Sent")}
+                        {t.contacts.length > 0 && (
+                          <span className="font-normal text-ink-3"> · {t.contacts.map((c) => c.fullName).join(", ")}</span>
+                        )}
+                      </span>
+                      {(t.summary ?? t.body) && <span className="line-clamp-2 text-ink-2">{t.summary ?? t.body}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Section>
+        </div>
+
+        <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-10">
+          <Section id="people" title="People" aside={a.contacts.length}>
+            {a.contacts.length === 0 ? (
+              <Empty>No contacts yet.</Empty>
+            ) : (
+              <ul>
+                {a.contacts.slice(0, 12).map((c) => (
+                  <li key={c.id} className="flex flex-col border-b border-rule py-2.5">
+                    <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>{c.fullName}</span>
+                    <span className="text-small text-ink-3">{[c.title, c.language?.toUpperCase()].filter(Boolean).join(" · ")}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          {a.locations.length > 0 && (
+            <Section id="where" title="Entities">
+              <ul>
+                {a.locations.map((l) => (
+                  <li key={l.id} className="flex justify-between gap-4 border-b border-rule py-2.5">
+                    <span className="min-w-0 truncate">{l.entityName ?? a.name}</span>
+                    <span className="text-small text-ink-3">
+                      {l.country} · {l.type === "hq" ? "HQ" : l.type}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </aside>
+      </div>
     </Page>
+  );
+}
+
+function Fact({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  const dt = <dt className="eyebrow text-ink-3">{label}</dt>;
+  return (
+    <div className="flex flex-col gap-1">
+      {hint ? <Hint label={hint}>{dt}</Hint> : dt}
+      <dd className="font-semibold">{value}</dd>
+    </div>
   );
 }

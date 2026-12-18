@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { DueItem } from "@/lib/mock/dashboard";
+import type { DueItem } from "./types";
 import { Hint } from "../ui/hint";
 import { Empty } from "../ui/section";
 

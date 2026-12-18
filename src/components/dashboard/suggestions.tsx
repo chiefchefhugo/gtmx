@@ -1,8 +1,10 @@
 import Link from "next/link";
-import type { Suggestion } from "@/lib/mock/dashboard";
+import type { Suggestion } from "./types";
+import { Empty } from "../ui/section";
 
 /** Worth a message now: three to five accounts, each with one line on why. */
 export function Suggestions({ items }: { items: Suggestion[] }) {
+  if (items.length === 0) return <Empty>No one stands out right now.</Empty>;
   return (
     <div className="stagger grid grid-cols-1 gap-4 pt-4 md:grid-cols-3">
       {items.map((r, i) => (

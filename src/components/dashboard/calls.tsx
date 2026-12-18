@@ -1,7 +1,9 @@
 import Link from "next/link";
-import type { Call } from "@/lib/mock/dashboard";
+import type { Call } from "./types";
+import { Empty } from "../ui/section";
 
 export function Calls({ calls }: { calls: Call[] }) {
+  if (calls.length === 0) return <Empty>No meetings in the next seven days.</Empty>;
   return (
     <div>
       {calls.map((c) => (

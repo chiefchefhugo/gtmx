@@ -1,4 +1,4 @@
-import type { PipelineStage } from "@/lib/mock/dashboard";
+import type { PipelineStage } from "./types";
 import { Hint } from "../ui/hint";
 
 const fills = ["bg-ink", "bg-bar-2", "bg-bar-3", "bg-bar-4", "bg-signal"];
