@@ -107,4 +107,6 @@ export type ImportResult = {
   updated: number;
   skipped: number;
   errors: { row: number; message: string }[];
+  /** Contacts import only: accounts created for companies not yet in GTMx. */
+  accountsCreated?: number;
 };

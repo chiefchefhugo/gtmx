@@ -1,0 +1,30 @@
+# API
+
+JSON over HTTP, Next.js route handlers in `src/app/api`. Errors: `{ error, details? }` with a 4xx/5xx status. Dates are ISO strings.
+Server components can skip HTTP and call `src/server/queries/*` with `await getDb()`.
+
+| Method | Path | What |
+| --- | --- | --- |
+| GET | `/api/health` | DB kind and account count |
+| GET | `/api/dashboard` | Today: keyDates, due (with `overdue`), teamRequests by teammate, suggested (with `signal`), meetings, pipeline counts |
+| GET | `/api/accounts?q&country&ownerId&status&starred&sort=name\|recent\|mandate&cursor&limit` | Keyset-paged list `{ items, nextCursor }` |
+| POST | `/api/accounts` | Create (409 if the domain exists) |
+| GET/PATCH | `/api/accounts/:id` | Detail with owner, locations, contacts, key dates, open tasks, opportunities, latest brief |
+| GET | `/api/accounts/:id/timeline?before` | Interactions newest first, with contacts |
+| POST | `/api/accounts/:id/notes` | Log a call, LinkedIn touch, meeting or note by hand |
+| GET/POST | `/api/contacts`, PATCH `/api/contacts/:id` | People |
+| GET | `/api/search?q` | Accounts, people, messages |
+| GET/POST | `/api/tasks`, PATCH `/api/tasks/:id` | Done / snooze / reopen rules |
+| GET | `/api/pipeline` | Opportunities grouped by stage |
+| POST | `/api/opportunities`, PATCH `/api/opportunities/:id` | Won/lost needs a one-line reason |
+| GET | `/api/key-dates`, PATCH `/api/key-dates/:id` | |
+| GET/POST | `/api/team`, PATCH `/api/team/:id`, POST `/api/team/:id/rotate-link` | Teammates and request links |
+| GET/POST | `/api/requests/:token` | Public no-login request form (returns only the teammate's name) |
+| POST | `/api/import/preview` | multipart `file` (+`kind`) → headers, sample, suggested mapping |
+| POST | `/api/import/commit` | multipart `file`, `kind`, `mapping` JSON → counts and row errors |
+| GET | `/api/import/commit` | Import history |
+| POST | `/api/mail/sync` | One mail sync (stub mailbox in dev) |
+| GET/POST | `/api/review` | Review tray: list, link to account, dismiss |
+| POST | `/api/slots` | `{ emails, from?, days, durationMin, timeZone, language }` → free slots with labels |
+| GET | `/api/directory?q` | Company directory search (stub) |
+| POST | `/api/drafts` | `{ contactId, channel, language?, steer?, slots? }` → grounded draft (stub AI) or 422 needs_research |
