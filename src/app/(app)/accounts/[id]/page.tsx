@@ -7,6 +7,7 @@ import { Hint } from "@/components/ui/hint";
 import { Empty, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getAccount, getTimeline } from "@/server/queries/accounts";
+import { getStaleContacts } from "@/server/queries/freshness"; // people stream
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -28,6 +29,8 @@ export default async function AccountPage({ params }: Props) {
   const a = await load(id);
   if (!a) notFound();
   const timeline = await getTimeline(await getDb(), id, { limit: 20 });
+  const stale = await getStaleContacts(await getDb(), { accountId: id }); // people stream
+  const staleBy = new Map(stale.map((x) => [x.contactId, x]));
   const countries = [...new Set(a.locations.map((l) => l.country))];
 
   return (
@@ -107,7 +110,14 @@ export default async function AccountPage({ params }: Props) {
                 {a.contacts.slice(0, 12).map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-3 border-b border-rule py-2.5">
                     <span className="flex min-w-0 flex-col">
-                      <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>{c.fullName}</span>
+                      <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>
+                        {c.fullName}
+                        {staleBy.has(c.id) && (
+                          <Hint label={staleBy.get(c.id)!.label} className="relative ml-2 inline-flex align-middle">
+                            <span className="border border-rule px-1.5 text-[10px] font-semibold tracking-[0.1em] text-ink-3 uppercase no-underline">Check</span>
+                          </Hint>
+                        )}
+                      </span>
                       <span className="text-small text-ink-3">{[c.title, c.language?.toUpperCase()].filter(Boolean).join(" · ")}</span>
                     </span>
                     {/* drafts stream: entry point into the Letter */}
@@ -126,6 +136,19 @@ export default async function AccountPage({ params }: Props) {
               </ul>
             )}
           </Section>
+          {/* people stream: contact freshness queue */}
+          {stale.length > 0 && (
+            <Section id="check" title="Check these people" aside="Likely out of date">
+              <ul>
+                {stale.map((x) => (
+                  <li key={x.contactId} className="flex flex-col gap-0.5 border-b border-rule py-2.5">
+                    <span className="font-semibold">{x.name}</span>
+                    <span className="text-small text-ink-3">{[x.title, x.label].filter(Boolean).join(" · ")}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
           {a.locations.length > 0 && (
             <Section id="where" title="Entities">
               <ul>

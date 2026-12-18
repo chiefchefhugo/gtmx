@@ -63,3 +63,10 @@ All routes below except sign-in/setup/microsoft/callback need a session when the
 | GET/PUT | `/api/settings/profile` | `{ name, emailSignature, defaultLanguage: en\|fi, timeZone }` |
 | GET | `/api/settings/export` | All data as a JSON download (no secrets) |
 | POST | `/api/settings/delete` | `{ confirm: "DELETE MY DATA" }` → erase everything but the passphrase |
+
+<!-- people stream: next best contact -->
+| Method | Path | What |
+| --- | --- | --- |
+| GET | `/api/suggestions?limit=` | Ranked next moves `{ items: [{ contactId, accountId, score, signal, reason, channel, angle, components[] }] }`; one person per account; excludes unsubscribed, bounced, left, held and anyone written to inside the gap |
+| POST | `/api/suggestions/feedback` | `{ contactId, kind: "not_relevant" \| "snooze" }`. Snooze holds 7 days; not relevant holds 90 days and down-weights similar function, seniority, country and trigger for 90 days. Stored in `app_settings` (`suggestion_feedback`). Scoring prefs: `suggestion_prefs.minGapBusinessDays` (default 5); weekly touch goal: `weekly_touch_goal` (default 25) |
+<!-- end people stream -->
