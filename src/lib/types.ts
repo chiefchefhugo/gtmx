@@ -64,13 +64,27 @@ export type AccountDetail = Account & {
   latestBrief: ResearchBrief | null;
 };
 
-export type DashboardItemRef = { accountId: string | null; accountName: string | null; contactName?: string | null };
+export type DashboardItemRef = {
+  accountId: string | null;
+  accountName: string | null;
+  contactName: string | null;
+  contactTitle: string | null;
+};
 
 export type Dashboard = {
   keyDates: (KeyDate & DashboardItemRef)[];
   due: (Task & DashboardItemRef & { overdue: boolean })[];
   teamRequests: { teammate: Pick<Teammate, "id" | "name">; tasks: (Task & DashboardItemRef)[] }[];
-  suggested: { accountId: string; accountName: string; contactId: string | null; contactName: string | null; reason: string }[];
+  suggested: {
+    accountId: string;
+    accountName: string;
+    contactId: string | null;
+    contactName: string | null;
+    contactTitle: string | null;
+    /** Short signal word, e.g. "Mandate", "Starred", "Quiet". */
+    signal: string;
+    reason: string;
+  }[];
   meetings: (Opportunity & DashboardItemRef)[];
   pipeline: Record<Stage, number>;
 };
