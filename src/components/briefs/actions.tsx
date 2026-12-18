@@ -1,0 +1,39 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "../ui/button";
+
+/** Export PDF (print dialog), copy as email text, download markdown. Text is built on the server and passed in. */
+export function BriefActions({ text, markdown, filename }: { text: string; markdown: string; filename: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard blocked */
+    }
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 print:hidden">
+      <Button variant="primary" onClick={() => window.print()}>
+        Export PDF
+      </Button>
+      <Button onClick={copy} aria-live="polite">
+        {copied ? "Copied" : "Copy as email"}
+      </Button>
+      <Button variant="quiet" onClick={download}>
+        Download .md
+      </Button>
+    </div>
+  );
+}

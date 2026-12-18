@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hint } from "../ui/hint";
+import { CommandPalette } from "../palette/command-palette";
 import { Icon } from "../ui/icon";
 import { NAV, navIndex } from "./nav";
 
@@ -25,6 +26,7 @@ export function AppShell({
   user: { initials: string; name: string; meta: string };
 }) {
   const pathname = usePathname();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const active = navIndex(pathname);
   const mobileNav = NAV.filter((n) => n.mobile);
   const mobileActive = mobileNav.findIndex((n) => n === NAV[active]);
@@ -49,8 +51,9 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh">
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       {/* Desktop top bar */}
-      <header className="sticky top-0 z-30 hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
+      <header className="sticky top-0 z-30 hidden print:!hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
         <Link href="/" className="flex items-center gap-2.5" aria-label="GTMx home">
           <span aria-hidden className="size-3.5 bg-signal" />
           <span className="font-display text-xl font-bold tracking-[-0.02em]">GTMx</span>
@@ -93,14 +96,17 @@ export function AppShell({
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link
-            href="/accounts"
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-haspopup="dialog"
+            aria-label="Search"
             className="flex h-9 w-48 items-center gap-2 border border-rule bg-warm px-3 text-[13px] text-ink-3 transition-colors duration-(--duration-quick) hover:border-ink"
           >
             <Icon name="search" size={14} />
-            <span className="flex-1">Search</span>
+            <span className="flex-1 text-left">Search</span>
             <kbd className="font-sans text-[11px]">⌘K</kbd>
-          </Link>
+          </button>
           <Hint label="Hold to talk" side="bottom">
             <button
               type="button"
@@ -118,13 +124,24 @@ export function AppShell({
         </div>
       </header>
 
-      <div className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+      <div className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0 print:!pb-0">{children}</div>
+
+      {/* Phone: search button */}
+      <button
+        type="button"
+        onClick={() => setPaletteOpen(true)}
+        aria-haspopup="dialog"
+        aria-label="Search"
+        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+5.25rem)] z-30 flex size-11 items-center justify-center border border-ink bg-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95 lg:hidden print:hidden"
+      >
+        <Icon name="search" size={20} />
+      </button>
 
       {/* Phone: voice button */}
       <Hint
         label="Hold to talk"
         side="top"
-        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex lg:hidden"
+        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex lg:hidden print:hidden"
       >
         <button
           type="button"
@@ -138,7 +155,7 @@ export function AppShell({
       {/* Phone: tab bar */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
         style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
       >
         <span
