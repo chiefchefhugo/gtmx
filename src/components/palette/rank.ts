@@ -92,5 +92,6 @@ export const ACTIONS: PaletteItem[] = [
   { id: "act-accounts", kind: "action", label: "Go to Accounts", hint: "Companies and people", href: "/accounts" },
   { id: "act-team", kind: "action", label: "Go to Team", hint: "Requests by teammate", href: "/team" },
   { id: "act-briefs", kind: "action", label: "Go to Briefs", hint: "Updates for owners", href: "/briefs" },
+  { id: "act-library", kind: "action", label: "Product library", hint: "What you sell", href: "/settings/library", keywords: ["products", "proof", "objections", "pitch"] },
   { id: "act-settings", kind: "action", label: "Settings", hint: "Profile, mailbox, AI", href: "/settings", keywords: ["preferences", "config", "voice", "style", "budget"] },
 ];

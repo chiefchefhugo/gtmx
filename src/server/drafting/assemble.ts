@@ -16,6 +16,7 @@ import { countryName, type DraftChannel, type DraftLanguage } from "./constants"
 import { SINA_RE, TE_RE } from "../intelligence/style";
 import { opening } from "./gate";
 import { getSenderSettings } from "./sender";
+import { loadFitAccount, rankFit } from "../library/fit";
 
 export type AssembleOptions = {
   contactId: string;
@@ -162,13 +163,11 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
 
   const recentOpenings = dedupe([...recentFps.flatMap((f) => f.phrases.slice(0, 1)), ...sent.map((s) => opening(s.body ?? ""))]).slice(0, 200);
 
-  const products = rankProducts(productRows, {
-    industry: account.industry,
-    mandateCountries: mandates.map((m) => m.country),
-    angle: o.angle ?? undefined,
-  })
+  // library stream: fit scoring (industry, size, countries vs mandates, known pains); seeded examples never reach a draft.
+  const fitAccount = (await loadFitAccount(db, accountId, now, o.angle ?? undefined))!;
+  const products = rankFit(productRows.filter((p) => !p.isExample), fitAccount)
     .slice(0, 2)
-    .map((p) => ({ name: p.name, oneLiner: p.oneLiner, proofPoints: p.proofPoints.slice(0, 2) }));
+    .map(({ product: p }) => ({ name: p.name, oneLiner: p.oneLiner, proofPoints: p.proofPoints.slice(0, 2) }));
 
   // The learned card wins; the hand-written rules (and one example) are the fallback.
   const styleCard = profile?.styleCard?.trim() || [
@@ -208,26 +207,6 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
     essential: o.essential,
   };
   return { input, contact, account, facts, recentOpenings, bannedPhrases };
-}
-
-type ProductRow = typeof S.products.$inferSelect;
-
-/** Product library match: mandate countries the account operates in, industry words, and the chosen angle. */
-export function rankProducts(rows: ProductRow[], ctx: { industry?: string | null; mandateCountries: string[]; angle?: string }): ProductRow[] {
-  const industry = (ctx.industry ?? "").toLowerCase();
-  const score = (p: ProductRow) => {
-    let s = 0;
-    const overlap = p.countries.filter((c) => ctx.mandateCountries.includes(c)).length;
-    s += overlap * 2;
-    const text = `${p.whoItFits ?? ""} ${p.triggers.join(" ")} ${p.oneLiner}`.toLowerCase();
-    if (ctx.mandateCountries.length && /mandate/.test(text)) s += 2;
-    if (industry && industry.split(/\s+/).some((w) => w.length > 3 && text.includes(w))) s += 2;
-    if (ctx.angle === "ap_pain" && /invoice|payable|manual/.test(text)) s += 3;
-    if (ctx.angle === "erp" && /erp/.test(text)) s += 3;
-    if (ctx.angle === "mandate" && /mandate/.test(text)) s += 3;
-    return s;
-  };
-  return [...rows].map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name)).map((x) => x.p);
 }
 
 function dedupe(xs: string[]): string[] {

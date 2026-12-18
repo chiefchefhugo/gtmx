@@ -7,6 +7,8 @@ import { Hint } from "@/components/ui/hint";
 import { Empty, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getAccount, getTimeline } from "@/server/queries/accounts";
+import { bestFitForAccount } from "@/server/library/fit";
+import { PrivacyControls } from "@/components/library/privacy-controls";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -28,6 +30,7 @@ export default async function AccountPage({ params }: Props) {
   const a = await load(id);
   if (!a) notFound();
   const timeline = await getTimeline(await getDb(), id, { limit: 20 });
+  const fit = await bestFitForAccount(await getDb(), id); // library stream
   const countries = [...new Set(a.locations.map((l) => l.country))];
 
   return (
@@ -45,6 +48,17 @@ export default async function AccountPage({ params }: Props) {
         <Fact label="Size" value={a.sizeBand ?? (a.employeeCount ? `${a.employeeCount} people` : "Unknown")} />
         <Fact label="Status" value={a.status.charAt(0).toUpperCase() + a.status.slice(1)} />
       </dl>
+
+      {/* library stream: best product for this account */}
+      {fit && (
+        <p className="-mt-4 max-w-4xl border-b border-rule pb-6 text-[1.125rem] leading-snug">
+          <span className="micro mr-3">Best fit</span>
+          <Link href="/settings/library" className="font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">
+            {fit.product.name}
+          </Link>{" "}
+          <span className="text-ink-2">— because {fit.reasons.join("; ")}.</span>
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-10 lg:gap-12">
         <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-10">
@@ -105,7 +119,8 @@ export default async function AccountPage({ params }: Props) {
             ) : (
               <ul>
                 {a.contacts.slice(0, 12).map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 border-b border-rule py-2.5">
+                  <li key={c.id} className="flex flex-col border-b border-rule">
+                    <div className="flex items-center justify-between gap-3 py-2.5">
                     <span className="flex min-w-0 flex-col">
                       <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>{c.fullName}</span>
                       <span className="text-small text-ink-3">{[c.title, c.language?.toUpperCase()].filter(Boolean).join(" · ")}</span>
@@ -121,6 +136,8 @@ export default async function AccountPage({ params }: Props) {
                         </Link>
                       </Hint>
                     )}
+                    </div>
+                    <PrivacyControls contactId={c.id} fullName={c.fullName} />
                   </li>
                 ))}
               </ul>

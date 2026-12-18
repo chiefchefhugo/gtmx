@@ -346,6 +346,15 @@ export const products = pgTable("products", {
   objections: jsonb("objections").$type<ObjectionAnswer[]>().notNull().default([]),
   countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
   pricingNotes: text("pricing_notes"),
+  // --- stream: library ---
+  /** Who it is for: industries (free words), size bands as in accounts.size_band, pains it removes, links. */
+  industries: text("industries").array().notNull().default(sql`'{}'::text[]`),
+  sizeBands: text("size_bands").array().notNull().default(sql`'{}'::text[]`),
+  pains: text("pains").array().notNull().default(sql`'{}'::text[]`),
+  links: text("links").array().notNull().default(sql`'{}'::text[]`),
+  /** Seeded placeholder, marked "Example — replace with yours". */
+  isExample: boolean("is_example").notNull().default(false),
+  // --- end stream: library ---
   createdAt: created(),
   updatedAt: updated(),
 });
@@ -638,3 +647,15 @@ export const appSettings = pgTable("app_settings", {
   value: jsonb("value").$type<unknown>().notNull(),
   updatedAt: updated(),
 });
+
+// --- stream: library ---
+/** Audit of per-person GDPR actions. Holds a hash of the contact id, never the person's data. */
+export const privacyLog = pgTable("privacy_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  /** export | erase */
+  action: text("action").notNull(),
+  subjectSha256: text("subject_sha256").notNull(),
+  details: jsonb("details").$type<Record<string, number>>().notNull().default({}),
+});
+// --- end stream: library ---
