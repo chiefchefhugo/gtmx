@@ -27,13 +27,10 @@ export default async function RequestPage({ params }: { params: Promise<{ token:
         <div className="flex flex-col gap-6">
           <p className="micro !text-paper/70">Hello, {first}</p>
           <h1 className="font-display text-[2.75rem] leading-[0.95] font-semibold tracking-[-0.04em] sm:text-[3.75rem] lg:text-[4.5rem]">
-            Ask {owner} for help with an account.
+            Ask {owner}
           </h1>
-          <p className="max-w-md text-[1rem] leading-relaxed text-paper/75">
-            Say which account, what you need and by when. It lands on the list, no login needed.
-          </p>
         </div>
-        <p className="hidden text-small text-paper/60 lg:block">Only you can see this page. Your name is the only thing it shows.</p>
+<span aria-hidden />
       </aside>
       <main className="flex items-center bg-paper px-6 py-10 sm:px-12 lg:px-16 lg:py-16">
         <RequestForm token={token} name={first} owner={owner} />

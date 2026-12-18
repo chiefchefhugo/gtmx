@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const OPTIONS = [
-  { key: "2w", label: "Last 2 weeks" },
-  { key: "month", label: "Last month" },
+  { key: "2w", label: "2 weeks" },
+  { key: "month", label: "Month" },
   { key: "custom", label: "Custom" },
 ];
 

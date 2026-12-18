@@ -136,7 +136,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       close();
       router.refresh();
     } catch {
-      setStatus("Could not add the follow-up");
+      setStatus("Could not add");
     }
   }
 
@@ -230,7 +230,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             aria-label={mode === "followup" ? "Follow-up" : "Search accounts, people, messages"}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={mode === "followup" ? "What needs following up? Enter adds it for tomorrow" : "Search accounts, people, messages"}
+            placeholder={mode === "followup" ? "Follow up on… (Enter)" : "Search accounts, people, messages"}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -249,7 +249,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {mode === "followup" ? (
             <p className="px-4 py-5 text-small text-ink-3" role="status">
-              {status ?? "Type the follow-up and press Enter. Esc goes back."}
+              {status ?? "Enter to add. Esc to go back."}
             </p>
           ) : (
             <ul ref={list} id={listId} role="listbox" aria-label="Results" className="pb-2">
@@ -285,7 +285,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               ))}
               {(searching || empty) && (
                 <li role="presentation" className="px-4 py-4 text-small text-ink-3" aria-live="polite">
-                  {searching ? "Searching" : `Nothing found for "${query.trim()}". Try a company, a person or a driver name.`}
+                  {searching ? "Searching" : "No results"}
                 </li>
               )}
             </ul>
@@ -293,8 +293,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         </div>
 
         <div className="micro hidden shrink-0 justify-between border-t border-rule px-4 py-2 sm:flex">
-          <span>Up and down to move</span>
-          <span>Enter to open</span>
+          <span>↑↓ move</span>
+          <span>↵ open</span>
         </div>
       </div>
     </div>

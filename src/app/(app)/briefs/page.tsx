@@ -18,10 +18,10 @@ export default async function BriefsPage({ searchParams }: { searchParams: Searc
   const owners = await listBriefOwners(await getDb(), period);
   const qs = `?period=${period.kind}${period.kind === "custom" ? `&from=${sp.from ?? ""}&to=${sp.to ?? ""}` : ""}`;
   return (
-    <Page index={6} section="Briefs" title="Briefs" meta={`${fmtDay(period.from.toISOString())} to ${fmtDay(period.to.toISOString())}`}>
+    <Page index={6} section="Briefs" title="Briefs" meta={`${fmtDay(period.from.toISOString())} – ${fmtDay(period.to.toISOString())}`}>
       <PeriodSwitch base="/briefs" kind={period.kind} from={sp.from} to={sp.to} />
       {owners.length === 0 ? (
-        <Empty action={<EmptyLink href="/import">Import accounts</EmptyLink>}>No briefs yet. A brief is written per account owner, so it needs accounts with owners.</Empty>
+        <Empty action={<EmptyLink href="/import">Import accounts</EmptyLink>}>No briefs</Empty>
       ) : (
         <ul className="stagger border-t border-ink">
           {owners.map((o, i) => (
@@ -32,17 +32,17 @@ export default async function BriefsPage({ searchParams }: { searchParams: Searc
               >
                 <span className="flex flex-col">
                   <span className="font-display text-[1.375rem] font-semibold tracking-[-0.02em]">{o.name}</span>
-                  <span className="text-small text-ink-3">{o.role ?? "Account owner"}</span>
+                  {o.role && <span className="text-small text-ink-3">{o.role}</span>}
                 </span>
-                <span className="tabular text-right sm:text-left">
+                <span className="tabular flex items-baseline gap-1.5 text-right sm:text-left">
                   <span className="font-display text-[1.75rem] font-semibold tracking-[-0.03em]">{o.accountCount}</span>
-                  <span className="micro ml-2">accounts</span>
+                  <span className="text-small text-ink-3">accounts</span>
                 </span>
                 <span className="tabular text-small text-ink-2 max-sm:col-span-2">
                   {o.activeAccounts} active
                 </span>
                 <span className="tabular text-small text-ink-2 max-sm:col-span-2">
-                  {o.interactions} {o.interactions === 1 ? "touch" : "touches"}
+                  {o.interactions} touches
                 </span>
               </Link>
             </li>

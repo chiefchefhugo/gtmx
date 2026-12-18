@@ -19,25 +19,24 @@ export function AddinSection({ initial }: { initial: Device[] }) {
     const res = await fetch("/api/settings/addin/pairing", { method: "POST" });
     setBusy(false);
     if (res.ok) setPairing(await res.json());
-    else setMsg("Could not create a code. Sign in again and retry.");
+    else setMsg("Could not create a code");
   }
 
   async function revoke(id: string) {
     const res = await fetch(`/api/settings/addin/devices/${id}`, { method: "DELETE" });
     if (res.ok) {
       setDevices((d) => d.filter((x) => x.id !== id));
-      setMsg("Device revoked. The pane there asks for a new code.");
-    } else setMsg("Could not revoke that device.");
+      setMsg("Revoked");
+    } else setMsg("Could not revoke");
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <span className="micro">Pair a device</span>
-        <p className="text-ink-2">Open the GTMx pane in Outlook, then enter a code here once. A code works one time and expires after 10 minutes.</p>
+        <span className="micro">Pair a device · one-time code, 10 min</span>
         <div className="flex flex-wrap items-center gap-4">
           <Button type="button" onClick={generate} disabled={busy}>
-            {busy ? "Creating…" : "Generate pairing code"}
+            {busy ? "Creating…" : "Generate code"}
           </Button>
           {pairing && (
             <p className="font-display text-[1.5rem] font-semibold tracking-[0.08em] tabular" aria-live="polite" data-testid="pairing-code">
@@ -49,7 +48,7 @@ export function AddinSection({ initial }: { initial: Device[] }) {
       <div className="flex flex-col">
         <span className="micro pb-1">Paired devices</span>
         {devices.length === 0 ? (
-          <p className="py-2 text-ink-2">None yet.</p>
+          <p className="py-2 text-ink-3">None</p>
         ) : (
           <ul>
             {devices.map((d) => (
@@ -57,7 +56,7 @@ export function AddinSection({ initial }: { initial: Device[] }) {
                 <div className="min-w-0">
                   <p className="font-semibold">{d.label}</p>
                   <p className="text-small text-ink-3 tabular">
-                    Paired {when.format(new Date(d.createdAt))} · {d.lastUsedAt ? `used ${when.format(new Date(d.lastUsedAt))}` : "not used yet"}
+                    {when.format(new Date(d.createdAt))} · {d.lastUsedAt ? `used ${when.format(new Date(d.lastUsedAt))}` : "unused"}
                   </p>
                 </div>
                 <Button type="button" variant="quiet" onClick={() => revoke(d.id)}>
@@ -71,7 +70,7 @@ export function AddinSection({ initial }: { initial: Device[] }) {
           {msg}
         </p>
       </div>
-      <p className="text-small text-ink-3">The pane is read-only: it can look up an account by email address and nothing else. It cannot send, log or change anything.</p>
+      <p className="text-small text-ink-3">Read-only. Looks up accounts by email; changes nothing.</p>
     </div>
   );
 }

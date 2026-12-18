@@ -26,11 +26,11 @@ const monthName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "lo
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const M365_MESSAGES: Record<string, string> = {
-  connected: "Microsoft 365 connected.",
-  not_configured: "Microsoft 365 is not set up yet: IT needs to register the app first (see docs/SECURITY.md).",
-  denied: "Connection cancelled at Microsoft.",
-  state: "The Microsoft sign-in expired. Try again.",
-  error: "Microsoft did not complete the connection. Try again.",
+  connected: "Connected",
+  not_configured: "Not set up. IT must register the app.",
+  denied: "Cancelled",
+  state: "Sign-in expired. Try again.",
+  error: "Failed. Try again.",
 };
 
 const SECTIONS = [
@@ -44,7 +44,7 @@ const SECTIONS = [
   ["connector", "Claude connector"],
 ] as const;
 
-function Block({ id, n, title, lead, children }: { id: string; n: number; title: string; lead?: string; children: React.ReactNode }) {
+function Block({ id, n, title, children }: { id: string; n: number; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-24 grid-cols-1 gap-6 border-t border-ink pt-5 lg:grid-cols-12 lg:gap-10">
       <div className="flex flex-col gap-2 lg:col-span-4">
@@ -52,7 +52,6 @@ function Block({ id, n, title, lead, children }: { id: string; n: number; title:
         <h2 id={`${id}-h`} className="font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.03em]">
           {title}
         </h2>
-        {lead && <p className="max-w-xs text-ink-2">{lead}</p>}
       </div>
       <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{children}</div>
     </section>
@@ -112,16 +111,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </nav>
 
       <div className="flex flex-col gap-14">
-        <Block id="profile" n={1} title="Profile" lead="How drafts sign off, and which language and clock GTMx uses.">
+        <Block id="profile" n={1} title="Profile">
           <ProfileForm initial={profile} />
           <WelcomeLinks demo={isDemoMode()} />
         </Block>
 
-        <Block id="followups" n={2} title="Follow-ups" lead="When an email of yours gets no reply, Today shows it under No reply. The follow-up is drafted only when you open it.">
+        <Block id="followups" n={2} title="Follow-ups">
           <FollowUpsForm initial={noReplyDays} />
         </Block>
 
-        <Block id="m365" n={3} title="Microsoft 365" lead="Read-only. GTMx reads; you send. Nothing is ever sent from your mailbox.">
+        <Block id="m365" n={3} title="Microsoft 365">
           {notice && (
             <p role="status" className="border-l-2 border-ink bg-warm px-4 py-3 font-medium">
               {notice}
@@ -132,32 +131,32 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden className={`size-1.5 rounded-full ${m365.connected ? "bg-ok" : "bg-ink-3"}`} />
                 {m365.mode === "stub"
-                  ? "Off — demo data only"
+                  ? "Off"
                   : m365.connected
-                    ? `Connected as ${m365.account?.email ?? "your account"}`
+                    ? m365.account?.email ?? "Connected"
                     : m365.configured
                       ? "Ready to connect"
-                      : "Waiting for IT to register the app"}
+                      : "Waiting for IT"}
               </span>
             </Fact>
             <Fact label="Last sync">{m365.lastSyncAt ? when.format(new Date(m365.lastSyncAt)) : "Never"}</Fact>
             {m365.connectedAt && <Fact label="Connected since">{when.format(new Date(m365.connectedAt))}</Fact>}
           </dl>
-          <div className="flex flex-col gap-3 bg-warm p-5">
-            <span className="micro">What GTMx reads</span>
-            <ul className="flex flex-col gap-2 text-ink-2">
-              <li><strong className="font-semibold text-ink">Your Inbox and Sent Items</strong> — sender, recipients, subject, date and the new text of each message, to log replies against accounts.</li>
-              <li><strong className="font-semibold text-ink">Free and busy times</strong> — yours and colleagues you pick, never meeting titles, to suggest meeting slots.</li>
-              <li><strong className="font-semibold text-ink">Names and emails in your company directory</strong> — to pick key colleagues.</li>
+          <div className="flex flex-col gap-2 bg-warm p-5">
+            <span className="micro">Reads</span>
+            <ul className="flex flex-col gap-1">
+              <li><strong className="font-semibold">Inbox and Sent</strong> <span className="text-ink-3">sender, subject, date, new text</span></li>
+              <li><strong className="font-semibold">Free/busy</strong> <span className="text-ink-3">no meeting titles</span></li>
+              <li><strong className="font-semibold">Directory</strong> <span className="text-ink-3">names, emails</span></li>
             </ul>
-            <p className="border-t border-rule pt-3 font-semibold">Nothing is ever sent. GTMx cannot send, delete or change mail, events or files.</p>
+            <p className="border-t border-rule pt-2 font-semibold">Read-only. Never sends or changes anything.</p>
           </div>
           <M365Actions mode={m365.mode} configured={m365.configured} connected={m365.connected} />
         </Block>
 
-        <Block id="ai" n={4} title="AI" lead="In-app drafts and classification use your own API key. Every call is logged with a hash, never the content.">
+        <Block id="ai" n={4} title="AI">
           <dl>
-            <Fact label="Mode">{aiMode === "stub" ? "Off — offline placeholder drafts" : aiMode}</Fact>
+            <Fact label="Mode">{aiMode === "stub" ? "Off (placeholder drafts)" : aiMode}</Fact>
             <Fact label="This month">
               <span className="tabular">
                 {usd(usage.spendUsd)} of {usd(usage.budgetUsd)} · {usage.calls} {usage.calls === 1 ? "call" : "calls"}
@@ -177,43 +176,40 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
             <p className="text-small text-ink-3 tabular">
               {usage.hardStop
-                ? "Budget well past its limit: AI calls are paused until next month; mail sorting uses the offline rules."
+                ? "Paused until next month"
                 : usage.overBudget
-                  ? "Budget spent: background work (style learning, research briefs) waits until next month. Drafts you ask for still run."
-                  : `${usd(usage.remainingUsd)} left this month (${monthName.format(new Date(`${usage.month}-01T00:00:00Z`))}, UTC).`}
+                  ? "Over budget: background work paused"
+                  : `${usd(usage.remainingUsd)} left · ${monthName.format(new Date(`${usage.month}-01T00:00:00Z`))}`}
             </p>
           </div>
           <div className="flex flex-col gap-3 border-t border-rule pt-4">
             <span className="micro">Style card</span>
             <p className="text-ink-2">
-              {voice?.card
-                ? `Learned from your sent mail${voice.updatedAt ? `, last rebuilt ${when.format(new Date(voice.updatedAt))}` : ""}.`
-                : "Not learned yet. Drafts follow your written voice rules until then."}
+              {voice?.card ? (voice.updatedAt ? `Rebuilt ${when.format(new Date(voice.updatedAt))}` : "Learned") : "Not learned"}
             </p>
             <StyleCardButton />
           </div>
-          <p className="text-small text-ink-3">Set with GTMX_AI_MODE, your own ANTHROPIC_API_KEY and GTMX_AI_MONTHLY_BUDGET_USD (default $20) where GTMx runs. Prefer your Claude subscription? Use the <a href="#connector" className="underline underline-offset-4">Claude connector</a>.</p>
         </Block>
 
-        <Block id="data" n={5} title="Data" lead="Everything lives in one database on this machine. Take it with you or erase it.">
+        <Block id="data" n={5} title="Data">
           <DataSection confirmation={DELETE_CONFIRMATION} />
         </Block>
 
-        <Block id="security" n={6} title="Security" lead="One owner. Sessions last 30 days from last use.">
+        <Block id="security" n={6} title="Security">
           <dl>
-            <Fact label="Sign-in">{authEnabled() ? "Required" : "Off on this machine (GTMX_AUTH=off)"}</Fact>
+            <Fact label="Sign-in">{authEnabled() ? "On" : "Off"}</Fact>
             <Fact label="Signed-in devices">{authEnabled() ? sessions : "—"}</Fact>
           </dl>
           <SecuritySection hasPassphrase={hasPassphrase} authOn={authEnabled()} />
         </Block>
 
         {/* outlook stream */}
-        <Block id="outlook" n={7} title="Outlook add-in" lead="See the account dossier beside the open email, in Outlook on desktop, web and iPhone.">
+        <Block id="outlook" n={7} title="Outlook add-in">
           <AddinSection initial={addinDevices} />
         </Block>
 
         {/* mcp stream */}
-        <Block id="connector" n={8} title="Claude connector" lead="Write with your own Claude. GTMx supplies the knowledge and the rules; Claude writes; the draft lands here.">
+        <Block id="connector" n={8} title="Claude connector">
           <ConnectorSection url={connectorUrl} initialEnabled={mcpEnabled} initialClients={mcpClients} />
         </Block>
       </div>

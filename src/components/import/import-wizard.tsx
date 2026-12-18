@@ -20,7 +20,7 @@ async function fetchPreview(file: File, kind?: Kind): Promise<ImportPreview> {
   if (kind) fd.set("kind", kind);
   const res = await fetch("/api/import/preview", { method: "POST", body: fd });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.error ?? "Could not read that file.");
+  if (!res.ok) throw new Error(body?.error ?? "Could not read file");
   return body;
 }
 
@@ -38,9 +38,9 @@ function commit(file: File, kind: Kind, mapping: Record<string, string>, onUploa
         /* handled below */
       }
       if (xhr.status >= 200 && xhr.status < 300 && body) resolve(body);
-      else reject(new Error(body?.error ?? "Import failed."));
+      else reject(new Error(body?.error ?? "Import failed"));
     };
-    xhr.onerror = () => reject(new Error("Network error. Nothing was lost; try again."));
+    xhr.onerror = () => reject(new Error("Network error"));
     const fd = new FormData();
     fd.set("file", file);
     fd.set("kind", kind);
@@ -170,11 +170,11 @@ export function ImportWizard() {
       {step === 1 && (
         <section aria-label="Upload" className="flex flex-col gap-6">
           <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <legend className="micro pb-2">What is in the file</legend>
+            <legend className="micro pb-2">Type</legend>
             {(["auto", "accounts", "contacts"] as const).map((k) => (
               <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
                 <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} className="size-4 accent-ink" />
-                {k === "auto" ? "Detect for me" : k === "accounts" ? "Accounts" : "Contacts"}
+                {k === "auto" ? "Auto" : k === "accounts" ? "Accounts" : "Contacts"}
               </label>
             ))}
           </fieldset>
@@ -195,9 +195,9 @@ export function ImportWizard() {
             }`}
           >
             <span className="font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">
-              {reading ? "Reading the file…" : "Drop a spreadsheet here"}
+              {reading ? "Reading…" : "Drop a file"}
             </span>
-            <span className="text-ink-3">or choose Excel or CSV, up to 20 MB and 20,000 rows</span>
+            <span className="text-ink-3">XLSX, CSV · 20 MB · 20,000 rows</span>
             <span className="mt-2 inline-flex h-11 items-center border border-ink px-4 font-semibold">Choose file</span>
             <input
               ref={input}
@@ -232,12 +232,12 @@ export function ImportWizard() {
             </div>
           </div>
 
-          <Section id="columns" title="Where each column goes" size="title">
+          <Section id="columns" title="Columns" size="title">
             <ul>
               {preview.headers.map((h) => (
                 <li key={h} className="grid grid-cols-1 gap-x-6 gap-y-1 border-b border-rule py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_16rem] md:items-center">
                   <span className="truncate font-semibold">{h}</span>
-                  <span className="truncate text-small text-ink-3">{preview.sample.find((r) => r[h])?.[h] ?? "empty in the first rows"}</span>
+                  <span className="truncate text-small text-ink-3">{preview.sample.find((r) => r[h])?.[h] ?? "—"}</span>
                   <select
                     aria-label={`Target for ${h}`}
                     value={mapping[h] ?? EXTRA}
@@ -260,14 +260,14 @@ export function ImportWizard() {
             </ul>
             {(problem || dupes.length > 0) && (
               <p role="status" className="pt-3 text-small text-ink-2">
-                {problem ?? `Two columns map to ${dupes[0]}; the first filled one wins.`}
+                {problem ?? `Duplicate: ${dupes[0]}`}
               </p>
             )}
           </Section>
 
-          <Section id="preview" title="First five rows, as GTMx will read them" aside={`${extras.length} kept as extra · ${ignored.length} ignored`}>
+          <Section id="preview" title="Preview" aside={`${extras.length} extra · ${ignored.length} ignored`}>
             {mp.columns.length === 0 ? (
-              <p className="py-4 text-small text-ink-3">Nothing mapped yet.</p>
+              <p className="py-4 text-small text-ink-3">Nothing mapped</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-left">
@@ -322,10 +322,6 @@ export function ImportWizard() {
               </div>
             ))}
           </dl>
-          <p className="max-w-2xl text-ink-2">
-            Existing records are matched by domain, business ID, then name. Re-importing fills blanks and never overwrites what you edited.
-            {preview.kind === "contacts" && " Companies not yet in GTMx are created."}
-          </p>
           {running && (
             <div className="flex flex-col gap-2" role="status" aria-live="polite">
               <div className="h-1 bg-rule">
@@ -335,13 +331,13 @@ export function ImportWizard() {
                 />
               </div>
               <p className="text-small text-ink-3">
-                {upload !== null && upload < 1 ? `Uploading ${Math.round(upload * 100)}%` : `Matching and saving ${n(preview.totalRows)} rows…`}
+                {upload !== null && upload < 1 ? `Uploading ${Math.round(upload * 100)}%` : `Saving ${n(preview.totalRows)} rows…`}
               </p>
             </div>
           )}
           <div className="flex flex-wrap justify-between gap-3">
             <Button variant="quiet" disabled={running} onClick={() => setStep(2)}>
-              Back to mapping
+              Back
             </Button>
             <Button variant="primary" disabled={running} onClick={run}>
               {running ? "Importing…" : `Import ${n(preview.totalRows)} rows`}
@@ -377,17 +373,17 @@ export function ImportWizard() {
                 ))}
               </ul>
               <div className="flex items-center gap-4">
-                <Button onClick={download}>Download errors as CSV</Button>
+                <Button onClick={download}>Errors CSV</Button>
                 {result.errors.length > 50 && <span className="text-small text-ink-3">Showing 50 of {n(result.errors.length)}</span>}
               </div>
             </div>
           )}
           <div className="flex flex-wrap justify-between gap-3">
             <Button variant="quiet" onClick={reset}>
-              Import another file
+              Import another
             </Button>
             <Link href="/accounts" className="inline-flex h-11 items-center justify-center bg-ink px-4 font-semibold text-paper hover:bg-ink-2">
-              Go to accounts
+              Accounts
             </Link>
           </div>
         </section>
@@ -397,7 +393,7 @@ export function ImportWizard() {
         {history === null ? (
           <p className="py-4 text-small text-ink-3">Loading…</p>
         ) : history.length === 0 ? (
-          <p className="py-4 text-small text-ink-3">No imports yet.</p>
+          <p className="py-4 text-small text-ink-3">None</p>
         ) : (
           <ul>
             {history.map((j) => (
@@ -406,7 +402,7 @@ export function ImportWizard() {
                 <span className="truncate font-semibold">{j.filename}</span>
                 <span className="text-small text-ink-3 max-md:hidden">{j.kind}</span>
                 <span className="text-right text-small tabular text-ink-2">
-                  {j.status === "failed" ? "Failed" : `${n(j.inserted)} new · ${n(j.updated)} updated · ${n(j.skipped)} skipped`}
+                  {j.status === "failed" ? "Failed" : `${n(j.inserted)} new · ${n(j.updated)} upd · ${n(j.skipped)} skip`}
                 </span>
               </li>
             ))}

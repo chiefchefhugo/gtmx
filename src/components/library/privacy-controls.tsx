@@ -23,7 +23,7 @@ export function PrivacyControls({ contactId, fullName, children }: { contactId: 
     const r = await fetch(`/api/contacts/${contactId}/privacy`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: typed }) });
     const data = await r.json().catch(() => ({}));
     setBusy(false);
-    if (!r.ok) return setMsg(data.error ?? "Could not erase.");
+    if (!r.ok) return setMsg(data.error ?? "Could not erase");
     router.refresh();
   }
 
@@ -44,11 +44,11 @@ export function PrivacyControls({ contactId, fullName, children }: { contactId: 
       </div>
       <div id={panelId} hidden={!open} className="flex flex-col gap-3 pb-4">
         <a href={`/api/contacts/${contactId}/privacy`} download className="micro flex min-h-11 items-center self-start underline decoration-rule underline-offset-4 hover:decoration-ink">
-          Export this person&apos;s data (JSON)
+          Export data (JSON)
         </a>
         <label className="flex flex-col gap-1.5">
           <span className="text-small text-ink-2">
-            Erase removes {fullName} and their name and email from notes, memory and drafts. History on the account stays. This cannot be undone. Type their full name to confirm.
+            Erases {fullName} everywhere. Cannot be undone. Type full name to confirm.
           </span>
           <input
             value={typed}

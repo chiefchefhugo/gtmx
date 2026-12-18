@@ -131,12 +131,12 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
     e?.preventDefault();
     if (!sel || busy) return;
     const body = fromForm(form);
-    if (!body.name) return setMsg({ ok: false, text: "A name is needed." });
+    if (!body.name) return setMsg({ ok: false, text: "Name needed" });
     setBusy(true);
     const r = await fetch(sel === "new" ? "/api/drivers" : `/api/drivers/${sel}`, { method: sel === "new" ? "POST" : "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
     setBusy(false);
-    if (!r.ok) return setMsg({ ok: false, text: data.error ?? "Could not save." });
+    if (!r.ok) return setMsg({ ok: false, text: data.error ?? "Not saved" });
     setMsg({ ok: true, text: "Saved." });
     setSel(data.id);
     await reload();
@@ -145,13 +145,13 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
   async function remove() {
     if (!sel || sel === "new" || !confirm("Delete this driver?")) return;
     const r = await fetch(`/api/drivers/${sel}`, { method: "DELETE" });
-    if (!r.ok) return setMsg({ ok: false, text: "Could not delete." });
+    if (!r.ok) return setMsg({ ok: false, text: "Not deleted" });
     setSel(null);
     await reload();
   }
 
   async function preset(key: string, action: "install" | "remove") {
-    if (action === "remove" && !confirm("Remove every driver from this preset, including your edits to them?")) return;
+    if (action === "remove" && !confirm("Remove preset drivers?")) return;
     setBusy(true);
     const r = await fetch("/api/drivers/presets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, action }) });
     setBusy(false);
@@ -224,7 +224,7 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
                       </span>
                       {d.phase && <span className="line-clamp-1 text-ink-2">{d.phase}</span>}
                       <span className="text-small text-ink-3">
-                        {[d.categoryLabel, scopeSummary(d), d.date && d.date < todayIso ? "in force" : null, d.confidence === "to_confirm" ? "to confirm" : null, d.presetKey ? "preset" : null, d.active ? null : "paused"].filter(Boolean).join(" · ")}
+                        {[scopeSummary(d), d.date && d.date < todayIso ? "in force" : null, d.confidence === "to_confirm" ? "to confirm" : null, d.presetKey ? "preset" : null, d.active ? null : "paused"].filter(Boolean).join(" · ")}
                       </span>
                     </button>
                   </li>
@@ -233,7 +233,7 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
             </ul>
           </div>
         ))}
-        {items.length === 0 && <p className="py-6 text-ink-3">No drivers yet. A driver is a reason to write now, such as a deadline, a funding round or a new leader. Install a preset above, or press N to add your own.</p>}
+        {items.length === 0 && <p className="py-6 text-ink-3">No drivers</p>}
       </section>
 
       <div className={`flex min-w-0 flex-col gap-10 lg:col-span-7 ${side ? "" : "max-lg:order-first"}`}>
@@ -250,8 +250,7 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
                   <li key={p.key} className="flex flex-col gap-3 border-b border-rule py-4 sm:flex-row sm:items-start sm:justify-between">
                     <span className="flex max-w-md flex-col gap-1">
                       <span className="font-display text-[1.25rem] leading-tight font-semibold tracking-[-0.02em]">{p.name}</span>
-                      <span className="text-ink-2">{p.description}</span>
-                      <span className="micro tabular">
+                                      <span className="micro tabular">
                         {p.installed ? `${p.installed} of ${p.total} installed` : `${p.total} drivers`}
                       </span>
                     </span>
@@ -271,14 +270,7 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
                 ))}
               </ul>
             </section>
-            <div className="flex flex-col gap-3 border-t border-ink pt-4 text-ink-2 max-lg:hidden">
-              <span className="micro">How this works</span>
-              <p className="max-w-md">
-                A business driver is a dated or ongoing event that makes an account more likely to buy: a regulation deadline, a funding wave, a leadership change, a trade fair, budget season. Its scope picks the accounts it applies to; empty means any.
-              </p>
-              <p className="max-w-md">Drivers rank Today&apos;s next moves, fill the Accounts strip, and give every draft and call brief its &ldquo;why now&rdquo;.</p>
-              <p className="micro tabular max-sm:hidden">N new · I import · ⌘S save · Esc close</p>
-            </div>
+            <p className="micro tabular max-lg:hidden">N new · I import · ⌘S save · Esc close</p>
           </>
         )}
 
@@ -289,14 +281,14 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
               {/* stream: campaigns */}
               {sel !== "new" && (
                 <Link href={`/campaigns/new?driver=${sel}`} className="ml-auto flex min-h-11 items-center px-2 text-small font-semibold hover:underline">
-                  Start a campaign →
+                  Reach →
                 </Link>
               )}
               <button type="button" onClick={() => setSel(null)} className="micro flex min-h-11 items-center px-2 hover:text-ink">
                 Close · Esc
               </button>
             </div>
-            <Field label="Name" hint='Short, reads well before "in 14 days": "Poland KSeF", "Nordic logistics fair".'>
+            <Field label="Name">
               <input ref={nameRef} className={one} value={form.name} maxLength={200} onChange={set("name")} required />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -309,15 +301,15 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
                   ))}
                 </select>
               </Field>
-              <Field label="Own label" hint="Optional, e.g. Trade fair.">
+              <Field label="Label">
                 <input className={one} value={form.categoryLabel} maxLength={60} onChange={set("categoryLabel")} placeholder={CATEGORY_LABELS[form.category]} />
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Date" hint="Leave empty for an ongoing driver.">
+              <Field label="Date">
                 <input type="date" className={one} value={form.date} onChange={set("date")} />
               </Field>
-              <Field label="Phase or notes">
+              <Field label="Phase">
                 <input className={one} value={form.phase} maxLength={500} onChange={set("phase")} />
               </Field>
             </div>
@@ -325,15 +317,15 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
               <textarea className={many} rows={2} value={form.description} maxLength={2000} onChange={set("description")} />
             </Field>
             <fieldset className="flex flex-col gap-4 border-t border-rule pt-4">
-              <legend className="micro pb-2">Applies to · empty means any</legend>
-              <Field label="Countries" hint="Two-letter codes: FI, DE, PL. Matches HQ and every entity.">
+              <legend className="micro pb-2">Applies to</legend>
+              <Field label="Countries">
                 <input className={one} value={form.countries} onChange={set("countries")} />
               </Field>
-              <Field label="Industries" hint="Comma separated. Matches when the account's industry contains the word.">
+              <Field label="Industries">
                 <input className={one} value={form.industries} onChange={set("industries")} />
               </Field>
               <div className="flex flex-col gap-1.5">
-                <span className="micro">Company size (employees)</span>
+                <span className="micro">Size</span>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Company size">
                   {DRIVER_SIZE_BANDS.map((b) => {
                     const on = form.sizeBands.includes(b);
@@ -377,7 +369,7 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
               </div>
               <label className="flex min-h-11 items-center gap-3">
                 <input type="checkbox" className="size-5 accent-ink" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} />
-                <span>Active: counts in scores, strips and drafts</span>
+                <span>Active</span>
               </label>
             </fieldset>
             <div className="flex flex-wrap items-center gap-3 border-t border-ink pt-4">
@@ -420,7 +412,7 @@ function DriverImport({ onClose, onDone }: { onClose: () => void; onDone: () => 
     const r = await fetch("/api/drivers/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, commit }) });
     const data = await r.json().catch(() => ({}));
     setBusy(false);
-    if (!r.ok) return setErr(data.error ?? "Could not read that.");
+    if (!r.ok) return setErr(data.error ?? "Unreadable");
     setPrev(data);
     if (commit && data.saved) onDone();
   }
@@ -433,9 +425,6 @@ function DriverImport({ onClose, onDone }: { onClose: () => void; onDone: () => 
           Close · Esc
         </button>
       </div>
-      <p className="max-w-lg text-ink-2">
-        Paste rows from a spreadsheet or a CSV with a header row. Columns: <code>name</code> (needed), <code>category</code>, <code>date</code> (YYYY-MM-DD, empty = ongoing), <code>countries</code>, <code>industries</code>, <code>sizes</code>, <code>phase</code>, <code>description</code>, <code>source</code>, <code>confidence</code>. Same name and date updates a driver.
-      </p>
       <textarea
         aria-label="Pasted rows or CSV"
         autoFocus
@@ -458,10 +447,10 @@ function DriverImport({ onClose, onDone }: { onClose: () => void; onDone: () => 
           }}
         />
         <Button variant="secondary" onClick={() => file.current?.click()}>
-          Choose a CSV
+          CSV
         </Button>
         <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`} download="gtmx-drivers-template.csv" className="micro flex min-h-11 items-center hover:text-ink">
-          Download template
+          Template
         </a>
         <Button variant="primary" disabled={busy || !text.trim()} onClick={() => run(false)}>
           Preview

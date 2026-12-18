@@ -18,10 +18,10 @@ const field =
   "h-11 w-full border border-line bg-paper px-3 text-[1rem] text-ink transition-colors duration-(--duration-quick) placeholder:text-ink-3 hover:border-ink-3 focus:border-ink focus:outline-none";
 
 const STEPS = [
-  { title: "Today tells you who to contact, and why.", body: "Every morning GTMx picks the few people worth a message and says why now: a deadline, a new role, a reply you owe. No list to dig through." },
-  { title: "Drafts that sound like you, never generic.", body: "Each draft cites facts you can check and learns from what you actually send. You read it, change it, and send it from Outlook yourself." },
-  { title: "Log a call by speaking.", body: "Tap the microphone after a call and say what happened. GTMx fills in the outcome, the next step and the date, and you confirm." },
-  { title: "Make it yours.", body: "Five answers, all editable later in Settings. They shape every draft and every suggestion." },
+  { title: "Who to contact, and why.", body: "" },
+  { title: "Drafts in your voice.", body: "" },
+  { title: "Log a call by voice.", body: "" },
+  { title: "Make it yours.", body: "" },
 ] as const;
 
 /** Small, honest pictures of the product, drawn with type and hairlines. Decorative. */
@@ -33,7 +33,7 @@ function Picture({ step }: { step: number }) {
         <span className="font-display text-[1.5rem] leading-[1.1] font-semibold tracking-[-0.02em]">
           Mira Salo<span className="font-normal text-[#bdbdbd]"> · Harbour Freight</span>
         </span>
-        <span className="text-[#bdbdbd]">New finance director since October. No one has written to her yet.</span>
+        <span className="text-[#bdbdbd]">New finance director · Oct</span>
         <span className="mt-1 flex h-11 w-28 items-center justify-center bg-paper font-semibold text-ink">Draft</span>
       </div>
     );
@@ -43,7 +43,7 @@ function Picture({ step }: { step: number }) {
         <span className="micro">Draft · email</span>
         <span className="font-semibold">Harbour Freight and the Rotterdam depot</span>
         <span className="leading-relaxed text-ink-2">
-          Hi Mira, I read that the Rotterdam depot opened in October. Teams that grow this way usually find the invoice flow is the first thing to strain.
+          Hi Mira, I read that the Rotterdam depot opened in October.
         </span>
         <span className="flex gap-4 border-t border-rule pt-3 text-small text-ink-3">
           <span>2 facts cited</span>
@@ -148,7 +148,7 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
   async function finish() {
     setError("");
     const g = Number(weekly);
-    if (!Number.isInteger(g) || g < 1 || g > 500) return setError("Pick a weekly goal between 1 and 500 messages.");
+    if (!Number.isInteger(g) || g < 1 || g > 500) return setError("Goal: 1 to 500");
     setBusy(true);
     try {
       const save = await fetch("/api/settings/profile", {
@@ -174,7 +174,7 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
       router.refresh();
     } catch {
       setBusy(false);
-      setError("That did not save. Check your connection and try again.");
+      setError("Not saved. Try again.");
     }
   }
 
@@ -218,7 +218,6 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
             >
               {step.title}
             </h1>
-            <p className="max-w-lg text-[1.0625rem] leading-relaxed text-ink-2">{step.body}</p>
           </div>
 
           <div className="lg:col-span-5">
@@ -236,7 +235,7 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
               >
                 <label className="flex flex-col gap-2">
                   <span className="micro">Your name</span>
-                  <input className={field} value={name} maxLength={120} autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="How you sign off" />
+                  <input className={field} value={name} maxLength={120} autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="Sign-off name" />
                 </label>
                 <fieldset className="flex flex-col gap-2">
                   <legend className="micro pb-2">Default language</legend>
@@ -255,19 +254,18 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
                   </div>
                 </fieldset>
                 <label className="flex flex-col gap-2">
-                  <span className="micro">What you sell, in one line</span>
+                  <span className="micro">What you sell</span>
                   <input
                     className={field}
                     value={sells}
                     maxLength={240}
                     onChange={(e) => setSells(e.target.value)}
-                    placeholder="For example: payroll software for recruitment agencies"
+                    placeholder="Payroll software for recruiters"
                   />
-                  <span className="text-small text-ink-3">Drafts and briefs use your words, not a guess.</span>
                 </label>
                 {presets.length > 0 && (
                   <fieldset className="flex flex-col gap-1">
-                    <legend className="micro pb-2">Business drivers: the reasons to write now</legend>
+                    <legend className="micro pb-2">Drivers</legend>
                     {presets.map((p) => (
                       <label key={p.key} className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-rule py-2.5">
                         <input
@@ -278,15 +276,13 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
                         />
                         <span className="flex flex-col gap-0.5">
                           <span className="font-semibold">{p.name}</span>
-                          <span className="text-small text-ink-3">{p.description}</span>
                         </span>
                       </label>
                     ))}
-                    <span className="border-t border-rule pt-2.5 text-small text-ink-3">Add your own, such as funding rounds or new leaders, in Settings.</span>
                   </fieldset>
                 )}
                 <label className="flex flex-col gap-2">
-                  <span className="micro">Messages per week you aim for</span>
+                  <span className="micro">Weekly goal (messages)</span>
                   <input className={`${field} w-28 tabular`} inputMode="numeric" value={weekly} onChange={(e) => setWeekly(e.target.value.replace(/\D/g, "").slice(0, 3))} />
                 </label>
                 <p role="alert" className="min-h-5 text-small font-medium text-signal">

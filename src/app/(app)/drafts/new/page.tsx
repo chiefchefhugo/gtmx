@@ -40,7 +40,7 @@ export default async function NewDraftPage({ searchParams }: Props) {
   }
   const suggested = (await suggestContacts(db, new Date(), 6)).filter((s) => s.contactId);
   return (
-    <Page index={3} section="Drafts · New" title="Who to write to">
+    <Page index={3} section="Drafts" title="Write to">
       <ContactPicker suggested={suggested} />
     </Page>
   );

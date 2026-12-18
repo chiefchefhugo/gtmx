@@ -20,9 +20,9 @@ export function ConnectorSection({ url, initialEnabled, initialClients }: { url:
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setMsg("Connector address copied.");
+      setMsg("Copied");
     } catch {
-      setMsg("Select the address and copy it.");
+      setMsg("Copy failed");
     }
   }
 
@@ -33,22 +33,22 @@ export function ConnectorSection({ url, initialEnabled, initialClients }: { url:
     setBusy(false);
     if (res.ok) {
       setEnabled(next);
-      setMsg(next ? "Connector on. Claude can reach GTMx again." : "Connector off. Claude gets an error until you turn it back on.");
-    } else setMsg("Could not change the setting. Sign in again and retry.");
+      setMsg(next ? "On" : "Off");
+    } else setMsg("Could not change");
   }
 
   async function revoke(id: string) {
     const res = await fetch(`/api/settings/connector/clients/${id}`, { method: "DELETE" });
     if (res.ok) {
       setClients((c) => c.filter((x) => x.id !== id));
-      setMsg("Disconnected. That Claude has to connect again to use GTMx.");
-    } else setMsg("Could not disconnect it.");
+      setMsg("Disconnected");
+    } else setMsg("Could not disconnect");
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <span className="micro">Connector address</span>
+        <span className="micro">Address</span>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <code className="min-h-11 min-w-0 flex-1 border border-line bg-paper px-3 py-2.5 text-[0.9375rem] break-all select-all" data-testid="connector-url">
             {url}
@@ -57,21 +57,16 @@ export function ConnectorSection({ url, initialEnabled, initialClients }: { url:
             Copy
           </Button>
         </div>
-        <p className="text-ink-2">
-          In Claude: <strong className="font-semibold text-ink">Customize → Connectors → Add custom connector</strong>, name it GTMx, paste this address, then
-          sign in here and approve. Then ask, for example, “Use GTMx to write a follow-up to Juha at Vesi.”{" "}
-          <a href={CONNECTOR_GUIDE_URL} className="font-semibold text-ink underline underline-offset-4" target="_blank" rel="noreferrer">
-            Step-by-step guide
-          </a>
-        </p>
+        <a href={CONNECTOR_GUIDE_URL} className="inline-flex min-h-11 items-center self-start font-semibold text-ink underline underline-offset-4" target="_blank" rel="noreferrer">
+          Guide
+        </a>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-4">
         <div className="min-w-0">
           <p className="font-semibold" id="connector-switch-label">
-            Allow Claude to connect
+            Allow Claude
           </p>
-          <p className="text-small text-ink-3">Off blocks every connected Claude at once, without disconnecting them.</p>
         </div>
         <button
           type="button"
@@ -87,9 +82,9 @@ export function ConnectorSection({ url, initialEnabled, initialClients }: { url:
       </div>
 
       <div className="flex flex-col">
-        <span className="micro pb-1">Connected clients</span>
+        <span className="micro pb-1">Clients</span>
         {clients.length === 0 ? (
-          <p className="py-2 text-ink-2">None yet.</p>
+          <p className="py-2 text-ink-3">None</p>
         ) : (
           <ul>
             {clients.map((c) => (
@@ -99,7 +94,7 @@ export function ConnectorSection({ url, initialEnabled, initialClients }: { url:
                     {c.name} <span className="font-normal text-ink-3">· {c.redirectHost}</span>
                   </p>
                   <p className="text-small text-ink-3 tabular">
-                    {c.scopes.map((s) => SCOPE_SHORT[s] ?? s).join(", ")} · connected {when.format(new Date(c.createdAt))} · {c.lastUsedAt ? `last used ${when.format(new Date(c.lastUsedAt))}` : "not used yet"}
+                    {c.scopes.map((s) => SCOPE_SHORT[s] ?? s).join(", ")} · {when.format(new Date(c.createdAt))} · {c.lastUsedAt ? `used ${when.format(new Date(c.lastUsedAt))}` : "unused"}
                   </p>
                 </div>
                 <Button type="button" variant="quiet" onClick={() => revoke(c.id)} aria-label={`Disconnect ${c.name}`}>
@@ -114,8 +109,7 @@ export function ConnectorSection({ url, initialEnabled, initialClients }: { url:
         </p>
       </div>
       <p className="text-small text-ink-3">
-        Each person connects their own Claude subscription; GTMx never uses anyone else’s AI. Claude sees only what a tool returns to it, and no tool can send email or
-        LinkedIn messages: Claude saves drafts here and you send them.
+        Claude saves drafts only. It cannot send email or messages.
       </p>
     </div>
   );

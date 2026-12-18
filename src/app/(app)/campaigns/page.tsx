@@ -20,11 +20,8 @@ export default async function CampaignsPage() {
   const done = campaigns.filter((c) => c.campaign.status === "done");
   return (
     <Page index={3} section="Campaigns" meta={`${live.length} running · ${done.length} done`} title="Campaigns">
-      <p className="-mt-4 max-w-2xl text-[1.0625rem] text-ink-2">
-        Reach everyone a business driver affects. GTMx picks the best person at each account, writes one message at a time as you open it, and keeps every message different. You send each one yourself.
-      </p>
       {campaigns.length > 0 && (
-        <Section id="yours" title="Your campaigns" aside={`${campaigns.length}`}>
+        <Section id="yours" title="Active" aside={`${campaigns.length}`}>
           <ol className="stagger">
             {[...live, ...done].map(({ campaign: c, driverName, progress: p }, i) => (
               <li key={c.id} className="border-b border-rule" style={{ "--i": i } as CSSProperties}>

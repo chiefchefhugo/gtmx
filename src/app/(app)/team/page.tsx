@@ -19,9 +19,9 @@ export default async function TeamPage() {
     .sort((a, b) => b.requests.length - a.requests.length);
   const total = team.reduce((n, t) => n + t.requests.length, 0);
   return (
-    <Page index={4} section="Team" meta={`${team.length} people · ${total} open requests`}>
+    <Page index={4} section="Team" meta={`${team.length} people · ${total} open`}>
       {team.length === 0 ? (
-        <Empty action={<EmptyLink href="/import">Import accounts</EmptyLink>}>No teammates yet. Account owners appear here when you import accounts that name them.</Empty>
+        <Empty action={<EmptyLink href="/import">Import accounts</EmptyLink>}>No teammates</Empty>
       ) : (
         <div className="grid grid-cols-1 gap-x-10 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
           {team.map((t, ti) => (
@@ -35,12 +35,12 @@ export default async function TeamPage() {
                   <h2 id={`tm-${t.id}`} className="font-display text-[1.375rem] font-semibold tracking-[-0.02em]">
                     {t.name}
                   </h2>
-                  <span className="text-small text-ink-3">{t.role ?? "Account owner"}</span>
+                  {t.role && <span className="text-small text-ink-3">{t.role}</span>}
                   <CopyRequestLink teammateId={t.id} />
                 </div>
               </div>
               {t.requests.length === 0 ? (
-                <Empty>Nothing open. Requests sent with their link land here.</Empty>
+                <Empty>Nothing open</Empty>
               ) : (
                 <ul className="stagger">
                   {t.requests.map((r, i) => (
@@ -50,11 +50,15 @@ export default async function TeamPage() {
                         className="row-mark flex flex-col gap-1 border-b border-rule px-3 py-4"
                       >
                         <span className="font-semibold">{r.title}</span>
-                        {r.accountName && <span className="text-small font-semibold text-ink-2">{r.accountName}</span>}
-                        {r.context && <span className="line-clamp-2 text-ink-2">{r.context}</span>}
-                        <span className="micro pt-1">
-                          {r.dueAt ? `Due ${due.format(r.dueAt)}` : "No date"}
-                          {r.source === "request_link" && " · via request link"}
+                        {r.accountName && !r.title.includes(r.accountName) && (
+                          <span className="text-small font-semibold text-ink-2">{r.accountName}</span>
+                        )}
+                        {r.context && <span className="truncate text-small text-ink-3">{r.context}</span>}
+                        <span className="flex items-center gap-2 pt-1 text-small text-ink-3 tabular">
+                          {r.dueAt ? due.format(r.dueAt) : "No date"}
+                          {r.source === "request_link" && (
+                            <span className="inline-flex h-5 items-center border border-line px-1.5 text-[10px] leading-none font-semibold tracking-[0.04em] uppercase">Link</span>
+                          )}
                         </span>
                       </Link>
                     </li>

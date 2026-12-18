@@ -38,7 +38,6 @@ const label = "micro text-ink-3";
 
 /**
  * Log call: speak or type what happened, review the proposed note, save.
- * Opens from the phone's floating mic, the account page and Today (see launch.tsx).
  * Saves nothing until "Save call"; never sends anything.
  */
 export function LogCallSheet() {
@@ -157,13 +156,13 @@ export function LogCallSheet() {
   }, [accountId, open]);
 
   async function toReview() {
-    if (!account) return setError("Choose the account first.");
-    if (!transcript.trim()) return setError("Say or type what happened first.");
+    if (!account) return setError("Account?");
+    if (!transcript.trim()) return setError("Note?");
     setBusy(true);
     setError(null);
     try {
       const r = await fetch("/api/calls/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transcript }) });
-      if (!r.ok) throw new Error("Could not read the note");
+      if (!r.ok) throw new Error("Failed");
       const p = (await r.json()) as Parsed;
       setOutcome(p.outcome);
       setSummary(p.summary);
@@ -175,7 +174,7 @@ export function LogCallSheet() {
       setStage(p.stage ?? "");
       setStep("review");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(e instanceof Error ? e.message : "Failed");
     } finally {
       setBusy(false);
     }
@@ -203,15 +202,15 @@ export function LogCallSheet() {
         }),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "Could not save");
-      const lines = ["Call logged on the timeline", "Added to account memory"];
-      if (j.keyDateId) lines.push("Key date set");
-      if (j.taskId) lines.push("Follow-up added to Today");
-      if (j.opportunity) lines.push(booked ? "Meeting booked in the pipeline" : "Pipeline updated");
+      if (!r.ok) throw new Error(j.error ?? "Failed");
+      const lines = ["Call logged"];
+      if (j.keyDateId) lines.push("Date set");
+      if (j.taskId) lines.push("Follow-up added");
+      if (j.opportunity) lines.push(booked ? "Meeting booked" : "Pipeline updated");
       setSavedMsg(lines);
       setStep("saved");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(e instanceof Error ? e.message : "Failed");
     } finally {
       setBusy(false);
     }
@@ -233,7 +232,7 @@ export function LogCallSheet() {
       >
         <div className="flex items-center justify-between gap-3 border-b border-ink px-5 py-3">
           <h2 id="logcall-title" className="font-display text-[1.375rem] leading-tight font-semibold tracking-[-0.02em]">
-            {step === "capture" ? "Log call" : step === "review" ? "Check the note" : "Saved"}
+            {step === "capture" ? "Log call" : step === "review" ? "Review" : "Saved"}
           </h2>
           <button type="button" onClick={close} className="-mr-3 flex h-11 min-w-11 items-center justify-center px-3 text-small font-semibold text-ink-2 hover:text-ink">
             Close
@@ -256,9 +255,9 @@ export function LogCallSheet() {
               ) : (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="lc-acc" className={label}>
-                    Which account?
+                    Account
                   </label>
-                  <input id="lc-acc" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search accounts" autoComplete="off" className={field} />
+                  <input id="lc-acc" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" autoComplete="off" className={field} />
                   <ul>
                     {hits.map((h) => (
                       <li key={h.id}>
@@ -275,10 +274,10 @@ export function LogCallSheet() {
               {account && contacts.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="lc-contact" className={label}>
-                    Who did you speak to?
+                    Contact
                   </label>
                   <select id="lc-contact" value={contactId} onChange={(e) => setContactId(e.target.value)} className={field}>
-                    <option value="">Not sure / nobody</option>
+                    <option value="">None</option>
                     {contacts.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.fullName}
@@ -292,7 +291,7 @@ export function LogCallSheet() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <label htmlFor="lc-text" className={label}>
-                    What happened?
+                    Note
                   </label>
                   <span role="group" aria-label="Dictation language" className="flex">
                     {(["en", "fi"] as const).map((l) => (
@@ -319,23 +318,23 @@ export function LogCallSheet() {
                     value={transcript}
                     onChange={(e) => setTranscript(e.target.value)}
                     rows={5}
-                    placeholder={dictation.supported ? "Tap the mic and talk, or type. e.g. “Spoke to Aino, keen on a demo, booked 12 January at 14:00. Will send the Peppol overview.”" : "Type what happened. e.g. “Left a voicemail. Try again after the summer.”"}
+                    placeholder={dictation.supported ? "Talk or type" : "Type"}
                     className="min-h-32 w-full border border-line bg-paper p-3 text-body outline-none focus:border-ink"
                   />
                 </div>
-                {dictation.listening && <p className="text-small text-ink-3" role="status">Listening. Tap the mic again when you are done.</p>}
+                {dictation.listening && <p className="text-small text-ink-3" role="status">Listening</p>}
               </div>
 
               {error && <p role="alert" className="text-small font-semibold text-signal">{error}</p>}
               <button type="button" onClick={toReview} disabled={busy} className="h-12 bg-ink font-semibold text-paper transition-transform duration-(--duration-quick) active:scale-[0.99] disabled:opacity-40">
-                {busy ? "Reading…" : "Review note"}
+                {busy ? "Reading" : "Review"}
               </button>
             </>
           )}
 
           {step === "review" && (
             <>
-              <p className="text-small text-ink-3">Proposed from what you said. Fix anything, then save. {account?.name}</p>
+              <p className="text-small font-semibold">{account?.name}</p>
               <fieldset className="flex flex-col gap-1.5">
                 <legend className={label}>Outcome</legend>
                 <div className="grid grid-cols-2 gap-px bg-line">
@@ -359,7 +358,7 @@ export function LogCallSheet() {
               {booked ? (
                 <div className="grid grid-cols-[1fr_7.5rem] gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="lc-md" className={label}>Meeting date</label>
+                    <label htmlFor="lc-md" className={label}>Date</label>
                     <input id="lc-md" type="date" value={meetDate} onChange={(e) => setMeetDate(e.target.value)} className={field} />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -369,7 +368,7 @@ export function LogCallSheet() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="lc-kd" className={label}>Come back on{keyPhrase ? ` (“${keyPhrase}”)` : ""}</label>
+                  <label htmlFor="lc-kd" className={label}>Follow up{keyPhrase ? ` (“${keyPhrase}”)` : ""}</label>
                   <div className="flex gap-2">
                     <input id="lc-kd" type="date" value={keyDate} onChange={(e) => setKeyDate(e.target.value)} className={field} />
                     {keyDate && (
@@ -391,13 +390,13 @@ export function LogCallSheet() {
                   </select>
                 </div>
               )}
-              {booked && <p className="text-small text-ink-3">Saving creates an opportunity at Meeting booked.</p>}
+              
 
               {error && <p role="alert" className="text-small font-semibold text-signal">{error}</p>}
               <div className="grid grid-cols-[auto_1fr] gap-3">
                 <button type="button" onClick={() => setStep("capture")} className="h-12 border border-ink px-5 font-semibold">Back</button>
                 <button type="button" onClick={save} disabled={busy || !summary.trim()} className="h-12 bg-ink font-semibold text-paper transition-transform duration-(--duration-quick) active:scale-[0.99] disabled:opacity-40">
-                  {busy ? "Saving…" : "Save call"}
+                  {busy ? "Saving" : "Save"}
                 </button>
               </div>
             </>
@@ -411,7 +410,7 @@ export function LogCallSheet() {
                 ))}
               </ul>
               <div className="grid grid-cols-2 gap-3">
-                <Link href={`/accounts/${account.id}`} onClick={close} className="flex h-12 items-center justify-center border border-ink font-semibold">Open account</Link>
+                <Link href={`/accounts/${account.id}`} onClick={close} className="flex h-12 items-center justify-center border border-ink font-semibold">Account</Link>
                 <button type="button" onClick={close} className="h-12 bg-ink font-semibold text-paper">Done</button>
               </div>
             </>

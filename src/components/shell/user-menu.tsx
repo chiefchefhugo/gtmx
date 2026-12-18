@@ -34,7 +34,7 @@ export function UserMenu({ user, size = "md" }: { user: { initials: string; name
 
   return (
     <div ref={ref} className="relative">
-      <Hint label="Settings and sign out" side="bottom">
+      <Hint label="Account" side="bottom">
       <button
         type="button"
         aria-label={`Account menu for ${user.name}`}

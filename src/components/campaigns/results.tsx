@@ -10,9 +10,9 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export function CampaignResults({ results }: { results: Results }) {
   const max = Math.max(1, ...results.byCountry.map((c) => c.accounts));
   const figures = [
-    { label: "Sent", value: results.sent, note: `of ${results.total} in the queue${results.skipped ? ` · ${results.skipped} skipped` : ""}` },
-    { label: "Replies", value: results.replied, note: results.sent ? `${pct(results.replyRate)} of sent` : "None sent yet" },
-    { label: "Meetings", value: results.meetings, note: results.opportunities ? `${results.opportunities} ${results.opportunities === 1 ? "opportunity" : "opportunities"} opened` : "Logged or opened after the send" },
+    { label: "Sent", value: results.sent, note: `of ${results.total}${results.skipped ? ` · ${results.skipped} skipped` : ""}` },
+    { label: "Replies", value: results.replied, note: results.sent ? pct(results.replyRate) : "—" },
+    { label: "Meetings", value: results.meetings, note: results.opportunities ? `${results.opportunities} ${results.opportunities === 1 ? "deal" : "deals"}` : "—" },
   ];
   return (
     <div className="flex flex-col gap-12">
@@ -43,7 +43,7 @@ export function CampaignResults({ results }: { results: Results }) {
           </span>
         </div>
         {results.byCountry.length === 0 ? (
-          <p className="py-4 text-small text-ink-3">Nothing in the queue.</p>
+          <p className="py-4 text-small text-ink-3">Empty.</p>
         ) : (
           <ol>
             {results.byCountry.map((c) => (
@@ -54,14 +54,13 @@ export function CampaignResults({ results }: { results: Results }) {
                   <span className="absolute inset-y-0 left-0 origin-left bg-ink transition-transform duration-300 ease-(--ease-out)" style={{ width: `${(c.sent / max) * 100}%` }} />
                 </span>
                 <span className="text-right text-small text-ink-2 tabular">
-                  <span className="font-semibold text-ink">{c.sent}</span> of {c.accounts} sent · {c.replied} {c.replied === 1 ? "reply" : "replies"}
+                  <span className="font-semibold text-ink">{c.sent}</span>/{c.accounts} · {c.replied} {c.replied === 1 ? "reply" : "replies"}
                   {c.meetings > 0 && ` · ${c.meetings} ${c.meetings === 1 ? "meeting" : "meetings"}`}
                 </span>
               </li>
             ))}
           </ol>
         )}
-        <p className="pt-3 text-small text-ink-3">A reply is any message from the account after the send, out-of-office notes aside. Meetings count once per account.</p>
       </section>
     </div>
   );

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "../ui/button";
 import { trackMilestone } from "../onboarding/track"; // onboarding stream
 
-/** Export PDF (print dialog), copy as email text, download markdown. Text is built on the server and passed in. */
+/** PDF (print dialog), copy as email text, download markdown. Text is built on the server and passed in. */
 export function BriefActions({ text, markdown, filename }: { text: string; markdown: string; filename: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -33,13 +33,13 @@ export function BriefActions({ text, markdown, filename }: { text: string; markd
           trackMilestone("brief_export");
           window.print();
         }}>
-        Export PDF
+        PDF
       </Button>
       <Button onClick={copy} aria-live="polite">
-        {copied ? "Copied" : "Copy as email"}
+        {copied ? "Copied" : "Copy"}
       </Button>
       <Button variant="quiet" onClick={download} className="max-sm:col-span-2 max-sm:justify-self-start max-sm:px-0 max-sm:hover:bg-transparent">
-        Download .md
+        .md
       </Button>
     </div>
   );

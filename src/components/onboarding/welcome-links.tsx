@@ -12,7 +12,7 @@ export function WelcomeLinks({ demo }: { demo: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 border-t border-rule pt-3">
       <Link href="/welcome?replay=1" className={cls}>
-        Replay the welcome tour
+        Welcome tour
       </Link>
       {demo && (
         <button
@@ -20,11 +20,11 @@ export function WelcomeLinks({ demo }: { demo: boolean }) {
           className={cls}
           onClick={async () => {
             const r = await fetch("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "demo_restore" }) });
-            setMsg(r.ok ? "The demo strip is back on Today." : "Could not do that. Try again.");
+            setMsg(r.ok ? "Done" : "Failed");
             if (r.ok) router.refresh();
           }}
         >
-          Show the demo guide
+          Demo guide
         </button>
       )}
       <span role="status" aria-live="polite" className="text-small text-ink-2">

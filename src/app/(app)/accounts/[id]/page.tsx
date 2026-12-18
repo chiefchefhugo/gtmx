@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BackLink, Page } from "@/components/shell/page";
 import { Hint } from "@/components/ui/hint";
+import { OwnerBadge } from "@/components/ui/owner";
 import { Empty, EmptyLink, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getAccount, getTimeline } from "@/server/queries/accounts";
@@ -15,6 +16,7 @@ import { STAGE_LABELS } from "@/lib/types"; // calls stream
 import { bestFitForAccount } from "@/server/library/fit";
 import { PrivacyControls } from "@/components/library/privacy-controls";
 import { getAccountDrivers } from "@/server/drivers/account";
+import { listTeammates } from "@/server/queries/team";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -41,6 +43,7 @@ export default async function AccountPage({ params }: Props) {
   const stageHistory = await getAccountStageHistory(await getDb(), id, 12); // calls stream
   const fit = await bestFitForAccount(await getDb(), id); // library stream
   const drivers = (await getAccountDrivers(await getDb(), id)).slice(0, 5);
+  const meName = (await listTeammates(await getDb())).find((t) => t.isMe)?.name;
   const countries = [...new Set(a.locations.map((l) => l.country))];
 
   return (
@@ -52,42 +55,46 @@ export default async function AccountPage({ params }: Props) {
         <div className="flex flex-wrap gap-3">
           <LogCallButton accountId={a.id} accountName={a.name} className="bg-ink text-paper hover:bg-ink-2" />
           <Link href={`/accounts/${a.id}/brief`} className="inline-flex h-11 items-center border border-ink px-4 font-semibold transition-colors duration-(--duration-quick) hover:bg-ink hover:text-paper">
-            Pre-call brief
+            Brief
           </Link>
         </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-rule pb-6 sm:grid-cols-4">
-        <Fact label="Owner" hint="Account owner on your team" value={a.owner?.name ?? "Unassigned"} />
-        <Fact label="Operates in" hint="HQ and subsidiaries" value={countries.join(", ") || a.hqCountry || "Unknown"} />
+        <div className="flex flex-col gap-1">
+          <dt className="micro">Owner</dt>
+          <dd className="flex items-center gap-2.5 font-semibold">
+            <OwnerBadge name={a.owner?.name} me={!!meName && a.owner?.name === meName} size="md" />
+            {a.owner?.name ?? "Unassigned"}
+          </dd>
+        </div>
+        <Fact label="Operates in" value={countries.join(", ") || a.hqCountry || "Unknown"} />
         <Fact label="Size" value={a.sizeBand ?? (a.employeeCount ? `${a.employeeCount} people` : "Unknown")} />
         <Fact label="Status" value={a.status.charAt(0).toUpperCase() + a.status.slice(1)} />
       </dl>
 
       {/* library stream: best product for this account */}
       {fit && (
-        <p className="-mt-4 max-w-4xl border-b border-rule pb-6 text-[1.125rem] leading-snug">
-          <span className="micro mr-3">Best fit</span>
-          <Link href="/settings/library" className="font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">
+        <div className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule pb-6">
+          <span className="micro">Fit</span>
+          <Link href="/settings/library" className="text-[1.125rem] font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">
             {fit.product.name}
-          </Link>{" "}
-          <span className="text-ink-2">— because {fit.reasons.join("; ")}.</span>
-        </p>
+          </Link>
+        </div>
       )}
 
       <div className="flex flex-wrap gap-10 lg:gap-12">
         <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-10">
-          <Section id="why-now" title="Why now" aside={<Link href="/settings/drivers" className="flex min-h-11 items-center hover:text-ink">Business drivers</Link>}>
+          <Section id="why-now" title="Why now">
             {drivers.length === 0 ? (
-              <Empty action={<EmptyLink href="/settings/drivers">Business drivers</EmptyLink>}>No reason to write yet. A driver that fits this company, or a note of a recent event, will show here.</Empty>
+              <Empty action={<EmptyLink href="/settings/drivers">Add driver</EmptyLink>}>No drivers</Empty>
             ) : (
               <ul>
                 {drivers.map((d) => (
                   <li key={d.kind + d.id} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-3">
                     <span className="text-[11px] font-semibold uppercase tracking-[0.1em]">{d.date ? asDate(d.date) : "Ongoing"}</span>
                     <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="micro">{d.label}</span>
-                      <span className="font-semibold">{d.whyNow}</span>
+                      <span className="font-semibold">{d.whyNow.replace(` · ${a.name}`, "")}</span>
                       {d.phase && <span className="text-small text-ink-3">{d.phase}{d.confidence === "to_confirm" ? " · to confirm" : ""}</span>}
                     </span>
                   </li>
@@ -115,9 +122,9 @@ export default async function AccountPage({ params }: Props) {
             </Section>
           )}
 
-          <Section id="timeline" title="Timeline" aside="Every touch, newest first">
+          <Section id="timeline" title="Timeline">
             {timeline.items.length === 0 ? (
-              <Empty action={<EmptyLink href={a.contacts[0] ? `/drafts/new?contactId=${a.contacts[0].id}` : "/drafts/new"}>Write the first message</EmptyLink>}>Nothing logged yet. Every email, call and note will appear here, newest first.</Empty>
+              <Empty action={<EmptyLink href={a.contacts[0] ? `/drafts/new?contactId=${a.contacts[0].id}` : "/drafts/new"}>Draft</EmptyLink>}>Nothing logged</Empty>
             ) : (
               <ol className="stagger">
                 {timeline.items.map((t, i) => (
@@ -155,7 +162,7 @@ export default async function AccountPage({ params }: Props) {
         <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-10">
           <Section id="people" title="People" aside={a.contacts.length}>
             {a.contacts.length === 0 ? (
-              <Empty action={<EmptyLink href="/import">Import people</EmptyLink>}>No contacts yet. Add the people you would write to, with an email address.</Empty>
+              <Empty action={<EmptyLink href="/import">Import</EmptyLink>}>No contacts</Empty>
             ) : (
               <ul>
                 {a.contacts.slice(0, 12).map((c) => (
@@ -191,7 +198,7 @@ export default async function AccountPage({ params }: Props) {
           </Section>
           {/* people stream: contact freshness queue */}
           {stale.length > 0 && (
-            <Section id="check" title="Check these people" aside="Likely out of date">
+            <Section id="check" title="Check">
               <ul>
                 {stale.map((x) => (
                   <li key={x.contactId} className="flex flex-col gap-0.5 border-b border-rule py-2.5">

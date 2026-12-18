@@ -8,8 +8,8 @@ import type { NoReplyRow } from "./types";
 
 /**
  * stream: inbound. No reply: emails of yours with no answer past the gap.
- * Same ledger as Due back (big numeral, one line each). No red here: waiting is not late.
- * "Write follow-up" opens the Letter, which drafts only then (no AI credit spent in advance).
+ * Same ledger as Follow-ups (big numeral, one line each). No red here: waiting is not late.
+ * "Follow up" opens the Letter, which drafts only then (no AI credit spent in advance).
  */
 export function NoReplyList({ items }: { items: NoReplyRow[] }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
@@ -60,34 +60,35 @@ export function NoReplyList({ items }: { items: NoReplyRow[] }) {
           <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-4 px-3 pt-4 sm:grid-cols-[4.75rem_minmax(0,1fr)] sm:gap-5">
             <span className="flex flex-col leading-none text-ink">
               <span className="font-display text-[1.625rem] font-semibold tracking-[-0.03em] tabular">{r.days}</span>
-              <span className="mt-1 text-[11px] font-semibold tracking-[0.1em] uppercase">{r.days === 1 ? "work day" : "work days"}</span>
+              <span className="mt-1 text-[11px] font-semibold tracking-[0.1em] text-ink-3 uppercase" title="Working days since sent">days</span>
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <Link href={`/accounts/${r.accountId}`} className="truncate font-semibold hover:underline">
                 {r.who} <span className="font-normal text-ink-3">· {r.org}</span>
               </Link>
-              <span className="truncate text-ink-2">
-                You sent “{r.subject}” on {r.sent}
+              <span className="flex min-w-0 gap-2 text-small">
+                <span className="truncate text-ink-2">{r.subject}</span>
+                <span className="shrink-0 text-ink-3 tabular">{r.sent}</span>
               </span>
             </span>
           </div>
           <div className="flex flex-wrap items-center pb-2 pl-3 sm:pl-[6.75rem]">
             <Link href={r.href} className="inline-flex h-11 items-center pr-3 font-semibold text-ink underline-offset-4 hover:underline">
-              Write follow-up
+              Follow up
             </Link>
             <button
               type="button"
               onClick={() => act(r, `Snoozed ${r.who} for 3 days`, () => snoozeNoReplyAction(r.id, r.interactionId))}
               className="inline-flex h-11 items-center px-2 text-small text-ink-3 sm:px-3 transition-colors duration-(--duration-quick) hover:text-ink"
             >
-              Snooze 3 days
+              Snooze 3d
             </button>
             <button
               type="button"
               onClick={() => act(r, `Stopped reminders for ${r.who}`, () => stopNoReplyAction(r.id, r.interactionId))}
               className="inline-flex h-11 items-center px-2 text-small text-ink-3 sm:px-3 transition-colors duration-(--duration-quick) hover:text-ink"
             >
-              Stop reminding
+              Stop
             </button>
           </div>
         </li>

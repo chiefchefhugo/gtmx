@@ -8,7 +8,7 @@ test("welcome: first run, skip, land on Today with the demo strip", async ({ pag
   await expect(page.getByRole("button", { name: "Skip" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Skip" }).first().click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/day,/);
   await expect(page.getByRole("region", { name: "Demo workspace" })).toContainText("Demo workspace");
   const res = await page.request.get("/api/onboarding");
   expect((await res.json()).welcome.done).toBe(true);

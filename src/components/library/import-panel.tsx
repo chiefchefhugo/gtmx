@@ -27,7 +27,7 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
     const r = await fetch("/api/products/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, commit }) });
     const data = await r.json().catch(() => ({}));
     setBusy(false);
-    if (!r.ok) return setErr(data.error ?? "Could not read that.");
+    if (!r.ok) return setErr(data.error ?? "Could not read");
     setPrev(data);
     if (commit && data.saved) onDone();
   }
@@ -40,9 +40,6 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
           Close · Esc
         </button>
       </div>
-      <p className="max-w-lg text-ink-2">
-        Paste a description, or a CSV with a header row. Text: <code>Name:</code>, <code>One-liner:</code>, <code>Industries:</code>, <code>Pains:</code>, <code>Proof points:</code>, <code>Objections: Too dear =&gt; Pays back in 9 months</code>. Separate products with a line of <code>---</code>.
-      </p>
       <textarea
         aria-label="Pasted text or CSV"
         autoFocus

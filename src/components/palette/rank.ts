@@ -84,19 +84,19 @@ export function hitsToItems(hits: SearchHit[]): PaletteItem[] {
 }
 
 export const ACTIONS: PaletteItem[] = [
-  { id: "act-draft", kind: "action", label: "New draft", hint: "Write a message", href: "/drafts/new", keywords: ["email", "write", "compose"] },
-  { id: "act-followup", kind: "action", label: "Add follow-up", hint: "A task with a date", href: "#followup", keywords: ["task", "remind", "todo"] },
-  { id: "act-import", kind: "action", label: "Import accounts", hint: "From CSV or Excel", href: "/import", keywords: ["upload", "csv", "xlsx"] },
-  { id: "act-pipeline", kind: "action", label: "Go to Pipeline", hint: "Meetings to deals", href: "/pipeline", keywords: ["deals", "stages"] },
-  { id: "act-today", kind: "action", label: "Go to Today", hint: "What to do next", href: "/" },
-  { id: "act-accounts", kind: "action", label: "Go to Accounts", hint: "Companies and people", href: "/accounts" },
-  { id: "act-team", kind: "action", label: "Go to Team", hint: "Requests by teammate", href: "/team" },
-  { id: "act-briefs", kind: "action", label: "Go to Briefs", hint: "Updates for owners", href: "/briefs" },
-  { id: "act-library", kind: "action", label: "Product library", hint: "What you sell", href: "/settings/library", keywords: ["products", "proof", "objections", "pitch"] },
-  { id: "act-drivers", kind: "action", label: "Business drivers", hint: "What makes accounts buy now", href: "/settings/drivers", keywords: ["drivers", "key events", "why now", "deadlines", "mandates", "regulation", "presets"] },
+  { id: "act-draft", kind: "action", label: "New draft", hint: null, href: "/drafts/new", keywords: ["email", "write", "compose"] },
+  { id: "act-followup", kind: "action", label: "Add follow-up", hint: null, href: "#followup", keywords: ["task", "remind", "todo"] },
+  { id: "act-import", kind: "action", label: "Import accounts", hint: null, href: "/import", keywords: ["upload", "csv", "xlsx"] },
+  { id: "act-pipeline", kind: "action", label: "Go to Pipeline", hint: null, href: "/pipeline", keywords: ["deals", "stages"] },
+  { id: "act-today", kind: "action", label: "Go to Today", hint: null, href: "/" },
+  { id: "act-accounts", kind: "action", label: "Go to Accounts", hint: null, href: "/accounts" },
+  { id: "act-team", kind: "action", label: "Go to Team", hint: null, href: "/team" },
+  { id: "act-briefs", kind: "action", label: "Go to Briefs", hint: null, href: "/briefs" },
+  { id: "act-library", kind: "action", label: "Product library", hint: null, href: "/settings/library", keywords: ["products", "proof", "objections", "pitch"] },
+  { id: "act-drivers", kind: "action", label: "Business drivers", hint: null, href: "/settings/drivers", keywords: ["drivers", "key events", "why now", "deadlines", "mandates", "regulation", "presets"] },
   // stream: campaigns
-  { id: "act-campaign", kind: "action", label: "New campaign", hint: "Reach a driver's accounts", href: "/campaigns/new", keywords: ["campaign", "sequence", "bulk", "outreach", "drivers", "audience"] },
-  { id: "act-campaigns", kind: "action", label: "Go to Campaigns", hint: "Run sheets and results", href: "/campaigns", keywords: ["campaigns", "run sheet", "results"] },
+  { id: "act-campaign", kind: "action", label: "New campaign", hint: null, href: "/campaigns/new", keywords: ["campaign", "sequence", "bulk", "outreach", "drivers", "audience"] },
+  { id: "act-campaigns", kind: "action", label: "Go to Campaigns", hint: null, href: "/campaigns", keywords: ["campaigns", "run sheet", "results"] },
   // end stream: campaigns
-  { id: "act-settings", kind: "action", label: "Settings", hint: "Profile, mailbox, AI", href: "/settings", keywords: ["preferences", "config", "voice", "style", "budget"] },
+  { id: "act-settings", kind: "action", label: "Settings", hint: null, href: "/settings", keywords: ["preferences", "config", "voice", "style", "budget"] },
 ];

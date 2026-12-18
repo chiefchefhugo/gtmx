@@ -6,7 +6,7 @@ import { DRIVER_SIZE_BANDS } from "@/server/drivers/constants";
 import { Section } from "../ui/section";
 
 const date = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-const away = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : d < 60 ? `in ${d} days` : d < 730 ? `in ${Math.round(d / 30.4)} months` : `in ${(d / 365.25).toFixed(1)} years`);
+const away = (d: number) => (d === 0 ? "today" : d < 60 ? `${d}d` : d < 730 ? `${Math.round(d / 30.4)}mo` : `${(d / 365.25).toFixed(1)}y`);
 
 const when = (d: { date: string | null; daysAway: number | null }) => (d.date ? `${date.format(new Date(d.date))} · ${away(d.daysAway ?? 0)}` : "Ongoing");
 
@@ -34,14 +34,16 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
  */
 export function CampaignChooser({ options, error }: { options: AudienceOptions; error?: string | null }) {
   const max = Math.max(1, ...options.drivers.map((d) => d.accounts));
+  const labels = new Set(options.drivers.map((d) => d.label));
+  const oneLabel = labels.size === 1 ? [...labels][0] : null;
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
-      <Section id="from-driver" title="From a business driver" aside={<span className="max-sm:hidden">Nearest date first</span>}>
+      <Section id="from-driver" title="Drivers" aside={oneLabel}>
         {options.drivers.length === 0 ? (
           <p className="py-4 text-small text-ink-3">
-            No driver matches your accounts yet.{" "}
+            No drivers.{" "}
             <Link href="/settings/drivers" className="font-semibold text-ink underline decoration-rule underline-offset-4">
-              Add one in Settings
+              Add one
             </Link>
           </p>
         ) : (
@@ -53,10 +55,8 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
                   className="row-mark grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-3 py-3"
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    {/* polish stream: the date moves to the count line on a phone, so the label never cuts it off. */}
                     <span className="micro truncate">
-                      {d.label}
-                      <span className="max-sm:hidden"> · {when(d)}</span>
+                      {oneLabel ? when(d) : `${d.label} · ${when(d)}`}
                     </span>
                     <span className="truncate font-display text-[1.25rem] leading-tight font-semibold tracking-[-0.02em]">{d.name}</span>
                   </span>
@@ -66,10 +66,8 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
                       <span className="block h-full bg-ink" style={{ width: `${Math.max(2, (d.accounts / max) * 100)}%` }} />
                     </span>
                   </span>
-                  <span className="sr-only">{d.accounts} accounts</span>
-                  <span aria-hidden className="col-span-2 -mt-1 text-[11px] text-ink-3 tabular">
+                  <span className="col-span-2 -mt-1 text-[11px] text-ink-3 tabular">
                     {d.accounts.toLocaleString("en-GB")} {d.accounts === 1 ? "account" : "accounts"}
-                    <span className="sm:hidden"> · {when(d)}</span>
                   </span>
                 </Link>
               </li>
@@ -78,7 +76,7 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
         )}
       </Section>
 
-      <Section id="custom" title="Custom audience" size="title" aside="Any mix">
+      <Section id="custom" title="Custom" size="title">
         <form action="/campaigns/new" method="get" className="flex flex-col gap-7 pt-5">
           {error && <p className="border-l-2 border-ink pl-3 text-small text-ink">{error}</p>}
           {options.countries.length > 0 && (
@@ -115,7 +113,7 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
                 Engaged
               </Chip>
             </Group>
-            <Group label="Only">
+            <Group label="Flag">
               <Chip name="starred" value="1">
                 Starred
               </Chip>
@@ -132,9 +130,8 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
           )}
           <div className="flex flex-wrap items-center gap-4 border-t border-rule pt-5">
             <button type="submit" className="inline-flex h-11 items-center bg-ink px-5 font-semibold text-paper transition-transform duration-(--duration-quick) hover:bg-ink-2 active:scale-[0.98]">
-              Preview the audience
+              Preview
             </button>
-            <span className="text-small text-ink-3">Nothing is written until you start.</span>
           </div>
         </form>
       </Section>
