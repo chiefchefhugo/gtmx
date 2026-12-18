@@ -1,0 +1,1 @@
+{ "meta": { "pagination": { "total": 1 } }, "data": [ { "type": "lei-records", "id": "7437000000000000TEST", "attributes": { "lei": "7437000000000000TEST", "entity": { "legalName": { "name": "Esimerkki Teollisuus Oyj", "language": "fi" }, "legalAddress": { "country": "FI" }, "headquartersAddress": { "country": "FI" }, "registeredAs": "1234567-1", "status": "ACTIVE" } } } ] }

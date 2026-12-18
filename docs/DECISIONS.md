@@ -23,3 +23,13 @@ Changes to the stack in the build brief are recorded here with the reason.
 
 ## 2026-12-18: Rule-based suggestions and classification for now
 - Dashboard "suggested contacts" ranks accounts with an upcoming mandate in a country where they operate and no touch in 60 days. The stub classifier is keyword-based (EN/FI). Both keep their output shapes when the intelligence layer replaces them.
+
+<!-- stream: ai (intelligence) -->
+## 2026-12-18: Anthropic provider behind GTMX_AI_MODE, stub stays default
+- **What:** `AnthropicProvider` (`src/server/integrations/ai/anthropic.ts`) implements `AiProvider` with the official `@anthropic-ai/sdk` (added as a dependency: typed errors, structured-output helpers and the beta surface for refusal fallbacks are not worth reimplementing over `fetch`). Haiku 5.5 classifies, Opus 5.5 drafts and writes research briefs, Sonnet 5.5 learns the style card. It turns on only with `GTMX_AI_MODE=anthropic` and `ANTHROPIC_API_KEY`; see `docs/INTELLIGENCE.md`.
+- **Output contract:** structured JSON (zod schema -> JSON schema), validated again on return plus rule checks; one repair round, then an error. Retries/backoff live in the provider (SDK retries off) so the policy is in one tested place.
+- **Audit:** `ai_audit_log` gains token counts, a cost estimate and a status (`ok`, `error`, `refused_budget`, `fallback_stub`). Still hash and sizes only, never content. `voice_profiles` gains `style_card`, `style_stats`, `style_card_updated_at`.
+- **Budget:** `GTMX_AI_MONTHLY_BUDGET_USD` (default $20). Non-essential calls stop at 100%, everything at 150%; classification then falls back to the offline rules so mail sync never breaks.
+- **Memory:** `ingest.ts` now calls `updateAccountMemory` (append-only memory line + key dates from the classifier and a deterministic EN/FI date extractor). Key dates are recorded for not-now, out-of-office and other replies that name a future date, not only not-now/OOO.
+- **Research:** PRH/YTJ open data (CC BY 4.0, credited in each brief) and GLEIF level 2 (CC0). Subsidiary countries are suggestions until accepted. No LinkedIn.
+<!-- end stream: ai -->
