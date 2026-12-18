@@ -10,7 +10,7 @@ import { findSlots, zonedTime } from "./slots";
 
 let db: Db;
 let accountId: string;
-const ME = "test.user@gtmx.example";
+const ME = "hugo@gtmx.example";
 let n = 0;
 const msg = (p: Partial<MailMessage> & Pick<MailMessage, "from" | "toRecipients">): MailMessage => ({
   id: `m${++n}`,
@@ -26,7 +26,7 @@ const msg = (p: Partial<MailMessage> & Pick<MailMessage, "from" | "toRecipients"
 
 beforeAll(async () => {
   db = await createDb({ pgliteDir: "memory" });
-  const [me] = await db.insert(S.teammates).values({ name: "Test User", email: ME, isMe: true }).returning();
+  const [me] = await db.insert(S.teammates).values({ name: "Hugo", email: ME, isMe: true }).returning();
   await db.insert(S.voiceProfiles).values({ teammateId: me.id, defaultFollowUpDays: 4 });
   const [a] = await db.insert(S.accounts).values({ name: "Kallio Oy", nameKey: "kallio", domains: ["kallio.example"] }).returning();
   accountId = a.id;

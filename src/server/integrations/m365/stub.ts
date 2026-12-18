@@ -6,7 +6,7 @@ import type { M365Provider, MailMessage, Schedule } from "./types";
  */
 export const stubMailbox: { inbox: MailMessage[]; sentitems: MailMessage[] } = { inbox: [], sentitems: [] };
 
-const ME = { email: "test.user@gtmx.example", name: "Test User", tenantDomains: ["gtmx.example"] };
+const ME = { email: "hugo@gtmx.example", name: "Hugo", tenantDomains: ["gtmx.example"] };
 
 const DIRECTORY = [
   { id: "u1", displayName: "Eero Vainio", email: "eero.vainio@gtmx.example", jobTitle: "Account Executive" },
