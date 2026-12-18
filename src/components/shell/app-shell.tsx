@@ -22,6 +22,12 @@ type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
  * Phone: four-tab bottom bar plus a voice button.
  * All movement is transform-only.
  */
+/** Phone tab bar: the call button sits in the middle slot, between the 2nd and 3rd tabs, so nothing floats over content. */
+const CALL_SLOT = 2;
+function tabSlot(i: number) {
+  return i < CALL_SLOT ? i : i + 1;
+}
+
 export function AppShell({
   children,
   badges = {},
@@ -33,6 +39,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
+
   // quality stream: instant feedback. Any in-app link click moves the tab underline and swaps in
   // the destination's skeleton in the same frame, while the server renders the next screen.
   // Cleared when the new path commits (or after 10s, e.g. a cancelled navigation).
@@ -168,7 +175,16 @@ export function AppShell({
       </header>
 
       {/* m365 stream: phone avatar menu (Settings), top right where the index line is empty */}
-      <div className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-2 z-30 sm:right-4 lg:hidden print:hidden">
+      <div className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-2 z-30 flex items-center gap-1 sm:right-4 lg:hidden print:hidden">
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Search"
+          className="flex size-11 items-center justify-center text-ink transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
+        >
+          <Icon name="search" size={20} />
+        </button>
         <UserMenu user={user} size="sm" />
       </div>
 
@@ -184,57 +200,37 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Phone: search button */}
-      <Hint
-        label="Search everything"
-        side="top"
-        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+5.25rem)] z-30 inline-flex lg:hidden print:hidden"
-      >
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          aria-haspopup="dialog"
-          aria-label="Search"
-          className="flex size-11 items-center justify-center border border-ink bg-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
-        >
-          <Icon name="search" size={20} />
-        </button>
-      </Hint>
-
-      {/* Phone: voice button */}
-      <Hint
-        label="Log a call"
-        side="top"
-        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex lg:hidden print:hidden"
-      >
-        <button
-          type="button"
-          onClick={() => openLogCall()}
-          aria-label="Log a call"
-          className="flex size-14 items-center justify-center rounded-full bg-ink text-paper ring-2 ring-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
-        >
-          <Icon name="mic" size={24} />
-        </button>
-      </Hint>
-
       {/* Phone: tab bar */}
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 grid border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
-        style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${mobileNav.length + 1}, minmax(0, 1fr))` }}
       >
         <span
           aria-hidden
           className="pointer-events-none absolute -top-px left-0 flex h-0.5 justify-center transition-[transform,opacity] duration-(--duration-base) ease-(--ease-out)"
           style={{
-            width: `${100 / mobileNav.length}%`,
-            transform: `translate3d(${Math.max(mobileActive, 0) * 100}%, 0, 0)`,
+            width: `${100 / (mobileNav.length + 1)}%`,
+            transform: `translate3d(${tabSlot(Math.max(mobileActive, 0)) * 100}%, 0, 0)`,
             opacity: mobileActive < 0 ? 0 : 1,
           }}
         >
           <span className="h-full w-5 bg-signal" />
         </span>
-        {mobileNav.map((item, i) => (
+        {mobileNav.map((item, i) => [
+          i === CALL_SLOT && (
+            <button
+              key="log-call"
+              type="button"
+              onClick={() => openLogCall()}
+              aria-label="Log a call"
+              className="flex h-(--spacing-tabbar) items-center justify-center"
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-ink text-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95">
+                <Icon name="mic" size={22} />
+              </span>
+            </button>
+          ),
           <Link
             key={item.href}
             href={item.href}
@@ -245,8 +241,8 @@ export function AppShell({
           >
             <Icon name={item.icon} />
             {item.label}
-          </Link>
-        ))}
+          </Link>,
+        ])}
       </nav>
     </div>
     </ToastProvider>
