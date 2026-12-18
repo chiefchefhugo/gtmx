@@ -4,7 +4,7 @@ import { createGraphM365 } from "./graph";
 import { getAccessToken } from "./tokens";
 
 export type * from "./types";
-export { stubMailbox } from "./stub";
+export { stubMailbox, stubCalendar } from "./stub";
 
 let graph: M365Provider | null = null;
 

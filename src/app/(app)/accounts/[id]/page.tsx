@@ -8,6 +8,9 @@ import { Empty, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getAccount, getTimeline } from "@/server/queries/accounts";
 import { getStaleContacts } from "@/server/queries/freshness"; // people stream
+import { LogCallButton } from "@/components/calls/launch"; // calls stream
+import { getAccountStageHistory } from "@/server/queries/stageHistory"; // calls stream
+import { STAGE_LABELS } from "@/lib/types"; // calls stream
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -31,6 +34,7 @@ export default async function AccountPage({ params }: Props) {
   const timeline = await getTimeline(await getDb(), id, { limit: 20 });
   const stale = await getStaleContacts(await getDb(), { accountId: id }); // people stream
   const staleBy = new Map(stale.map((x) => [x.contactId, x]));
+  const stageHistory = await getAccountStageHistory(await getDb(), id, 12); // calls stream
   const countries = [...new Set(a.locations.map((l) => l.country))];
 
   return (
@@ -40,6 +44,13 @@ export default async function AccountPage({ params }: Props) {
           ← Accounts
         </Link>
         <h1 className="max-w-5xl font-display text-[3rem] leading-[0.92] font-semibold tracking-[-0.045em] sm:text-[5.5rem]">{a.name}</h1>
+        {/* calls stream: entry points */}
+        <div className="flex flex-wrap gap-3">
+          <LogCallButton accountId={a.id} accountName={a.name} className="bg-ink text-paper hover:bg-ink-2" />
+          <Link href={`/accounts/${a.id}/brief`} className="inline-flex h-11 items-center border border-ink px-4 font-semibold transition-colors duration-(--duration-quick) hover:bg-ink hover:text-paper">
+            Pre-call brief
+          </Link>
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-rule pb-6 sm:grid-cols-4">
@@ -147,6 +158,22 @@ export default async function AccountPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
+            </Section>
+          )}
+          {stageHistory.length > 0 && (
+            <Section id="stages" title="Stage history" size="micro">
+              <ol>
+                {stageHistory.map((h) => (
+                  <li key={h.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 border-b border-rule py-2.5 text-small">
+                    <span className="text-ink-3 tabular">{asDate(h.at)}</span>
+                    <span>
+                      {h.fromStage ? `${STAGE_LABELS[h.fromStage]} → ` : ""}
+                      <span className="font-semibold">{STAGE_LABELS[h.toStage]}</span>
+                      {h.reason && <span className="text-ink-3"> · {h.reason}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </Section>
           )}
           {a.locations.length > 0 && (

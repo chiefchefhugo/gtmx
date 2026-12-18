@@ -638,3 +638,20 @@ export const appSettings = pgTable("app_settings", {
   value: jsonb("value").$type<unknown>().notNull(),
   updatedAt: updated(),
 });
+
+// ---------- calls stream ----------
+/** Every stage an opportunity has been in. One row per change; the first row has from_stage null. */
+export const opportunityStageHistory = pgTable(
+  "opportunity_stage_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    fromStage: stage("from_stage"),
+    toStage: stage("to_stage").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    reason: text("reason"),
+  },
+  (t) => [index("stage_history_opp_idx").on(t.opportunityId, t.at)],
+);

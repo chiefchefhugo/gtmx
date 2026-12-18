@@ -70,3 +70,13 @@ All routes below except sign-in/setup/microsoft/callback need a session when the
 | GET | `/api/suggestions?limit=` | Ranked next moves `{ items: [{ contactId, accountId, score, signal, reason, channel, angle, components[] }] }`; one person per account; excludes unsubscribed, bounced, left, held and anyone written to inside the gap |
 | POST | `/api/suggestions/feedback` | `{ contactId, kind: "not_relevant" \| "snooze" }`. Snooze holds 7 days; not relevant holds 90 days and down-weights similar function, seniority, country and trigger for 90 days. Stored in `app_settings` (`suggestion_feedback`). Scoring prefs: `suggestion_prefs.minGapBusinessDays` (default 5); weekly touch goal: `weekly_touch_goal` (default 25) |
 <!-- end people stream -->
+<!-- stream: calls -->
+| Method | Path | What |
+| --- | --- | --- |
+| POST | `/api/calls/parse` | `{ transcript }` → proposed `{ outcome, summary, nextStep, keyDate, meeting, stage }`. Saves nothing |
+| POST | `/api/calls` | Reviewed call note → interaction (call), memory, key date, follow-up task, opportunity (meeting booked = stage booked, stage only moves forward) |
+| POST | `/api/calls/sync` | `{ daysBack?, daysAhead? }` calendar → opportunities at booked/held, idempotent by event id → counts |
+| PATCH | `/api/opportunities/:id` | now also accepts `reason` (one line) stored in `opportunity_stage_history` |
+
+Pages: `/accounts/:id/brief` is the one-screen pre-call brief. `opportunity_stage_history` (from, to, at, reason) is written on every stage change; `getAccountStageHistory` / `getOpportunityHistory` in `src/server/queries/stageHistory.ts`.
+<!-- end stream: calls -->

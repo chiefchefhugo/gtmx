@@ -8,7 +8,7 @@
  * Robustness: follows @odata.nextLink paging, restarts a delta sync after 410 Gone, honours Retry-After
  * on 429/503/504, and retries once with a fresh token after 401.
  */
-import type { DirectoryPerson, MailAddress, MailDelta, MailMessage, M365Provider, Schedule } from "./types";
+import type { CalendarAttendee, CalendarEvent, DirectoryPerson, MailAddress, MailDelta, MailMessage, M365Provider, Schedule } from "./types";
 
 export const GRAPH = "https://graph.microsoft.com/v1.0";
 
@@ -258,6 +258,52 @@ export function createGraphM365(deps: GraphDeps): M365Provider & { profile(): Pr
                 : undefined,
           });
         }
+      }
+      return out;
+    },
+
+    async listEvents(startIso, endIso) {
+      // calendarView expands recurring series. Calendars.ReadBasic is the least-privileged delegated scope
+      // Microsoft lists for it; it omits body and attachments. If attendees come back empty in a tenant,
+      // switch the scope to Calendars.Read (see docs/SECURITY.md).
+      type GEvent = {
+        id: string;
+        subject?: string;
+        start: { dateTime: string };
+        end: { dateTime: string };
+        isCancelled?: boolean;
+        organizer?: GAddress;
+        attendees?: (GAddress & { type?: string })[];
+      };
+      const out: CalendarEvent[] = [];
+      const q = [
+        `startDateTime=${encodeURIComponent(startIso)}`,
+        `endDateTime=${encodeURIComponent(endIso)}`,
+        "$select=id,subject,start,end,isCancelled,organizer,attendees",
+        "$orderby=start/dateTime",
+        "$top=50",
+      ].join("&");
+      let url: string | undefined = `/me/calendarView?${q}`;
+      for (let page = 0; url; page++) {
+        if (page > 100) throw new GraphError(500, "tooManyPages", "calendarView paging did not terminate");
+        const body: { value?: GEvent[]; "@odata.nextLink"?: string } = await call(url, { headers: { Prefer: 'outlook.timezone="UTC"' } });
+        for (const e of body.value ?? []) {
+          out.push({
+            id: e.id,
+            subject: e.subject ?? "",
+            start: utcIso(e.start.dateTime),
+            end: utcIso(e.end.dateTime),
+            isCancelled: e.isCancelled || undefined,
+            organizer: addr(e.organizer) ?? undefined,
+            attendees: (e.attendees ?? [])
+              .map((a): CalendarAttendee | null => {
+                const x = addr(a);
+                return x ? { ...x, address: x.address.toLowerCase(), type: a.type === "optional" || a.type === "resource" ? a.type : "required" } : null;
+              })
+              .filter((x): x is CalendarAttendee => !!x),
+          });
+        }
+        url = body["@odata.nextLink"];
       }
       return out;
     },

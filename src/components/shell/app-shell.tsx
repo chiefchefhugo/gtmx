@@ -11,6 +11,8 @@ import { NAV, navIndex } from "./nav";
 import { routeSkeleton } from "./route-skeleton";
 import { directionFor, skeletonShownFor } from "./page-transition";
 import { UserMenu } from "./user-menu";
+import { LogCallSheet } from "../calls/log-call-sheet";
+import { openLogCall } from "../calls/launch";
 
 type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
 
@@ -93,6 +95,8 @@ export function AppShell({
         Skip to content
       </a>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      {/* calls stream: Log call sheet, opened from the mic buttons, account page and Today */}
+      <LogCallSheet />
       {/* Desktop top bar */}
       <header className="sticky top-0 z-30 hidden print:!hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
         <Link href="/" className="flex items-center gap-2.5" aria-label="GTMx home">
@@ -148,10 +152,11 @@ export function AppShell({
             <span className="flex-1 text-left">Search</span>
             <kbd aria-hidden className="font-sans text-[11px]">⌘K</kbd>
           </button>
-          <Hint label="Hold to talk" side="bottom">
+          <Hint label="Log a call" side="bottom">
             <button
               type="button"
-              aria-label="Voice note"
+              onClick={() => openLogCall()}
+              aria-label="Log a call"
               className="flex size-9 items-center justify-center border border-rule transition-colors duration-(--duration-quick) hover:border-ink"
             >
               <Icon name="mic" size={16} />
@@ -198,13 +203,14 @@ export function AppShell({
 
       {/* Phone: voice button */}
       <Hint
-        label="Hold to talk"
+        label="Log a call"
         side="top"
         className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex lg:hidden print:hidden"
       >
         <button
           type="button"
-          aria-label="Voice note"
+          onClick={() => openLogCall()}
+          aria-label="Log a call"
           className="flex size-14 items-center justify-center rounded-full bg-ink text-paper ring-2 ring-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
         >
           <Icon name="mic" size={24} />
