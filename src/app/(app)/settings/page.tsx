@@ -1,0 +1,138 @@
+import type { Metadata } from "next";
+import { Page } from "@/components/shell/page";
+import { getDb } from "@/server/db/client";
+import { authEnabled } from "@/server/auth/config";
+import { isSetUp } from "@/server/auth/owner";
+import { getProfile } from "@/server/auth/profile";
+import { countSessions } from "@/server/auth/session";
+import { m365Status } from "@/server/integrations/m365/status";
+import { DELETE_CONFIRMATION } from "@/server/security/data";
+import { DataSection, M365Actions, ProfileForm, SecuritySection } from "./forms";
+
+export const metadata: Metadata = { title: "Settings" };
+
+const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+const M365_MESSAGES: Record<string, string> = {
+  connected: "Microsoft 365 connected.",
+  not_configured: "Microsoft 365 is not set up yet: IT needs to register the app first (see docs/SECURITY.md).",
+  denied: "Connection cancelled at Microsoft.",
+  state: "The Microsoft sign-in expired. Try again.",
+  error: "Microsoft did not complete the connection. Try again.",
+};
+
+const SECTIONS = [
+  ["profile", "Profile"],
+  ["m365", "Microsoft 365"],
+  ["ai", "AI"],
+  ["data", "Data"],
+  ["security", "Security"],
+] as const;
+
+function Block({ id, n, title, lead, children }: { id: string; n: number; title: string; lead?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-24 grid-cols-1 gap-6 border-t border-ink pt-5 lg:grid-cols-12 lg:gap-10">
+      <div className="flex flex-col gap-2 lg:col-span-4">
+        <span className="micro tabular">{String(n).padStart(2, "0")}</span>
+        <h2 id={`${id}-h`} className="font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.03em]">
+          {title}
+        </h2>
+        {lead && <p className="max-w-xs text-ink-2">{lead}</p>}
+      </div>
+      <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{children}</div>
+    </section>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-rule py-3 sm:grid-cols-[11rem_1fr]">
+      <dt className="micro pt-0.5">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** Settings: a quiet index of five numbered blocks, like the back matter of a magazine. */
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const db = await getDb();
+  const [profile, m365, sessions, hasPassphrase] = await Promise.all([getProfile(db), m365Status(db), countSessions(db), isSetUp(db)]);
+  const aiMode = process.env.GTMX_AI_MODE ?? "stub";
+  const budgetRaw = process.env.GTMX_AI_MONTHLY_BUDGET_EUR ?? process.env.GTMX_AI_MONTHLY_BUDGET;
+  const budget = budgetRaw && Number.isFinite(Number(budgetRaw)) ? Number(budgetRaw) : null;
+  const notice = typeof sp.m365 === "string" ? M365_MESSAGES[sp.m365] : undefined;
+
+  return (
+    <Page section="Settings" meta="Profile · Microsoft 365 · AI · Data · Security" title="Settings">
+      <nav aria-label="Settings sections" className="-mt-4 flex flex-wrap gap-x-6 gap-y-2 lg:-mt-6">
+        {SECTIONS.map(([id, label], i) => (
+          <a key={id} href={`#${id}`} className="flex min-h-11 items-center gap-1.5 text-ink-2 transition-colors duration-(--duration-quick) hover:text-ink">
+            <span className="text-[11px] text-ink-3 tabular">{String(i + 1).padStart(2, "0")}</span>
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <div className="flex flex-col gap-14">
+        <Block id="profile" n={1} title="Profile" lead="How drafts sign off, and which language and clock GTMx uses.">
+          <ProfileForm initial={profile} />
+        </Block>
+
+        <Block id="m365" n={2} title="Microsoft 365" lead="Read-only. GTMx reads; you send. Nothing is ever sent from your mailbox.">
+          {notice && (
+            <p role="status" className="border-l-2 border-ink bg-warm px-4 py-3 font-medium">
+              {notice}
+            </p>
+          )}
+          <dl>
+            <Fact label="Status">
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden className={`size-1.5 rounded-full ${m365.connected ? "bg-ok" : "bg-ink-3"}`} />
+                {m365.mode === "stub"
+                  ? "Off — demo data only"
+                  : m365.connected
+                    ? `Connected as ${m365.account?.email ?? "your account"}`
+                    : m365.configured
+                      ? "Ready to connect"
+                      : "Waiting for IT to register the app"}
+              </span>
+            </Fact>
+            <Fact label="Last sync">{m365.lastSyncAt ? when.format(new Date(m365.lastSyncAt)) : "Never"}</Fact>
+            {m365.connectedAt && <Fact label="Connected since">{when.format(new Date(m365.connectedAt))}</Fact>}
+          </dl>
+          <div className="flex flex-col gap-3 bg-warm p-5">
+            <span className="micro">What GTMx reads</span>
+            <ul className="flex flex-col gap-2 text-ink-2">
+              <li><strong className="font-semibold text-ink">Your Inbox and Sent Items</strong> — sender, recipients, subject, date and the new text of each message, to log replies against accounts.</li>
+              <li><strong className="font-semibold text-ink">Free and busy times</strong> — yours and colleagues you pick, never meeting titles, to suggest meeting slots.</li>
+              <li><strong className="font-semibold text-ink">Names and emails in your company directory</strong> — to pick key colleagues.</li>
+            </ul>
+            <p className="border-t border-rule pt-3 font-semibold">Nothing is ever sent. GTMx cannot send, delete or change mail, events or files.</p>
+          </div>
+          <M365Actions mode={m365.mode} configured={m365.configured} connected={m365.connected} />
+        </Block>
+
+        <Block id="ai" n={3} title="AI" lead="Drafts and classification. Every call is logged with a hash, never the content.">
+          <dl>
+            <Fact label="Mode">{aiMode === "stub" ? "Off — offline placeholder drafts" : aiMode}</Fact>
+            <Fact label="Monthly budget">{budget !== null ? new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(budget) : "Not set"}</Fact>
+          </dl>
+          <p className="text-small text-ink-3">Set with GTMX_AI_MODE and GTMX_AI_MONTHLY_BUDGET_EUR on the machine that runs GTMx.</p>
+        </Block>
+
+        <Block id="data" n={4} title="Data" lead="Everything lives in one database on this machine. Take it with you or erase it.">
+          <DataSection confirmation={DELETE_CONFIRMATION} />
+        </Block>
+
+        <Block id="security" n={5} title="Security" lead="One owner. Sessions last 30 days from last use.">
+          <dl>
+            <Fact label="Sign-in">{authEnabled() ? "Required" : "Off on this machine (GTMX_AUTH=off)"}</Fact>
+            <Fact label="Signed-in devices">{authEnabled() ? sessions : "—"}</Fact>
+          </dl>
+          <SecuritySection hasPassphrase={hasPassphrase} authOn={authEnabled()} />
+        </Block>
+      </div>
+    </Page>
+  );
+}

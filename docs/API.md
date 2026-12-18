@@ -43,3 +43,23 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | POST | `/api/intelligence/style` | Rebuild the style card from sent mail → `{ card, stats, source, sampleSize, stored }` |
 | POST | `/api/intelligence/research` | `{ accountId, applyLocations? }` → 201 brief + facts added + GLEIF location suggestions, or 422 needs_research |
 <!-- end stream: ai -->
+
+
+<!-- m365 stream: access gate, Microsoft 365, settings -->
+### Access, Microsoft 365 and settings
+
+All routes below except sign-in/setup/microsoft/callback need a session when the gate is on (`GTMX_AUTH`, default on in production). Unauthenticated API calls get `401`; cross-origin writes get `403`.
+
+| Method | Path | What |
+| --- | --- | --- |
+| POST | `/api/auth/setup` | First run: `{ passphrase }` (min 12 chars) → sets it and signs in. 409 once set |
+| POST | `/api/auth/signin` | `{ passphrase }` → session cookie. Rate limited (429 + Retry-After) |
+| POST | `/api/auth/signout`, `/api/auth/signout-all` | This device / every device |
+| POST | `/api/auth/passphrase` | `{ current, next }` → change, signs out other devices |
+| GET | `/api/auth/microsoft` | Sign in with the linked Microsoft account (graph mode) |
+| GET | `/api/m365/connect` → `/api/m365/callback` | OAuth auth code + PKCE; tokens stored encrypted |
+| POST | `/api/m365/disconnect` | Delete Microsoft tokens |
+| GET | `/api/m365/status` | Mode, connected account, last sync, scopes |
+| GET/PUT | `/api/settings/profile` | `{ name, emailSignature, defaultLanguage: en\|fi, timeZone }` |
+| GET | `/api/settings/export` | All data as a JSON download (no secrets) |
+| POST | `/api/settings/delete` | `{ confirm: "DELETE MY DATA" }` → erase everything but the passphrase |

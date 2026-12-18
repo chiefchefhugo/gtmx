@@ -15,6 +15,20 @@ No accounts or secrets are needed: the database is embedded PGlite, and Microsof
 (`GTMX_M365_MODE=stub`, `GTMX_AI_MODE=stub`). Set `DATABASE_URL` to use a real Postgres/Supabase instance.
 Stop `pnpm dev` before running `pnpm db:seed` (PGlite allows one process per data directory).
 
+## Access and security (m365 stream)
+
+- **Sign-in gate.** Production builds (`pnpm build && pnpm start:local`) require sign-in: on first run you choose a
+  passphrase at `/signin`; sessions last 30 days from last use. `pnpm dev` and `pnpm test` run with the gate off.
+  Force it either way with `GTMX_AUTH=on|off`. Public without sign-in: `/api/health`, `/signin`, the teammate
+  request form `/r/[token]` and `/api/requests/[token]`, static assets.
+- **Run on a work computer** with `pnpm start:local` (listens on 127.0.0.1 only).
+- **Microsoft 365** stays off (`GTMX_M365_MODE=stub`) until IT registers the app. Then set `GTMX_M365_MODE=graph`,
+  `GTMX_M365_TENANT_ID`, `GTMX_M365_CLIENT_ID` (and optionally `GTMX_M365_CLIENT_SECRET`) and connect in Settings.
+  GTMx only reads; nothing is ever sent.
+- Tokens are encrypted with `GTMX_ENCRYPTION_KEY` or a generated `.data/gtmx.key`. Back up `.data/` as a whole.
+- Settings (`/settings`, avatar menu): profile, Microsoft 365, AI, data export / erase, passphrase, sign out everywhere.
+- For IT: [`docs/SECURITY.md`](docs/SECURITY.md) (threat model, Azure app registration, data flows).
+
 ## Layout
 
 | Path | Owner | What |

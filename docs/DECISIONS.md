@@ -33,3 +33,12 @@ Changes to the stack in the build brief are recorded here with the reason.
 - **Memory:** `ingest.ts` now calls `updateAccountMemory` (append-only memory line + key dates from the classifier and a deterministic EN/FI date extractor). Key dates are recorded for not-now, out-of-office and other replies that name a future date, not only not-now/OOO.
 - **Research:** PRH/YTJ open data (CC BY 4.0, credited in each brief) and GLEIF level 2 (CC0). Subsidiary countries are suggestions until accepted. No LinkedIn.
 <!-- end stream: ai -->
+
+<!-- m365 stream -->
+## 2026-12-18: Single-owner access gate in the Next 16 proxy
+- **What:** `src/proxy.ts` (Next 16's renamed middleware, Node runtime) runs `src/server/auth/gate.ts`: CSRF origin check on API writes, public allow-list (`src/server/auth/routes.ts`), then a signed cookie checked against the `auth_sessions` table. On by default in production builds, off in dev/tests (`GTMX_AUTH`). Route handlers that change security state re-check the session.
+- **Why:** one owner, no identity provider needed until IT approves; server-side rows make "sign out everywhere" real. The proxy shares the process (and the PGlite handle) with route handlers.
+
+## 2026-12-18: Microsoft Graph via fetch, not @azure/msal-node
+- **What:** OAuth auth code + PKCE and four Graph calls hand-rolled on `fetch` (`src/server/integrations/m365/{oauth,graph,tokens}.ts`).
+- **Why:** we need three token calls and four endpoints; MSAL would add a large dependency and its own token cache, while we want tokens AES-256-GCM encrypted in our database. Plain fetch is fully mockable in tests (paging, 410 resync, Retry-After).

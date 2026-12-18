@@ -7,6 +7,7 @@ import { Hint } from "../ui/hint";
 import { CommandPalette } from "../palette/command-palette";
 import { Icon } from "../ui/icon";
 import { NAV, navIndex } from "./nav";
+import { UserMenu } from "./user-menu";
 
 type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
 
@@ -50,7 +51,7 @@ export function AppShell({
   }, [active]);
 
   return (
-    <div className="min-h-dvh">
+    <div className="relative min-h-dvh">
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       {/* Desktop top bar */}
       <header className="sticky top-0 z-30 hidden print:!hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
@@ -116,13 +117,15 @@ export function AppShell({
               <Icon name="mic" size={16} />
             </button>
           </Hint>
-          <Hint label={`${user.name} · ${user.meta}`} side="bottom">
-            <span className="flex size-8 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-paper">
-              {user.initials}
-            </span>
-          </Hint>
+          {/* m365 stream: avatar menu with Settings */}
+          <UserMenu user={user} />
         </div>
       </header>
+
+      {/* m365 stream: phone avatar menu (Settings), top right where the index line is empty */}
+      <div className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-2 z-30 sm:right-4 lg:hidden print:hidden">
+        <UserMenu user={user} size="sm" />
+      </div>
 
       <div className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0 print:!pb-0">{children}</div>
 
