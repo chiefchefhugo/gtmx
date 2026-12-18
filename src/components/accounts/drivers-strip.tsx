@@ -62,8 +62,8 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
             .filter(Boolean)
             .join(" · ");
           return (
-            <li key={r.id} className="border-b border-rule">
-              <Hint side="top" className="relative flex w-full" label={tip}>
+            <li key={r.id} className="flex border-b border-rule">
+              <Hint side="top" className="relative flex min-w-0 flex-1" label={tip}>
                 <Link
                   href={href(r.id)}
                   replace
@@ -93,6 +93,13 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
                   </span>
                 </Link>
               </Hint>
+              {/* stream: campaigns. Reach every account this driver affects. */}
+              <Link
+                href={`/campaigns/new?driver=${r.id}`}
+                className="flex min-h-11 shrink-0 items-center px-3 text-small font-semibold text-ink-3 transition-colors duration-(--duration-quick) hover:bg-hover hover:text-ink"
+              >
+                Reach<span className="sr-only"> every account {r.name} affects</span> →
+              </Link>
             </li>
           );
         })}

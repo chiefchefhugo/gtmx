@@ -439,6 +439,10 @@ export type AudienceFilter = {
   sizeBands?: string[];
   ownerIds?: string[];
   tags?: string[];
+  // --- stream: campaigns ---
+  statuses?: ("prospect" | "engaged" | "customer" | "paused" | "disqualified")[];
+  starred?: boolean;
+  // --- end stream: campaigns ---
 };
 
 export const campaigns = pgTable("campaigns", {
@@ -450,6 +454,10 @@ export const campaigns = pgTable("campaigns", {
   audience: jsonb("audience").$type<AudienceFilter>().notNull().default({}),
   followUpDays: integer("follow_up_days"),
   status: campaignStatus("status").notNull().default("draft"),
+  // --- stream: campaigns --- the business driver the campaign answers (null = custom audience) and a campaign-wide steer.
+  driverId: uuid("driver_id").references(() => drivers.id, { onDelete: "set null" }),
+  steer: text("steer"),
+  // --- end stream: campaigns ---
   createdAt: created(),
   updatedAt: updated(),
 });
@@ -878,3 +886,49 @@ export const mcpAudit = pgTable(
   (t) => [index("mcp_audit_at_idx").on(t.at)],
 );
 // ---------- end mcp stream ----------
+
+// ---------- campaigns stream: the run sheet ----------
+export const campaignItemState = pgEnum("campaign_item_state", ["queued", "drafted", "sent", "skipped"]);
+/** Variety guard result for a campaign draft (opening and proof point against the rest of the campaign). */
+export type CampaignVariety = { ok: boolean; openingSimilarity: number; clashPosition: number | null; proofRepeat: boolean; reasons: string[]; rewrites: number };
+
+/**
+ * One account in a campaign, with the person the score picked. Drafts are written lazily,
+ * one at a time when the row is opened (never in bulk ahead). Excluded rows stay so the
+ * ledger can explain why, and can be included by hand when the rule allows it.
+ */
+export const campaignItems = pgTable(
+  "campaign_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    position: integer("position").notNull(),
+    country: text("country"),
+    whyNow: text("why_now").notNull().default(""),
+    /** Why this person at the account: "Finance · C-level". */
+    contactReason: text("contact_reason"),
+    score: real("score"),
+    /** Exclusion code (min_gap, recent, no_reply, unsubscribed, ...), null when nothing excludes the row. */
+    exclusion: text("exclusion"),
+    exclusionNote: text("exclusion_note"),
+    included: boolean("included").notNull().default(true),
+    state: campaignItemState("state").notNull().default("queued"),
+    draftId: uuid("draft_id").references(() => drafts.id, { onDelete: "set null" }),
+    variety: jsonb("variety").$type<CampaignVariety>(),
+    openedAt: timestamp("opened_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("campaign_items_account_uq").on(t.campaignId, t.accountId),
+    index("campaign_items_queue_idx").on(t.campaignId, t.included, t.position),
+  ],
+);
+// ---------- end campaigns stream ----------

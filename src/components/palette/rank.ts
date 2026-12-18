@@ -94,5 +94,9 @@ export const ACTIONS: PaletteItem[] = [
   { id: "act-briefs", kind: "action", label: "Go to Briefs", hint: "Updates for owners", href: "/briefs" },
   { id: "act-library", kind: "action", label: "Product library", hint: "What you sell", href: "/settings/library", keywords: ["products", "proof", "objections", "pitch"] },
   { id: "act-drivers", kind: "action", label: "Business drivers", hint: "What makes accounts buy now", href: "/settings/drivers", keywords: ["drivers", "key events", "why now", "deadlines", "mandates", "regulation", "presets"] },
+  // stream: campaigns
+  { id: "act-campaign", kind: "action", label: "New campaign", hint: "Reach a driver's accounts", href: "/campaigns/new", keywords: ["campaign", "sequence", "bulk", "outreach", "drivers", "audience"] },
+  { id: "act-campaigns", kind: "action", label: "Go to Campaigns", hint: "Run sheets and results", href: "/campaigns", keywords: ["campaigns", "run sheet", "results"] },
+  // end stream: campaigns
   { id: "act-settings", kind: "action", label: "Settings", hint: "Profile, mailbox, AI", href: "/settings", keywords: ["preferences", "config", "voice", "style", "budget"] },
 ];

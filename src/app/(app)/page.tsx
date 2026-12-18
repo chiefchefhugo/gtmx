@@ -12,6 +12,7 @@ import { NoReplyList } from "@/components/dashboard/no-reply";
 import { ReviewTray } from "@/components/dashboard/review-tray";
 import { Page } from "@/components/shell/page";
 import { Section } from "@/components/ui/section";
+import { CampaignNudge } from "@/components/campaigns/nudge"; // stream: campaigns
 import { loadToday } from "./_data/today";
 
 export const metadata: Metadata = { title: "Today" };
@@ -61,6 +62,9 @@ export default async function TodayPage() {
       </section>
 
       <WeekStrip week={d.weekly} />
+
+      {/* stream: campaigns. A driver 30 days away or less: start or carry on with its campaign. */}
+      <CampaignNudge />
 
       <DayTimeline calls={d.calls.filter((c) => c.isToday)} />
 

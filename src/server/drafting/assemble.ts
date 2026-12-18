@@ -31,6 +31,8 @@ export type AssembleOptions = {
   essential?: boolean;
   /** stream: inbound. The seller's unanswered email this draft follows up (No reply on Today). */
   replyToInteractionId?: string | null;
+  /** stream: campaigns. The campaign's driver leads, ahead of nearer ones. */
+  leadDriverId?: string | null;
   now?: Date;
 };
 
@@ -134,7 +136,8 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
 
   // Drivers: one per name (the nearest phase), most pressing first; past-dated triggers stay as context.
   const seenName = new Set<string>();
-  const drivers = driverRows.filter((d) => (d.daysTo === null || d.daysTo >= 0 || d.kind === "trigger") && !seenName.has(d.name) && !!seenName.add(d.name)).slice(0, 4);
+  const leadFirst = o.leadDriverId ? [...driverRows].sort((x, y) => Number(y.id === o.leadDriverId) - Number(x.id === o.leadDriverId)) : driverRows; // stream: campaigns
+  const drivers = leadFirst.filter((d) => (d.daysTo === null || d.daysTo >= 0 || d.kind === "trigger") && !seenName.has(d.name) && !!seenName.add(d.name)).slice(0, 4);
 
   const facts: FactRef[] = [
     ...factRows.map((f) => ({ id: f.id, claim: f.claim, source: f.source, sourceUrl: f.sourceUrl, category: f.category, foundAt: f.foundAt, kind: "account" as const })),

@@ -24,6 +24,12 @@ export type GenerateOptions = {
   slots?: string[];
   /** stream: inbound. Follow up this unanswered outbound email (No reply). */
   replyTo?: string | null;
+  // stream: campaigns. Campaign drafts: link the draft, gate the opening against the campaign's other
+  // drafts as well as sent mail, and shift the variation so neighbours in the queue start differently.
+  campaignId?: string | null;
+  extraOpenings?: string[];
+  variationOffset?: number;
+  leadDriverId?: string | null;
   threshold?: number;
   now?: Date;
 };
@@ -64,13 +70,13 @@ export async function generateDraft(db: Db, o: GenerateOptions): Promise<Generat
   const language = o.language ?? (existing?.language === "fi" ? "fi" : existing?.language === "en" ? "en" : undefined);
   const angle = o.angle !== undefined ? o.angle : (existing?.angle ?? null);
 
-  const a = await assembleDraftInput(db, { contactId, channel, language, angle, steer: o.steer, slots: o.slots, now: o.now, replyToInteractionId: o.replyTo });
+  const a = await assembleDraftInput(db, { contactId, channel, language, angle, steer: o.steer, slots: o.slots, now: o.now, replyToInteractionId: o.replyTo, leadDriverId: o.leadDriverId });
   const prior = existing
     ? await db.select().from(S.draftVersions).where(eq(S.draftVersions.draftId, existing.id)).orderBy(desc(S.draftVersions.n))
     : [];
-  const variation = prior.length;
+  const variation = prior.length + (o.variationOffset ?? 0);
   const ai = getAi(db);
-  const gateOpts = { facts: a.input.facts, recentOpenings: a.recentOpenings, bannedPhrases: a.bannedPhrases, threshold: o.threshold };
+  const gateOpts = { facts: a.input.facts, recentOpenings: [...(o.extraOpenings ?? []), ...a.recentOpenings], bannedPhrases: a.bannedPhrases, threshold: o.threshold };
 
   const first = await ai.draft({ ...a.input, variation });
   if (first.status !== "ok") return { status: "needs_research", missing: first.missing };
@@ -80,7 +86,7 @@ export async function generateDraft(db: Db, o: GenerateOptions): Promise<Generat
     const retry = await ai.draft({
       ...a.input,
       variation: variation + 1,
-      avoidOpenings: [quality.closestOpening, ...a.recentOpenings.slice(0, 10)].filter((x): x is string => !!x),
+      avoidOpenings: [quality.closestOpening, ...(o.extraOpenings ?? []).slice(0, 10), ...a.recentOpenings.slice(0, 10)].filter((x): x is string => !!x),
       retryReason: quality.reasons.join("; "),
     });
     if (retry.status === "ok") {
@@ -130,6 +136,7 @@ export async function generateDraft(db: Db, o: GenerateOptions): Promise<Generat
         .values({
           accountId: a.account.id,
           contactId: a.contact.id,
+          campaignId: o.campaignId ?? null,
           channel,
           language: lang,
           angle: out.angleUsed,

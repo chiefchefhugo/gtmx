@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link"; // stream: campaigns
 import { Button } from "@/components/ui/button";
 import {
   CATEGORY_LABELS,
@@ -285,6 +286,12 @@ export function DriversSettings({ initial, presets: initialPresets }: { initial:
           <form onSubmit={save} className="flex flex-col gap-6 border-t border-ink pt-4" aria-label="Driver editor">
             <div className="flex items-center justify-between">
               <span className="micro">{sel === "new" ? "New driver" : "Edit driver"}</span>
+              {/* stream: campaigns */}
+              {sel !== "new" && (
+                <Link href={`/campaigns/new?driver=${sel}`} className="ml-auto flex min-h-11 items-center px-2 text-small font-semibold hover:underline">
+                  Start a campaign →
+                </Link>
+              )}
               <button type="button" onClick={() => setSel(null)} className="micro flex min-h-11 items-center px-2 hover:text-ink">
                 Close · Esc
               </button>

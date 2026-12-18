@@ -50,6 +50,13 @@
       "when": 1797597305111,
       "tag": "0006_brave_wrecking_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797599905875,
+      "tag": "0007_campaigns",
+      "breakpoints": true
     }
   ]
 }
