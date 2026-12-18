@@ -14,6 +14,8 @@ const PUBLIC_EXACT = new Set([
   "/favicon.ico",
   "/robots.txt",
   // quality stream: the service worker script and its offline page (no data in either).
+  // outlook stream: the Outlook task pane shell (no data; it pairs, then calls /api/addin/* with a bearer token).
+  "/addin/taskpane",
   "/sw.js",
   "/offline.html",
 ]);
@@ -22,6 +24,9 @@ const PUBLIC_PATTERNS: RegExp[] = [
   /^\/_next\//, // build assets
   /^\/r\/[^/]+\/?$/, // public request form (one segment)
   /^\/api\/requests\/[^/]+\/?$/, // its API
+  // outlook stream: handlers check the add-in bearer token (or session) themselves; "pair" is guarded by its one-time code.
+  /^\/api\/addin\/(?:pair|lookup)\/?$/,
+  /^\/addin\/icons\/icon-\d+\.png$/, // add-in icons are fetched by Outlook without cookies
   /^\/[\w-]+\.(?:svg|png|ico|txt|webmanifest|woff2?)$/, // top-level files in public/ and app icons
 ];
 

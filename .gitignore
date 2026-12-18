@@ -12,3 +12,4 @@ next-env.d.ts
 # quality stream: e2e artefacts
 test-results/
 playwright-report/
+outlook-addin/manifest.xml

@@ -121,3 +121,6 @@ Phishing mail can hide instructions aimed at AI assistants (white-on-white text,
 | `GTMX_M365_MODE` | `stub` | `graph` enables Microsoft 365 |
 | `GTMX_M365_TENANT_ID`, `GTMX_M365_CLIENT_ID`, `GTMX_M365_CLIENT_SECRET`, `GTMX_M365_REDIRECT_URI` | unset | App registration |
 | `GTMX_AI_MODE` | `stub` | AI provider (off by default) |
+
+## Outlook add-in (optional)
+A read-only task pane (`/addin/taskpane`) shows the account dossier for the open email's sender. It is the only page GTMx lets Outlook frame (`frame-ancestors` lists Outlook web hosts; everywhere else stays `'none'`) and the only page that loads a third-party script (Office.js from `appsforoffice.microsoft.com`). It authenticates with a one-time-paired, revocable, read-only bearer token (hashed in the database, scope `addin:read`, 180 days), never the session cookie. Outlook permission requested: `ReadItem`. Deployment steps for IT: `outlook-addin/README.md`.

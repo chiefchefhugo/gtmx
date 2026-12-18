@@ -43,6 +43,7 @@ export default defineConfig({
       GTMX_AUTH: "off",
       GTMX_AI_MODE: "stub",
       GTMX_M365_MODE: "stub",
+      GTMX_ADDIN_MOCK: "1", // outlook stream: ?mock=<email> preview of the task pane
     },
   },
 });

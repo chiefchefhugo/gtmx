@@ -771,3 +771,28 @@ export const followupReminders = pgTable("followup_reminders", {
   updatedAt: updated(),
 });
 // --- end stream: inbound ---
+// ---------- outlook stream: add-in pairing and tokens ----------
+/** Short-lived one-time codes the owner generates in Settings to pair the Outlook pane. Only the hash is stored. */
+export const addinPairings = pgTable("addin_pairings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codeHash: text("code_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: created(),
+});
+
+/** Long-lived, revocable, read-only bearer tokens for the Outlook pane (scope "addin:read"). Only the SHA-256 is stored. */
+export const addinTokens = pgTable(
+  "addin_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scope: text("scope").notNull().default("addin:read"),
+    label: text("label").notNull(),
+    createdAt: created(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+);
+// ---------- end outlook stream ----------
