@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { initials } from "@/components/dashboard/view";
 import { Monogram } from "@/components/dashboard/team-requests";
+import { CopyRequestLink } from "@/components/request/copy-link";
 import { Page } from "@/components/shell/page";
 import { Empty } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
@@ -35,6 +36,7 @@ export default async function TeamPage() {
                     {t.name}
                   </h2>
                   <span className="text-small text-ink-3">{t.role ?? "Account owner"}</span>
+                  <CopyRequestLink teammateId={t.id} />
                 </div>
               </div>
               {t.requests.length === 0 ? (

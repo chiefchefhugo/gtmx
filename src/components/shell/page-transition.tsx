@@ -6,8 +6,14 @@ import { depth, navIndex } from "./nav";
 
 // Survives template remounts: the path we came from.
 let previousPath: string | null = null;
+// quality stream: the path whose skeleton already slid in (app-shell.tsx); its screen then only fades.
+let skeletonPath: string | null = null;
+export const skeletonShownFor = (path: string | null) => {
+  skeletonPath = path;
+};
 
-function directionFor(from: string | null, to: string): "forward" | "back" | "up" | "none" {
+export function directionFor(from: string | null, to: string): "forward" | "back" | "up" | "none" | "fade" {
+  if (skeletonPath === to) return "fade";
   if (from === null || from === to) return "none"; // first paint: no animation, fastest LCP
   const a = navIndex(from);
   const b = navIndex(to);
@@ -26,6 +32,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     previousPath = pathname;
+    skeletonPath = null;
   }, [pathname]);
 
   return (

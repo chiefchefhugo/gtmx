@@ -31,7 +31,7 @@ export function DayTimeline({ calls }: { calls: Call[] }) {
           <div key={c.id} className="absolute top-6 bottom-2" style={{ left: pct(c.hour!), width: "max(5%, 4.5rem)" }}>
             <Hint label={c.title} side="top" className="absolute inset-0 flex">
               <Link
-                href={c.accountId ? `/accounts/${c.accountId}` : "/"}
+                href={c.accountId ? `/accounts/${c.accountId}/brief` : "/"}
                 className={`flex w-full items-center overflow-hidden px-1.5 text-[11px] font-semibold whitespace-nowrap text-paper ${i === 0 ? "bg-signal" : "bg-ink"}`}
               >
                 {c.meta.split(" · ")[0]} {c.who}

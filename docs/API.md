@@ -27,4 +27,56 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | GET/POST | `/api/review` | Review tray: list, link to account, dismiss |
 | POST | `/api/slots` | `{ emails, from?, days, durationMin, timeZone, language }` → free slots with labels |
 | GET | `/api/directory?q` | Company directory search (stub) |
+| POST | `/api/drafts` | `{ contactId \| draftId, channel?, language?, angle?, steer?, slots? }` → `{ draft, version, versions, quality, noteForSeller }` (draftId = regenerate as a new version) or 422 needs_research |
+| GET | `/api/drafts` | Drafts studio: `{ needsReview, ready, sent }` (sent = last 7 days) |
+| GET/PATCH | `/api/drafts/:id` | Draft + versions; PATCH `{ subject?, text?, channel?, language?, angle?, ready?, status: "discarded"?, restoreVersionId? }` re-runs the quality gate on text edits |
+| POST | `/api/drafts/:id/sent` | `{ subject?, text?, followUp?: { date, reason? } }` → logs outbound interaction + fingerprint + account memory, optional key date. The human sends; GTMx only records |
+
+<!-- accounts stream -->
+| Method | Path | What |
+| --- | --- | --- |
+| PATCH | `/api/accounts/bulk` | `{ ids (1-500 uuid), patch: { starred?, ownerId?, status? } }` → `{ updated }` |
+| GET | `/api/mandates` | Maintained mandate table plus the strip (accounts per country by next deadline) |
 | POST | `/api/drafts` | `{ contactId, channel, language?, steer?, slots? }` → grounded draft (stub AI) or 422 needs_research |
+<!-- stream: ai (intelligence) -->
+| GET | `/api/intelligence/usage` | `{ mode, month, spendUsd, calls, inputTokens, outputTokens, budgetUsd, remainingUsd, overBudget, hardStop }` |
+| POST | `/api/intelligence/style` | Rebuild the style card from sent mail → `{ card, stats, source, sampleSize, stored }` |
+| POST | `/api/intelligence/research` | `{ accountId, applyLocations? }` → 201 brief + facts added + GLEIF location suggestions, or 422 needs_research |
+<!-- end stream: ai -->
+
+
+<!-- m365 stream: access gate, Microsoft 365, settings -->
+### Access, Microsoft 365 and settings
+
+All routes below except sign-in/setup/microsoft/callback need a session when the gate is on (`GTMX_AUTH`, default on in production). Unauthenticated API calls get `401`; cross-origin writes get `403`.
+
+| Method | Path | What |
+| --- | --- | --- |
+| POST | `/api/auth/setup` | First run: `{ passphrase }` (min 12 chars) → sets it and signs in. 409 once set |
+| POST | `/api/auth/signin` | `{ passphrase }` → session cookie. Rate limited (429 + Retry-After) |
+| POST | `/api/auth/signout`, `/api/auth/signout-all` | This device / every device |
+| POST | `/api/auth/passphrase` | `{ current, next }` → change, signs out other devices |
+| GET | `/api/auth/microsoft` | Sign in with the linked Microsoft account (graph mode) |
+| GET | `/api/m365/connect` → `/api/m365/callback` | OAuth auth code + PKCE; tokens stored encrypted |
+| POST | `/api/m365/disconnect` | Delete Microsoft tokens |
+| GET | `/api/m365/status` | Mode, connected account, last sync, scopes |
+| GET/PUT | `/api/settings/profile` | `{ name, emailSignature, defaultLanguage: en\|fi, timeZone }` |
+| GET | `/api/settings/export` | All data as a JSON download (no secrets) |
+| POST | `/api/settings/delete` | `{ confirm: "DELETE MY DATA" }` → erase everything but the passphrase |
+
+<!-- people stream: next best contact -->
+| Method | Path | What |
+| --- | --- | --- |
+| GET | `/api/suggestions?limit=` | Ranked next moves `{ items: [{ contactId, accountId, score, signal, reason, channel, angle, components[] }] }`; one person per account; excludes unsubscribed, bounced, left, held and anyone written to inside the gap |
+| POST | `/api/suggestions/feedback` | `{ contactId, kind: "not_relevant" \| "snooze" }`. Snooze holds 7 days; not relevant holds 90 days and down-weights similar function, seniority, country and trigger for 90 days. Stored in `app_settings` (`suggestion_feedback`). Scoring prefs: `suggestion_prefs.minGapBusinessDays` (default 5); weekly touch goal: `weekly_touch_goal` (default 25) |
+<!-- end people stream -->
+<!-- stream: calls -->
+| Method | Path | What |
+| --- | --- | --- |
+| POST | `/api/calls/parse` | `{ transcript }` → proposed `{ outcome, summary, nextStep, keyDate, meeting, stage }`. Saves nothing |
+| POST | `/api/calls` | Reviewed call note → interaction (call), memory, key date, follow-up task, opportunity (meeting booked = stage booked, stage only moves forward) |
+| POST | `/api/calls/sync` | `{ daysBack?, daysAhead? }` calendar → opportunities at booked/held, idempotent by event id → counts |
+| PATCH | `/api/opportunities/:id` | now also accepts `reason` (one line) stored in `opportunity_stage_history` |
+
+Pages: `/accounts/:id/brief` is the one-screen pre-call brief. `opportunity_stage_history` (from, to, at, reason) is written on every stage change; `getAccountStageHistory` / `getOpportunityHistory` in `src/server/queries/stageHistory.ts`.
+<!-- end stream: calls -->

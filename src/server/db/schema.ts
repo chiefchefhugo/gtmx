@@ -346,6 +346,15 @@ export const products = pgTable("products", {
   objections: jsonb("objections").$type<ObjectionAnswer[]>().notNull().default([]),
   countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
   pricingNotes: text("pricing_notes"),
+  // --- stream: library ---
+  /** Who it is for: industries (free words), size bands as in accounts.size_band, pains it removes, links. */
+  industries: text("industries").array().notNull().default(sql`'{}'::text[]`),
+  sizeBands: text("size_bands").array().notNull().default(sql`'{}'::text[]`),
+  pains: text("pains").array().notNull().default(sql`'{}'::text[]`),
+  links: text("links").array().notNull().default(sql`'{}'::text[]`),
+  /** Seeded placeholder, marked "Example — replace with yours". */
+  isExample: boolean("is_example").notNull().default(false),
+  // --- end stream: library ---
   createdAt: created(),
   updatedAt: updated(),
 });
@@ -408,10 +417,13 @@ export const drafts = pgTable(
     finalText: text("final_text"),
     sentInteractionId: uuid("sent_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
     model: text("model"),
+    // drafts stream: latest quality gate result, and when the user approved it as ready to send.
+    quality: jsonb("quality").$type<DraftQuality>(),
+    readyAt: timestamp("ready_at", { withTimezone: true }),
     createdAt: created(),
     updatedAt: updated(),
   },
-  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt)],
+  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt), index("drafts_status_idx").on(t.status, t.updatedAt)],
 );
 
 // ---------- tasks and pipeline ----------
@@ -486,6 +498,13 @@ export const voiceProfiles = pgTable("voice_profiles", {
   examples: jsonb("examples").$type<string[]>().notNull().default([]),
   bannedPhrases: text("banned_phrases").array().notNull().default(sql`'{}'::text[]`),
   objectionStyles: jsonb("objection_styles").$type<ObjectionStyle[]>().notNull().default([]),
+  // --- stream: ai (intelligence) ---
+  /** Learned style card (plain text) built from sent mail by src/server/intelligence/style.ts. Read by the drafter. */
+  styleCard: text("style_card"),
+  /** Deterministic stats behind the style card (lengths, greetings, sign-offs, formality, overused phrases). */
+  styleStats: jsonb("style_stats").$type<Record<string, unknown>>(),
+  styleCardUpdatedAt: timestamp("style_card_updated_at", { withTimezone: true }),
+  // --- end stream: ai ---
   updatedAt: updated(),
 });
 
@@ -520,6 +539,15 @@ export const aiAuditLog = pgTable(
     inputChars: integer("input_chars").notNull(),
     outputChars: integer("output_chars").notNull().default(0),
     stub: boolean("stub").notNull().default(false),
+    // --- stream: ai (intelligence) --- token usage and cost estimate; never content.
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    costUsd: real("cost_usd").notNull().default(0),
+    /** ok | error | refused_budget | fallback_stub */
+    status: text("status").notNull().default("ok"),
+    // --- end stream: ai ---
   },
   (t) => [index("ai_audit_at_idx").on(t.at)],
 );
@@ -530,3 +558,120 @@ export const syncState = pgTable("sync_state", {
   value: text("value").notNull(),
   updatedAt: updated(),
 });
+
+
+// ---------- drafts stream: draft versions and quality ----------
+/** Result of the drafting quality gate (src/server/drafting/gate.ts). */
+export type DraftQuality = {
+  unique: boolean;
+  /** Highest shingle Jaccard similarity of the opening against recent sent openings, 0..1. */
+  similarity: number;
+  grounded: boolean;
+  clean: boolean;
+  cliches: string[];
+  words: number;
+  /** True when the gate asked the model for a second attempt. */
+  retried: boolean;
+  /** Plain-English reasons for anything that failed. */
+  reasons: string[];
+};
+
+/** Every generated (or hand-edited, before a regenerate) version of a draft. Regenerate never loses text. */
+export const draftVersions = pgTable(
+  "draft_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftId: uuid("draft_id")
+      .notNull()
+      .references(() => drafts.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    kind: text("kind").notNull().default("generated"), // generated | edited
+    channel: channel("channel").notNull().default("email"),
+    language: language("language").notNull().default("en"),
+    angle: text("angle"),
+    steer: text("steer"),
+    subject: text("subject"),
+    text: text("text").notNull(),
+    sources: jsonb("sources").$type<DraftSource[]>().notNull().default([]),
+    quality: jsonb("quality").$type<DraftQuality>(),
+    noteForSeller: text("note_for_seller"),
+    model: text("model"),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("draft_versions_draft_n_uq").on(t.draftId, t.n)],
+);
+
+// ---------- m365 stream: access gate, encrypted Microsoft tokens, settings ----------
+/** The single owner's sign-in credentials. One row, id "owner". */
+export const authOwner = pgTable("auth_owner", {
+  id: text("id").primaryKey(),
+  /** scrypt$N$r$p$salt$hash. Null until the passphrase is set on first run. */
+  passphraseHash: text("passphrase_hash"),
+  /** Microsoft Graph user id bound when the owner connects Microsoft 365; enables "Sign in with Microsoft". */
+  microsoftUserId: text("microsoft_user_id"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Server-side sessions. The cookie holds a random id; only its SHA-256 is stored. Deleting rows signs devices out. */
+export const authSessions = pgTable(
+  "auth_sessions",
+  {
+    id: text("id").primaryKey(),
+    method: text("method").notNull(), // passphrase | microsoft | setup
+    userAgent: text("user_agent"),
+    createdAt: created(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("auth_sessions_expires_idx").on(t.expiresAt)],
+);
+
+/** OAuth tokens, AES-256-GCM encrypted at rest (see src/server/security/crypto.ts). */
+export const oauthTokens = pgTable("oauth_tokens", {
+  provider: text("provider").primaryKey(), // "microsoft"
+  accountId: text("account_id"),
+  accountEmail: text("account_email"),
+  accountName: text("account_name"),
+  accessTokenEnc: text("access_token_enc").notNull(),
+  refreshTokenEnc: text("refresh_token_enc"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  scopes: text("scopes"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Small key-value store for user settings (profile, preferences). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: updated(),
+});
+
+// ---------- calls stream ----------
+/** Every stage an opportunity has been in. One row per change; the first row has from_stage null. */
+export const opportunityStageHistory = pgTable(
+  "opportunity_stage_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    fromStage: stage("from_stage"),
+    toStage: stage("to_stage").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    reason: text("reason"),
+  },
+  (t) => [index("stage_history_opp_idx").on(t.opportunityId, t.at)],
+);
+// --- stream: library ---
+/** Audit of per-person GDPR actions. Holds a hash of the contact id, never the person's data. */
+export const privacyLog = pgTable("privacy_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  /** export | erase */
+  action: text("action").notNull(),
+  subjectSha256: text("subject_sha256").notNull(),
+  details: jsonb("details").$type<Record<string, number>>().notNull().default({}),
+});
+// --- end stream: library ---

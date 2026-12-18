@@ -41,8 +41,10 @@ export async function createDb(opts: CreateDbOptions = {}): Promise<Db> {
   if (dir === "memory") {
     client = new PGlite();
   } else {
-    mkdirSync(path.resolve(dir), { recursive: true });
-    client = new PGlite(path.resolve(dir));
+    // The data dir is chosen at runtime; tell Turbopack not to trace the whole project for it.
+    const abs = path.resolve(/*turbopackIgnore: true*/ dir);
+    mkdirSync(abs, { recursive: true });
+    client = new PGlite(abs);
   }
   const db = drizzle(client, { schema }) as unknown as Db;
   if (opts.migrate ?? true) {

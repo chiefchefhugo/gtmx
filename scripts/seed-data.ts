@@ -175,16 +175,16 @@ const MANDATES = [
 // ---------- interaction templates ----------
 type Tpl = { subject: string; body: string };
 const OUT_EN: Tpl[] = [
-  { subject: "E-invoicing mandate in {country}: what it means for {account}", body: "Hi {first},\n\nThe {country} e-invoicing mandate takes effect on {date}, and {account} has a subsidiary there. We help groups like yours go live on time without touching the ERP core.\n\nWould a 20-minute call next week make sense?\n\nBest,\nTest User" },
-  { subject: "Peppol connectivity for {account}", body: "Hi {first},\n\nMore public and private buyers are asking suppliers for Peppol invoices. We can have an access point running for you in about two weeks.\n\nHappy to share how others in {industry} approached it.\n\nBest,\nTest User" },
-  { subject: "Accounts payable automation at {account}", body: "Hi {first},\n\nMost finance teams we speak to spend a large share of AP time on keying and exceptions. Structured e-invoices remove most of that.\n\nIs this on your roadmap for next year?\n\nBest,\nTest User" },
-  { subject: "Following up: e-invoicing readiness", body: "Hi {first},\n\nFollowing up on my note last week. I can send a one-page readiness checklist for the mandates that affect {account}. Shall I?\n\nBest,\nTest User" },
-  { subject: "VAT reporting across your entities", body: "Hi {first},\n\nI noticed {account} operates in several countries. Periodic VAT reporting rules are tightening in more of them from 2027.\n\nOpen to a short conversation?\n\nBest,\nTest User" },
+  { subject: "E-invoicing mandate in {country}: what it means for {account}", body: "Hi {first},\n\nThe {country} e-invoicing mandate takes effect on {date}, and {account} has a subsidiary there. We help groups like yours go live on time without touching the ERP core.\n\nWould a 20-minute call next week make sense?\n\nBest,\nHugo" },
+  { subject: "Peppol connectivity for {account}", body: "Hi {first},\n\nMore public and private buyers are asking suppliers for Peppol invoices. We can have an access point running for you in about two weeks.\n\nHappy to share how others in {industry} approached it.\n\nBest,\nHugo" },
+  { subject: "Accounts payable automation at {account}", body: "Hi {first},\n\nMost finance teams we speak to spend a large share of AP time on keying and exceptions. Structured e-invoices remove most of that.\n\nIs this on your roadmap for next year?\n\nBest,\nHugo" },
+  { subject: "Following up: e-invoicing readiness", body: "Hi {first},\n\nFollowing up on my note last week. I can send a one-page readiness checklist for the mandates that affect {account}. Shall I?\n\nBest,\nHugo" },
+  { subject: "VAT reporting across your entities", body: "Hi {first},\n\nI noticed {account} operates in several countries. Periodic VAT reporting rules are tightening in more of them from 2027.\n\nOpen to a short conversation?\n\nBest,\nHugo" },
 ];
 const OUT_FI: Tpl[] = [
-  { subject: "Verkkolaskuvelvoite: mitä se tarkoittaa yhtiölle {account}", body: "Hei {first},\n\nSaksan verkkolaskuvelvoite astuu voimaan {date}, ja {account}lla on siellä tytäryhtiö. Autamme konserneja siirtymään ajoissa ilman ERP-muutoksia.\n\nSopisiko 20 minuutin keskustelu ensi viikolla?\n\nYstävällisin terveisin,\nTest User" },
-  { subject: "Peppol-yhteys yhtiölle {account}", body: "Hei {first},\n\nYhä useampi ostaja vaatii toimittajiltaan Peppol-laskuja. Pystymme avaamaan yhteyden noin kahdessa viikossa.\n\nKerron mielelläni, miten muut toimialalla ovat sen ratkaisseet.\n\nYstävällisin terveisin,\nTest User" },
-  { subject: "Ostolaskujen automatisointi, {account}", body: "Hei {first},\n\nMonessa talousosastossa merkittävä osa ostoreskontran ajasta kuluu käsin syöttöön ja poikkeamiin. Rakenteinen verkkolasku poistaa suurimman osan siitä.\n\nOnko aihe teillä työn alla ensi vuonna?\n\nYstävällisin terveisin,\nTest User" },
+  { subject: "Verkkolaskuvelvoite: mitä se tarkoittaa yhtiölle {account}", body: "Hei {first},\n\nSaksan verkkolaskuvelvoite astuu voimaan {date}, ja {account}lla on siellä tytäryhtiö. Autamme konserneja siirtymään ajoissa ilman ERP-muutoksia.\n\nSopisiko 20 minuutin keskustelu ensi viikolla?\n\nYstävällisin terveisin,\nHugo" },
+  { subject: "Peppol-yhteys yhtiölle {account}", body: "Hei {first},\n\nYhä useampi ostaja vaatii toimittajiltaan Peppol-laskuja. Pystymme avaamaan yhteyden noin kahdessa viikossa.\n\nKerron mielelläni, miten muut toimialalla ovat sen ratkaisseet.\n\nYstävällisin terveisin,\nHugo" },
+  { subject: "Ostolaskujen automatisointi, {account}", body: "Hei {first},\n\nMonessa talousosastossa merkittävä osa ostoreskontran ajasta kuluu käsin syöttöön ja poikkeamiin. Rakenteinen verkkolasku poistaa suurimman osan siitä.\n\nOnko aihe teillä työn alla ensi vuonna?\n\nYstävällisin terveisin,\nHugo" },
 ];
 const IN_REPLIES: { category: string; en: Tpl; fi: Tpl; outcome?: string }[] = [
   { category: "reply positive", en: { subject: "Re: {subject}", body: "Hi,\n\nThanks for reaching out. This is timely for us. Can you send a couple of slots next week?\n\n{first}" }, fi: { subject: "Vs: {subject}", body: "Hei,\n\nKiitos viestistä, aihe on ajankohtainen. Voisitko ehdottaa muutamaa aikaa ensi viikolle?\n\n{first}" }, outcome: "interested" },
@@ -223,7 +223,7 @@ export function generateSeed(opts: SeedOpts) {
   // --- teammates ---
   const teammates: Ins<typeof S.teammates>[] = [];
   const meId = uuid();
-  teammates.push({ id: meId, name: "Test User", email: "test.user@gtmx.example", role: "Business Development", isMe: true, isKeyPerson: false, calendarAccess: true });
+  teammates.push({ id: meId, name: "Hugo", email: "hugo@gtmx.example", role: "Business Development", isMe: true, isKeyPerson: false, calendarAccess: true });
   const aeNames: [string, string][] = [["Liisa", "Koskela"], ["Mika", "Hautala"], ["Noora", "Pesonen"], ["Eero", "Vainio"]];
   const aeIds: string[] = [];
   for (const [f, l] of aeNames) {
@@ -497,7 +497,7 @@ export function generateSeed(opts: SeedOpts) {
       { rule: "Use plain words, no jargon unless the reader is in IT", example: "Instead of 'leverage', say 'use'." },
       { rule: "Finnish emails are polite but direct; use 'Hei' and sign off 'Ystävällisin terveisin'" },
     ],
-    examples: ["Hi Mikko,\n\nYour Polish subsidiary has to move to KSeF on 1 January 2027. We can have it ready in about eight weeks.\n\nWould a short call next week help?\n\nBest,\nTest User"],
+    examples: ["Hi Mikko,\n\nYour Polish subsidiary has to move to KSeF on 1 January 2027. We can have it ready in about eight weeks.\n\nWould a short call next week help?\n\nBest,\nHugo"],
     bannedPhrases: ["I hope this finds you well", "I wanted to reach out", "Just checking in", "circle back"],
     objectionStyles: [
       { objection: "We already have a provider", howIAnswer: "Acknowledge, then ask which countries they cover and what happens in the others.", example: "That makes sense. Which countries does it cover today?" },

@@ -1,0 +1,96 @@
+/* Brief sheet: A4 on paper, stacked pages on screen. */
+.brief-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  background: var(--color-wash);
+  padding: 1rem;
+}
+.brief-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 210mm;
+  margin: 0 auto;
+  min-height: 297mm;
+  padding: 16mm 14mm;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.brief-band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6mm;
+  background: var(--color-signal);
+}
+.brief-cover {
+  padding-top: 24mm;
+}
+@media (max-width: 640px) {
+  .brief-sheet {
+    padding: 0;
+    background: none;
+    gap: 2.5rem;
+  }
+  .brief-page {
+    min-height: 0;
+    padding: 1.25rem 0;
+    border: 0;
+  }
+  .brief-cover {
+    padding-top: 2rem;
+  }
+  .brief-band {
+    height: 0.5rem;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .brief-sheet {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+  .brief-page {
+    width: 210mm;
+    max-width: none;
+    min-height: 296mm;
+    margin: 0;
+    padding: 16mm 14mm;
+    border: 0;
+    break-after: page;
+    break-inside: auto;
+  }
+  .brief-page:last-child {
+    break-after: auto;
+  }
+  .brief-cover {
+    padding-top: 24mm;
+  }
+  .brief-band {
+    height: 6mm;
+  }
+  .brief-block,
+  .brief-item {
+    break-inside: avoid;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

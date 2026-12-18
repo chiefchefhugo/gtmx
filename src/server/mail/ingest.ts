@@ -1,9 +1,10 @@
-import { and, arrayOverlaps, eq, inArray, sql } from "drizzle-orm";
+import { and, arrayOverlaps, between, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { FREEMAIL, normalizeEmail, splitName } from "../lib/normalize";
 import type { M365Provider, MailMessage } from "../integrations/m365/types";
 import { getAi } from "../integrations/ai";
+import { updateAccountMemory } from "../intelligence/memory";
 
 const DAY = 86_400_000;
 /** Inbound categories that are sales-related enough to land in the Review tray when unmatched. */
@@ -11,6 +12,8 @@ const REVIEWABLE = new Set(["reply_positive", "reply_neutral", "objection", "ref
 
 export type IngestOutcome =
   | { status: "duplicate" }
+  /** Outbound mail already logged by "Mark as sent": the message id was attached to that interaction. */
+  | { status: "attached"; interactionId: string; accountId: string }
   | { status: "internal" }
   | { status: "dropped"; reason: string }
   | { status: "review"; interactionId: string }
@@ -43,6 +46,43 @@ export async function syncMail(db: Db, m365: M365Provider, now = new Date()): Pr
     reports.push(r);
   }
   return reports;
+}
+
+/** Subject for matching: strips any run of reply/forward prefixes (Re:, Fw:, Fwd:, VS:, VL:, SV:, AW:, WG:, TR:) and spacing. */
+export function normalizeSubject(subject: string | null | undefined): string {
+  let s = (subject ?? "").normalize("NFC").trim();
+  const prefix = /^(?:re|fw|fwd|vs|vl|sv|aw|wg|tr|r)\s*(?:\[\d+\])?\s*:\s*/i;
+  while (prefix.test(s)) s = s.replace(prefix, "");
+  return s.replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * "Mark as sent" logs an outbound interaction without a message id. When the same
+ * email later arrives from Sent Items, find that interaction (same account, a
+ * matching contact when it has any, same normalised subject, within 3 days).
+ */
+async function findMarkedSent(db: Db, accountId: string, contactIds: string[], subject: string, at: Date): Promise<string | null> {
+  const key = normalizeSubject(subject);
+  const rows = await db
+    .select({ id: S.interactions.id, subject: S.interactions.subject, occurredAt: S.interactions.occurredAt })
+    .from(S.interactions)
+    .where(
+      and(
+        eq(S.interactions.accountId, accountId),
+        eq(S.interactions.direction, "outbound"),
+        eq(S.interactions.channel, "email"),
+        isNull(S.interactions.sourceMessageId),
+        between(S.interactions.occurredAt, new Date(at.getTime() - 3 * DAY), new Date(at.getTime() + 3 * DAY)),
+      ),
+    );
+  const candidates = rows
+    .filter((r) => normalizeSubject(r.subject) === key)
+    .sort((a, b) => Math.abs(a.occurredAt.getTime() - at.getTime()) - Math.abs(b.occurredAt.getTime() - at.getTime()));
+  for (const c of candidates) {
+    const linked = await db.select({ contactId: S.interactionContacts.contactId }).from(S.interactionContacts).where(eq(S.interactionContacts.interactionId, c.id));
+    if (linked.length === 0 || linked.some((l) => contactIds.includes(l.contactId))) return c.id;
+  }
+  return null;
 }
 
 export async function ingestMessage(
@@ -92,6 +132,18 @@ export async function ingestMessage(
       .where(and(eq(S.interactions.conversationId, msg.conversationId), sql`${S.interactions.accountId} is not null`))
       .limit(1);
     accountId = prev?.accountId ?? null;
+  }
+
+  // 4. Already logged by "Mark as sent": attach the message id instead of a second row (and skip the AI call).
+  if (accountId && direction === "outbound") {
+    const existingId = await findMarkedSent(db, accountId, known.map((c) => c.id), msg.subject, new Date(msg.sentDateTime));
+    if (existingId) {
+      await db
+        .update(S.interactions)
+        .set({ sourceMessageId: msg.internetMessageId, conversationId: msg.conversationId, inReplyTo: msg.inReplyTo ?? null })
+        .where(eq(S.interactions.id, existingId));
+      return { status: "attached", interactionId: existingId, accountId };
+    }
   }
 
   const prevSummaries = accountId
@@ -166,19 +218,27 @@ export async function ingestMessage(
       .where(inArray(S.contacts.id, contactIds));
   }
 
-  // Append-only account memory.
+  // Append-only account memory + key dates ("come back in January") — see src/server/intelligence/memory.ts.
   const who = people.map((p) => p.name || p.email).join(", ");
-  await db.insert(S.accountMemory).values({
+  await updateAccountMemory(db, {
     accountId,
-    sourceInteractionId: row.id,
-    entry: `${occurredAt.toISOString().slice(0, 10)} ${direction === "outbound" ? "Sent to" : "Reply from"} ${who}: ${cls.summary}`,
+    contactId: contactIds[0] ?? null,
+    interactionId: row.id,
+    direction,
+    category: cls.category,
+    summary: cls.summary,
+    who,
+    occurredAt,
+    subject: msg.subject,
+    body: msg.uniqueBody,
+    datesMentioned: cls.datesMentioned,
   });
 
-  await applyFollowUps(db, { accountId, contactId: contactIds[0] ?? null, interactionId: row.id, direction, category: cls.category, dates: cls.datesMentioned, occurredAt, now });
+  await applyFollowUps(db, { accountId, contactId: contactIds[0] ?? null, interactionId: row.id, direction, category: cls.category, occurredAt, now });
   return { status: "logged", interactionId: row.id, accountId };
 }
 
-/** Outbound mail sets a follow-up; replies close it; "not now" sets a key date; unsubscribe blocks drafts. */
+/** Outbound mail sets a follow-up; replies close it; unsubscribe blocks drafts. (Key dates: intelligence/memory.ts.) */
 async function applyFollowUps(
   db: Db,
   a: {
@@ -187,7 +247,6 @@ async function applyFollowUps(
     interactionId: string;
     direction: "outbound" | "inbound";
     category: string;
-    dates: { date: string; phrase: string }[];
     occurredAt: Date;
     now: Date;
   },
@@ -223,16 +282,6 @@ async function applyFollowUps(
   // Inbound: a real reply closes the pending follow-up (out-of-office does not).
   if (a.category !== "out_of_office") {
     await db.update(S.tasks).set({ status: "done", completedAt: a.now }).where(openFollowUps);
-  }
-  if ((a.category === "not_now" || a.category === "out_of_office") && a.dates.length) {
-    const d = a.dates[0];
-    await db.insert(S.keyDates).values({
-      accountId: a.accountId,
-      contactId: a.contactId,
-      date: d.date,
-      reason: a.category === "out_of_office" ? `Back from leave (“${d.phrase}”)` : `Asked to reconnect (“${d.phrase}”)`,
-      sourceInteractionId: a.interactionId,
-    });
   }
   if (a.category === "unsubscribe" && a.contactId) {
     await db.update(S.contacts).set({ doNotContact: true }).where(eq(S.contacts.id, a.contactId));

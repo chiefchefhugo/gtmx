@@ -60,7 +60,8 @@ const STAGE_SHORT: Record<string, { label: string; hint: string }> = {
 };
 
 /** Shape the back end Dashboard into the one-line-per-item Today view. */
-export function toTodayView(d: Dashboard, now = new Date()): TodayData {
+/** ownerName: the seller's first name for the greeting (Settings profile, else the "me" teammate). */
+export function toTodayView(d: Dashboard, now = new Date(), ownerName?: string): TodayData {
   const keyDateItems: (DueItem & { sort: number })[] = d.keyDates.map((k) => {
     const date = toDate(k.date);
     const w = whenLabel(date, now);
@@ -161,7 +162,7 @@ export function toTodayView(d: Dashboard, now = new Date()): TodayData {
     dayNum: dayOnly.format(now),
     weekday: weekdayLong.format(now),
     month: monthLong.format(now),
-    greeting: `${hello}, Hugo. ${parts.join(" ")}`,
+    greeting: `${hello}${ownerName ? `, ${ownerName}` : ""}. ${parts.join(" ")}`,
     nextMove,
     stats: [
       { label: overdueCount ? `Due, ${overdueCount} late` : "Due back", short: "Due", value: due.length, urgent: overdueCount > 0 },
@@ -177,6 +178,9 @@ export function toTodayView(d: Dashboard, now = new Date()): TodayData {
       org: s.accountName,
       who: [s.contactName, s.contactTitle].filter(Boolean).join(", "),
       why: s.reason,
+      contactId: s.contactId,
+      channel: s.channel,
+      angle: s.angle,
     })),
     team: d.teamRequests.map((g) => ({
       id: g.teammate.id,

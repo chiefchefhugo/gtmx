@@ -23,3 +23,22 @@ Changes to the stack in the build brief are recorded here with the reason.
 
 ## 2026-12-18: Rule-based suggestions and classification for now
 - Dashboard "suggested contacts" ranks accounts with an upcoming mandate in a country where they operate and no touch in 60 days. The stub classifier is keyword-based (EN/FI). Both keep their output shapes when the intelligence layer replaces them.
+
+<!-- stream: ai (intelligence) -->
+## 2026-12-18: Anthropic provider behind GTMX_AI_MODE, stub stays default
+- **What:** `AnthropicProvider` (`src/server/integrations/ai/anthropic.ts`) implements `AiProvider` with the official `@anthropic-ai/sdk` (added as a dependency: typed errors, structured-output helpers and the beta surface for refusal fallbacks are not worth reimplementing over `fetch`). Haiku 5.5 classifies, Opus 5.5 drafts and writes research briefs, Sonnet 5.5 learns the style card. It turns on only with `GTMX_AI_MODE=anthropic` and `ANTHROPIC_API_KEY`; see `docs/INTELLIGENCE.md`.
+- **Output contract:** structured JSON (zod schema -> JSON schema), validated again on return plus rule checks; one repair round, then an error. Retries/backoff live in the provider (SDK retries off) so the policy is in one tested place.
+- **Audit:** `ai_audit_log` gains token counts, a cost estimate and a status (`ok`, `error`, `refused_budget`, `fallback_stub`). Still hash and sizes only, never content. `voice_profiles` gains `style_card`, `style_stats`, `style_card_updated_at`.
+- **Budget:** `GTMX_AI_MONTHLY_BUDGET_USD` (default $20). Non-essential calls stop at 100%, everything at 150%; classification then falls back to the offline rules so mail sync never breaks.
+- **Memory:** `ingest.ts` now calls `updateAccountMemory` (append-only memory line + key dates from the classifier and a deterministic EN/FI date extractor). Key dates are recorded for not-now, out-of-office and other replies that name a future date, not only not-now/OOO.
+- **Research:** PRH/YTJ open data (CC BY 4.0, credited in each brief) and GLEIF level 2 (CC0). Subsidiary countries are suggestions until accepted. No LinkedIn.
+<!-- end stream: ai -->
+
+<!-- m365 stream -->
+## 2026-12-18: Single-owner access gate in the Next 16 proxy
+- **What:** `src/proxy.ts` (Next 16's renamed middleware, Node runtime) runs `src/server/auth/gate.ts`: CSRF origin check on API writes, public allow-list (`src/server/auth/routes.ts`), then a signed cookie checked against the `auth_sessions` table. On by default in production builds, off in dev/tests (`GTMX_AUTH`). Route handlers that change security state re-check the session.
+- **Why:** one owner, no identity provider needed until IT approves; server-side rows make "sign out everywhere" real. The proxy shares the process (and the PGlite handle) with route handlers.
+
+## 2026-12-18: Microsoft Graph via fetch, not @azure/msal-node
+- **What:** OAuth auth code + PKCE and four Graph calls hand-rolled on `fetch` (`src/server/integrations/m365/{oauth,graph,tokens}.ts`).
+- **Why:** we need three token calls and four endpoints; MSAL would add a large dependency and its own token cache, while we want tokens AES-256-GCM encrypted in our database. Plain fetch is fully mockable in tests (paging, 410 resync, Retry-After).

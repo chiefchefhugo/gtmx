@@ -14,7 +14,7 @@ const runningDate = new Intl.DateTimeFormat("en-GB", {
  */
 export function IndexLine({ index, section, meta }: { index?: number; section: string; meta?: ReactNode }) {
   return (
-    <div className="micro flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-ink pb-2.5">
+    <div className="micro flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-ink pb-2.5 max-lg:pr-12">
       <span>
         {index !== undefined && `${String(index).padStart(2, "0")} — `}
         {section}

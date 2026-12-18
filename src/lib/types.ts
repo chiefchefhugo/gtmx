@@ -84,6 +84,10 @@ export type Dashboard = {
     /** Short signal word, e.g. "Mandate", "Starred", "Quiet". */
     signal: string;
     reason: string;
+    // people stream: next-best-contact scoring (additive).
+    score?: number;
+    channel?: "email" | "linkedin" | "call";
+    angle?: string;
   }[];
   meetings: (Opportunity & DashboardItemRef)[];
   pipeline: Record<Stage, number>;
