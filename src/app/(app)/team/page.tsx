@@ -4,7 +4,7 @@ import { initials } from "@/components/dashboard/view";
 import { Monogram } from "@/components/dashboard/team-requests";
 import { CopyRequestLink } from "@/components/request/copy-link";
 import { Page } from "@/components/shell/page";
-import { Empty } from "@/components/ui/section";
+import { Empty, EmptyLink } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { listTeamWithRequests } from "@/server/queries/team";
 
@@ -21,7 +21,7 @@ export default async function TeamPage() {
   return (
     <Page index={4} section="Team" meta={`${team.length} people · ${total} open requests`}>
       {team.length === 0 ? (
-        <Empty>No teammates yet.</Empty>
+        <Empty action={<EmptyLink href="/import">Import accounts</EmptyLink>}>No teammates yet. Account owners appear here when you import accounts that name them.</Empty>
       ) : (
         <div className="grid grid-cols-1 gap-x-10 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
           {team.map((t, ti) => (
@@ -40,7 +40,7 @@ export default async function TeamPage() {
                 </div>
               </div>
               {t.requests.length === 0 ? (
-                <Empty>Nothing open.</Empty>
+                <Empty>Nothing open. Requests sent with their link land here.</Empty>
               ) : (
                 <ul className="stagger">
                   {t.requests.map((r, i) => (

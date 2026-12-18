@@ -72,6 +72,8 @@ export type DraftInput = {
   variation?: number;
   /** Seller's sign-off name. */
   senderName?: string;
+  /** onboarding stream: what the seller sells, in their own words (one line). Beats any example in the prompts. */
+  sellerOffer?: string;
   // Optional, additive (intelligence stream). Providers must cope with them missing.
   /** Account name/industry/country, so the opener can be account-specific. */
   account?: { name: string; industry?: string | null; country?: string | null };

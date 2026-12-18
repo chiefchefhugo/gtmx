@@ -21,6 +21,7 @@ export function SignInForm({
   const [pw2, setPw2] = useState("");
   const [error, setError] = useState(initialError ?? "");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,19 +47,35 @@ export function SignInForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5 border-t border-ink pt-6" noValidate>
+      {/* Password managers want a username next to the password; this one is the fixed owner. */}
+      <input type="text" name="username" autoComplete="username" defaultValue="GTMx owner" tabIndex={-1} aria-hidden className="sr-only" />
       <label className="flex flex-col gap-2">
         <span className="micro">Passphrase</span>
-        <input
-          type="password"
-          name="passphrase"
-          autoComplete={mode === "setup" ? "new-password" : "current-password"}
-          autoFocus
-          required
-          minLength={mode === "setup" ? 12 : undefined}
-          value={pw}
-          onChange={(e) => setPw(e.target.value)}
-          className={inputClass}
-        />
+        <span className="relative block">
+          <input
+            type={show ? "text" : "password"}
+            name="passphrase"
+            autoComplete={mode === "setup" ? "new-password" : "current-password"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            autoFocus
+            required
+            minLength={mode === "setup" ? 12 : undefined}
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            className={`${inputClass} pr-16`}
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-pressed={show}
+            className="absolute inset-y-0 right-0 flex min-w-14 items-center justify-center px-3 text-small font-semibold text-ink-2 hover:text-ink"
+          >
+            {show ? "Hide" : "Show"}
+          </button>
+        </span>
         {mode === "setup" && <span className="text-small text-ink-3">At least 12 characters. A short sentence is easy to remember.</span>}
       </label>
       {mode === "setup" && (

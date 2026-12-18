@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Page } from "@/components/shell/page";
 import { Hint } from "@/components/ui/hint";
-import { Empty, Section } from "@/components/ui/section";
+import { Empty, EmptyLink, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getAccount, getTimeline } from "@/server/queries/accounts";
 import { hadHiddenText } from "@/server/security/inbound";
@@ -81,7 +81,7 @@ export default async function AccountPage({ params }: Props) {
         <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-10">
           <Section id="why-now" title="Why now" aside={<Link href="/settings/drivers" className="flex min-h-11 items-center hover:text-ink">Business drivers</Link>}>
             {drivers.length === 0 ? (
-              <Empty>No business driver or recent event for this account yet.</Empty>
+              <Empty action={<EmptyLink href="/settings/drivers">Business drivers</EmptyLink>}>No reason to write yet. A driver that fits this company, or a note of a recent event, will show here.</Empty>
             ) : (
               <ul>
                 {drivers.map((d) => (
@@ -119,7 +119,7 @@ export default async function AccountPage({ params }: Props) {
 
           <Section id="timeline" title="Timeline" aside="Every touch, newest first">
             {timeline.items.length === 0 ? (
-              <Empty>No emails, calls or LinkedIn touches logged yet.</Empty>
+              <Empty action={<EmptyLink href={a.contacts[0] ? `/drafts/new?contactId=${a.contacts[0].id}` : "/drafts/new"}>Write the first message</EmptyLink>}>Nothing logged yet. Every email, call and note will appear here, newest first.</Empty>
             ) : (
               <ol className="stagger">
                 {timeline.items.map((t, i) => (
@@ -157,7 +157,7 @@ export default async function AccountPage({ params }: Props) {
         <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-10">
           <Section id="people" title="People" aside={a.contacts.length}>
             {a.contacts.length === 0 ? (
-              <Empty>No contacts yet.</Empty>
+              <Empty action={<EmptyLink href="/import">Import people</EmptyLink>}>No contacts yet. Add the people you would write to, with an email address.</Empty>
             ) : (
               <ul>
                 {a.contacts.slice(0, 12).map((c) => (

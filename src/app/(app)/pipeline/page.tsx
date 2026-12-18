@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/components/shell/page";
 import { Hint } from "@/components/ui/hint";
+import { Empty, EmptyLink } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getPipeline } from "@/server/queries/pipeline";
 
@@ -82,6 +83,11 @@ export default async function PipelinePage() {
           </h2>
           <span className="text-small text-ink-3">One line per deal</span>
         </div>
+        {open + board.won.length + board.lost.length === 0 && (
+          <Empty action={<EmptyLink href="/">Open Today</EmptyLink>}>
+            No deals yet. Log a call with a booked meeting and the deal appears here, one line per stage.
+          </Empty>
+        )}
         <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-5 lg:overflow-visible">
           {COLUMNS.map((c) => (
             <section key={c.key} aria-label={c.label} className="flex w-[78vw] max-w-80 shrink-0 snap-start flex-col gap-2 bg-warm p-3 sm:w-72 lg:w-auto lg:max-w-none">

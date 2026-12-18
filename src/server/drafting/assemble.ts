@@ -218,6 +218,7 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
       summary: p.summary ?? p.subject ?? "",
     })),
     senderName: sender.firstName,
+    sellerOffer: sender.sells || undefined,
     account: { name: account.name, industry: account.industry, country: account.hqCountry },
     researchBrief: brief && (!brief.staleAfter || brief.staleAfter > now) ? brief.text : undefined,
     recentAngles,

@@ -5,7 +5,7 @@ import { DraftLedger } from "@/components/drafts/draft-list";
 import { toDTO, type DraftGroups } from "@/components/drafts/types";
 import { Page } from "@/components/shell/page";
 import { ButtonLink } from "@/components/ui/button";
-import { Empty, Section } from "@/components/ui/section";
+import { Empty, EmptyLink, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { listDrafts } from "@/server/drafting/queries";
 import { suggestContacts } from "@/server/queries/dashboard";
@@ -44,13 +44,13 @@ export default async function DraftsPage() {
           ) : (
             <>
               <Section id="review" title="Needs review" aside={groups.needsReview.length || undefined}>
-                {groups.needsReview.length ? <DraftLedger rows={groups.needsReview} now={now} /> : <Empty>Nothing waiting for review.</Empty>}
+                {groups.needsReview.length ? <DraftLedger rows={groups.needsReview} now={now} /> : <Empty action={<EmptyLink href="/drafts/new">Start a draft</EmptyLink>}>Nothing waiting for review. New drafts land here until you approve them.</Empty>}
               </Section>
               <Section id="ready" title="Ready" aside={groups.ready.length || "Approved, not sent"}>
-                {groups.ready.length ? <DraftLedger rows={groups.ready} now={now} /> : <Empty>Mark a draft ready (R) when you are happy with it.</Empty>}
+                {groups.ready.length ? <DraftLedger rows={groups.ready} now={now} /> : <Empty>Nothing ready. Press R on a draft when you are happy with it.</Empty>}
               </Section>
               <Section id="sent" title="Sent this week" aside={groups.sent.length || undefined}>
-                {groups.sent.length ? <DraftLedger rows={groups.sent} now={now} sent /> : <Empty>Nothing sent in the last seven days.</Empty>}
+                {groups.sent.length ? <DraftLedger rows={groups.sent} now={now} sent /> : <Empty action={<EmptyLink href="/">Open Today</EmptyLink>}>Nothing sent in the last seven days. Mark a draft as sent after you send it from Outlook.</Empty>}
               </Section>
             </>
           )}
@@ -59,7 +59,7 @@ export default async function DraftsPage() {
         <aside className={`flex min-w-0 flex-col gap-4 ${nothing ? "flex-[2_1_36rem]" : "flex-[1_1_18rem]"}`}>
           <Section id="write-to" title="Write to" size={nothing ? "title" : "micro"} aside="Most pressing first">
             {writeTo.length === 0 ? (
-              <Empty>No one stands out right now. Start from an account page.</Empty>
+              <Empty action={<EmptyLink href="/accounts">Browse accounts</EmptyLink>}>No one stands out right now. Pick someone from an account page.</Empty>
             ) : (
               <ul className="stagger">
                 {writeTo.map((s, i) => (

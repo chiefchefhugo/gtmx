@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Calls } from "@/components/dashboard/calls";
 import { DayTimeline } from "@/components/dashboard/day-timeline";
 import { DueList } from "@/components/dashboard/due-list";
@@ -14,11 +15,16 @@ import { Page } from "@/components/shell/page";
 import { Section } from "@/components/ui/section";
 import { CampaignNudge } from "@/components/campaigns/nudge"; // stream: campaigns
 import { loadToday } from "./_data/today";
+import { authEnabled } from "@/server/auth/config";
+import { getDb } from "@/server/db/client";
+import { shouldShowWelcome } from "@/server/onboarding/state";
 
 export const metadata: Metadata = { title: "Today" };
 
 /** 01 Today: an agenda. Big red date, one ink panel with the next best move, the day as a timeline. */
 export default async function TodayPage() {
+  // onboarding stream: the first sign-in lands on the welcome tour, once.
+  if (await shouldShowWelcome(await getDb(), authEnabled())) redirect("/welcome");
   const d = await loadToday();
   const teamCount = d.team.reduce((n, t) => n + t.requests.length, 0);
   // stream: inbound. Unmatched senders without a warning stay in the tray API; Today shows what needs a decision.

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Call } from "./types";
-import { Empty } from "../ui/section";
+import { Empty, EmptyButton } from "../ui/section";
+import { openLogCall } from "./../calls/launch";
 import { LogCallButton } from "../calls/launch";
 
 /** Meetings in the next seven days. The row opens the pre-call brief; Log call opens the call sheet. */
 export function Calls({ calls }: { calls: Call[] }) {
-  if (calls.length === 0) return <Empty>No meetings in the next seven days.</Empty>;
+  if (calls.length === 0) return <Empty action={<EmptyButton onClick={() => openLogCall()}>Log a call</EmptyButton>}>No meetings in the next seven days. Calls you log here and booked meetings show up with a brief.</Empty>;
   return (
     <div>
       {calls.map((c) => (

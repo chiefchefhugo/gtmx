@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PeriodSwitch } from "@/components/briefs/period-switch";
 import { fmtDay } from "@/components/briefs/format";
 import { Page } from "@/components/shell/page";
-import { Empty } from "@/components/ui/section";
+import { Empty, EmptyLink } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { listBriefOwners, resolvePeriod } from "@/server/queries/briefs";
 
@@ -21,7 +21,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Searc
     <Page index={6} section="Briefs" title="Briefs" meta={`${fmtDay(period.from.toISOString())} to ${fmtDay(period.to.toISOString())}`}>
       <PeriodSwitch base="/briefs" kind={period.kind} from={sp.from} to={sp.to} />
       {owners.length === 0 ? (
-        <Empty>No account owners yet. Add teammates on the Team screen.</Empty>
+        <Empty action={<EmptyLink href="/import">Import accounts</EmptyLink>}>No briefs yet. A brief is written per account owner, so it needs accounts with owners.</Empty>
       ) : (
         <ul className="stagger border-t border-ink">
           {owners.map((o, i) => (

@@ -13,6 +13,7 @@ import { directionFor, skeletonShownFor } from "./page-transition";
 import { UserMenu } from "./user-menu";
 import { LogCallSheet } from "../calls/log-call-sheet";
 import { openLogCall } from "../calls/launch";
+import { DemoGuide, type DemoShell } from "../onboarding/demo-guide"; // onboarding stream
 
 type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
 
@@ -32,10 +33,13 @@ export function AppShell({
   children,
   badges = {},
   user,
+  demo = null,
 }: {
   children: ReactNode;
   badges?: Badges;
   user: { initials: string; name: string; meta: string };
+  /** onboarding stream: set only in a demo workspace (GTMX_DEMO=1). */
+  demo?: DemoShell | null;
 }) {
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -189,6 +193,7 @@ export function AppShell({
       </div>
 
       <div id="content" tabIndex={-1} className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] outline-none lg:pb-0 print:!pb-0">
+        {demo && <DemoGuide demo={demo} />}
         {skeleton && (
           <div className="page-enter" data-dir={skeletonDir}>
             {skeleton}

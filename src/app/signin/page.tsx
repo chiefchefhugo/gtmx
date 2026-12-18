@@ -1,3 +1,4 @@
+import "@/components/onboarding/onboarding.css"; // onboarding stream
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDb } from "@/server/db/client";
@@ -37,31 +38,25 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const locked = !setUp && isHosted();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-6 pb-10 sm:px-8 lg:px-10 lg:pt-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:pt-10">
       <div className="micro flex justify-between border-b border-ink pb-2.5">
         <span>00 — {setUp ? "Sign in" : "First run"}</span>
-        <span className="max-sm:hidden">Private workspace · one owner</span>
+        <span className="max-sm:hidden">One owner · one workspace</span>
       </div>
-      <div className="grid flex-1 grid-cols-1 gap-12 pt-12 lg:grid-cols-12 lg:pt-24">
-        <div className="flex flex-col gap-6 lg:col-span-6">
-          <div className="flex items-center gap-2.5">
-            <span aria-hidden className="size-3.5 bg-signal" />
-            <span className="font-display text-xl font-bold tracking-[-0.02em]">GTMx</span>
-          </div>
-          <h1 className="font-display text-[3.5rem] leading-[0.95] font-semibold tracking-[-0.04em] lg:text-[5.5rem]">
-            {setUp ? "Welcome back." : "Lock your workspace."}
+
+      <div className="grid flex-1 grid-cols-1 content-center gap-10 py-10 lg:grid-cols-12 lg:items-end lg:gap-x-10 lg:py-16">
+        <div className="signin-rise flex flex-col gap-6 lg:col-span-7 lg:gap-10">
+          <h1 className="font-display flex items-end font-bold leading-[0.78] tracking-[-0.065em] text-[clamp(6rem,29vw,9.5rem)] lg:text-[17rem]">
+            <span className="sr-only">GTMx</span>
+            <span aria-hidden>GTMx</span>
+            <span aria-hidden className="mb-[0.05em] ml-[0.05em] inline-block size-[0.17em] bg-signal" />
           </h1>
-          <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">
-            {setUp
-              ? isHosted()
-                ? "Your accounts, notes and drafts stay in your private database. Sign in to continue."
-                : "Your accounts, notes and drafts stay on this machine. Sign in to continue."
-              : locked
-                ? "Waiting for its owner passphrase."
-                : "Choose a passphrase. GTMx asks for it on every new device, and keeps you signed in for 30 days."}
+          <p className="max-w-lg font-display text-[1.375rem] leading-[1.2] font-medium tracking-[-0.02em] lg:text-[2rem]">
+            {setUp ? "Know who to contact today, and what to say." : "Choose a passphrase. It is the only key to your workspace."}
           </p>
         </div>
-        <div className="lg:col-span-5 lg:col-start-8">
+
+        <div className="signin-rise signin-rise-2 lg:col-span-4 lg:col-start-9">
           {locked ? (
             <div className="flex flex-col gap-3 border-t border-ink pt-5" role="status">
               <p className="micro">Not configured yet</p>
@@ -75,6 +70,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           )}
         </div>
       </div>
+
+      <footer className="micro flex items-center justify-between border-t border-rule pt-3">
+        <span>Private workspace</span>
+        <span className="max-sm:hidden">{isHosted() ? "Your data stays in your own database" : "Your data stays on this machine"}</span>
+      </footer>
     </main>
   );
 }
