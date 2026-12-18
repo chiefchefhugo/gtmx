@@ -86,6 +86,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <a href="/settings/library" className="flex min-h-11 items-center gap-1.5 text-ink-2 transition-colors duration-(--duration-quick) hover:text-ink">
           Product library →
         </a>
+        {/* drivers */}
+        <a href="/settings/drivers" className="flex min-h-11 items-center gap-1.5 text-ink-2 transition-colors duration-(--duration-quick) hover:text-ink">
+          Business drivers →
+        </a>
       </nav>
 
       <div className="flex flex-col gap-14">

@@ -21,7 +21,7 @@ async function settle(page: Page) {
   await page.waitForTimeout(500);
 }
 
-const ROUTES = ["/", "/accounts", "/drafts", "/drafts/new", "/team", "/pipeline", "/briefs", "/import", "/settings", "/signin"];
+const ROUTES = ["/", "/accounts", "/drafts", "/drafts/new", "/team", "/pipeline", "/briefs", "/import", "/settings", "/settings/drivers", "/signin"];
 
 for (const route of ROUTES) {
   test(`axe ${route}`, async ({ page }) => {

@@ -164,3 +164,30 @@ test("Settings page", async ({ page }) => {
   }
   await expect(page.getByRole("button", { name: "Save profile" })).toBeVisible();
 });
+
+test("Business drivers: preset on the Accounts strip, add a driver, filter the ledger", async ({ page, isMobile }) => {
+  await page.goto("/accounts");
+  const strip = page.getByRole("region", { name: "What's driving decisions" });
+  await expect(strip).toBeVisible();
+  await expect(strip.getByRole("link").first()).toBeVisible();
+  await strip.getByRole("link").first().click();
+  await expect(page).toHaveURL(/driver=/);
+
+  await page.goto("/settings/drivers");
+  await expect(page.getByRole("heading", { level: 1, name: "Drivers" })).toBeVisible();
+  await expect(page.getByText("EU e-invoicing mandates")).toBeVisible();
+  const name = `Test fair ${isMobile ? "phone" : "desktop"} ${Date.now()}`;
+  await page.getByRole("button", { name: /New driver/ }).click();
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Category").selectOption("event");
+  await page.getByLabel(/^Date/).fill("2027-03-10");
+  await page.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  const api = (await (await page.request.get("/api/drivers")).json()) as { items: { id: string; name: string }[] };
+  const mine = api.items.find((d) => d.name === name)!;
+  expect(mine).toBeTruthy();
+  // Applies to every account (empty scope), so it shows on the strip; then clean up.
+  await page.goto(`/accounts?driver=${mine.id}`);
+  await expect(page.getByRole("button", { name: new RegExp(`Driver ${name}, remove filter`) })).toBeVisible();
+  expect((await page.request.delete(`/api/drivers/${mine.id}`)).ok()).toBe(true);
+});
