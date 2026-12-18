@@ -129,7 +129,7 @@ export function AppShell({
         <button
           type="button"
           aria-label="Voice note"
-          className="flex size-14 items-center justify-center rounded-full bg-ink text-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
+          className="flex size-14 items-center justify-center rounded-full bg-ink text-paper ring-2 ring-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
         >
           <Icon name="mic" size={24} />
         </button>
