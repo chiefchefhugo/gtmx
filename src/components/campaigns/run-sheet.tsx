@@ -321,7 +321,11 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-col gap-2">
           <span className="micro">
-            {initial.driver ? `${initial.driver.name}${initial.driver.date ? ` · ${prettyDate(initial.driver.date)}` : ""}` : "Custom audience"} · {STATUS_LABELS[status]}
+            {/* polish stream: the driver's name is left out when the title already says it. */}
+            {initial.driver
+              ? [initial.driver.name !== initial.campaign.name ? initial.driver.name : null, initial.driver.date ? prettyDate(initial.driver.date) : null].filter(Boolean).join(" · ") || "Driver"
+              : "Custom audience"}{" "}
+            · {STATUS_LABELS[status]}
             {initial.campaign.angle && ` · ${angleLabel(initial.campaign.angle)}`}
           </span>
           <h1 className="font-display text-[2.25rem] leading-[0.95] font-semibold tracking-[-0.035em] sm:text-[3.5rem]">{initial.campaign.name}</h1>
@@ -621,7 +625,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
   return (
     <main className="min-h-[calc(100dvh-var(--spacing-topbar))]">
       <div className="mx-auto flex w-full max-w-[85rem] flex-col gap-8 px-5 pt-6 pb-40 sm:px-8 lg:gap-10 lg:px-10 lg:pt-10 lg:pb-16">
-        <IndexLine section="Campaigns · Run sheet" meta={`${progress.total} in the queue · one draft at a time, when you open it`} />
+        <IndexLine index={3} section="Campaigns · Run sheet" meta={`${progress.total} in the queue · one draft at a time, when you open it`} />
         <div className={phoneLetter && view === "run" ? "max-lg:hidden" : ""}>{header}</div>
 
         {view === "results" ? (

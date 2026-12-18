@@ -126,7 +126,7 @@ export function BriefSheet({ brief, preparedBy = "Hugo" }: { brief: OwnerBrief; 
           <div>
             <dt className="micro">Accounts</dt>
             <dd className="tabular mt-1 font-semibold">
-              {total} with news, of {brief.totalAccounts}
+              {brief.totalAccounts === 0 ? "None owned" : `${total} of ${brief.totalAccounts} with news`}
             </dd>
           </div>
         </dl>

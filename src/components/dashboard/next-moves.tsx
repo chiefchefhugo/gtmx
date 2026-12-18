@@ -142,9 +142,9 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
                         placeholder="What happened on the call?"
                         aria-label="Call note"
                         maxLength={500}
-                        className="h-11 min-w-0 flex-1 border border-ink-3 bg-transparent px-3 text-paper placeholder:text-[#8a8a8a] focus:border-paper focus:outline-none"
+                        className="h-11 w-full min-w-0 shrink-0 border border-ink-3 bg-transparent px-3 text-paper sm:w-auto sm:flex-1 placeholder:text-[#8a8a8a] focus:border-paper focus:outline-none"
                       />
-                      <button type="submit" disabled={busy || !note.trim()} className="flex h-11 items-center bg-paper px-5 font-semibold text-ink disabled:opacity-40">
+                      <button type="submit" disabled={busy || !note.trim()} className="flex h-11 shrink-0 items-center justify-center bg-paper px-5 font-semibold text-ink disabled:opacity-40">
                         Save
                       </button>
                     </form>

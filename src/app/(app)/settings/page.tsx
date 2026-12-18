@@ -92,8 +92,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const notice = typeof sp.m365 === "string" ? M365_MESSAGES[sp.m365] : undefined;
 
   return (
-    <Page section="Settings" meta="Profile · Follow-ups · Microsoft 365 · AI · Data · Security" title="Settings">
-      <nav aria-label="Settings sections" className="-mt-4 flex flex-wrap gap-x-6 gap-y-2 lg:-mt-6">
+    <Page index={7} section="Settings" title="Settings">
+      {/* polish stream: one swipeable line on a phone instead of four wrapped rows. */}
+      <nav aria-label="Settings sections" className="no-scrollbar -mx-5 -mt-4 flex gap-x-6 gap-y-2 overflow-x-auto px-5 whitespace-nowrap sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 lg:-mt-6">
         {SECTIONS.map(([id, label], i) => (
           <a key={id} href={`#${id}`} className="flex min-h-11 items-center gap-1.5 text-ink-2 transition-colors duration-(--duration-quick) hover:text-ink">
             <span className="text-[11px] text-ink-3 tabular">{String(i + 1).padStart(2, "0")}</span>

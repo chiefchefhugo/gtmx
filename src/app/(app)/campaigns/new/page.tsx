@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AudienceLedger } from "@/components/campaigns/audience-ledger";
 import { CampaignChooser } from "@/components/campaigns/chooser";
 import { specFromParams } from "@/components/campaigns/spec";
@@ -31,16 +30,13 @@ export default async function NewCampaignPage({ searchParams }: Props) {
   }
   if (!preview) {
     return (
-      <Page section="Campaigns · New" title="New campaign">
-        <Link href="/campaigns" className="micro -mt-4 flex min-h-11 items-center self-start hover:text-ink">
-          ← Campaigns
-        </Link>
+      <Page index={3} section="Campaigns · New" back={{ href: "/campaigns", label: "Campaigns" }} title="New campaign">
         <CampaignChooser options={await audienceOptions(db)} error={error} />
       </Page>
     );
   }
   return (
-    <Page section="Campaigns · Audience" meta={preview.driver ? preview.driver.label : "Custom audience"} title={preview.name}>
+    <Page index={3} section="Campaigns · Audience" back={{ href: "/campaigns", label: "Campaigns" }} meta={preview.driver ? preview.driver.label : "Custom audience"} title={preview.name}>
       <AudienceLedger preview={JSON.parse(JSON.stringify(preview))} spec={spec!} />
     </Page>
   );
