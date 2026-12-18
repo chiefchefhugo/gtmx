@@ -1,15 +1,25 @@
-import { and, asc, eq, gte, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
+import { getSuggestions } from "../scoring/signals";
+import { getNoReply } from "../followups/noreply";
+import { listReview } from "../mail/review";
+import { hadHiddenText } from "../security/inbound";
 import { STAGES, type Dashboard, type Stage } from "@/lib/types";
+import { addDaysYmd, dayIn, midnightOf, startOfDayIn } from "../lib/day";
 
 const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Everything the Today screen needs, in one round of parallel queries. */
-export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard> {
-  const endOfToday = new Date(now);
-  endOfToday.setUTCHours(23, 59, 59, 999);
+/**
+ * Everything the Today screen needs, in one round of parallel queries.
+ * review: `suggestions: false` skips the ranked "who to contact" list (it scores every contact, about 0.5 s at
+ * 3,000 accounts); the app shell only needs the badge counts on every navigation.
+ */
+export async function getDashboard(db: Db, now = new Date(), opts: { suggestions?: boolean } = {}): Promise<Dashboard> {
+  // review: "today" is the owner's London day, not the server's UTC day.
+  const startOfToday = startOfDayIn(now);
+  const endOfToday = new Date(midnightOf(addDaysYmd(dayIn(now), 1)).getTime() - 1);
   const weekAhead = new Date(now.getTime() + 7 * DAY);
 
   const ref = {
@@ -19,7 +29,7 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
     contactTitle: S.contacts.title,
   };
 
-  const [keyDates, due, requests, meetings, pipelineRows, suggested] = await Promise.all([
+  const [keyDates, due, requests, meetings, pipelineRows, suggested, noReply, review] = await Promise.all([
     // Key dates: open, from a week ago to 14 days ahead (surfaced two weeks early).
     db
       .select({ kd: S.keyDates, ...ref })
@@ -44,6 +54,8 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
       .where(
         and(
           ne(S.tasks.type, "request"),
+          // stream: inbound. Follow-ups that mail sync created for a sent email show as "No reply" instead.
+          or(ne(S.tasks.source, "auto"), ne(S.tasks.type, "follow_up"), isNull(S.tasks.linkedInteractionId)),
           or(
             and(eq(S.tasks.status, "open"), lte(S.tasks.dueAt, endOfToday)),
             and(eq(S.tasks.status, "snoozed"), lte(S.tasks.snoozedUntil, now)),
@@ -73,7 +85,9 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
       .select({ stage: S.opportunities.stage, n: sql<number>`count(*)::int` })
       .from(S.opportunities)
       .groupBy(S.opportunities.stage),
-    suggestContacts(db, now, 5),
+    opts.suggestions === false ? Promise.resolve([] as Dashboard["suggested"]) : suggestContacts(db, now, 6),
+    getNoReply(db, now, { limit: 20 }),
+    listReview(db, 20),
   ]);
 
   const pipeline = Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<Stage, number>;
@@ -86,8 +100,6 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
     groups.set(r.tmId, g);
   }
 
-  const startOfToday = new Date(now);
-  startOfToday.setUTCHours(0, 0, 0, 0);
 
   return {
     keyDates: keyDates.map((r) => ({ ...r.kd, accountId: r.accountId, accountName: r.accountName, contactName: r.contactName, contactTitle: r.contactTitle })),
@@ -103,83 +115,37 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
     suggested,
     meetings: meetings.map((r) => ({ ...r.o, accountId: r.accountId, accountName: r.accountName, contactName: r.contactName, contactTitle: r.contactTitle })),
     pipeline,
+    noReply: noReply.map(({ gap: _gap, ...n }) => n),
+    review: review.map((r) => ({
+      id: r.id,
+      accountId: r.accountId,
+      accountName: r.accountName,
+      subject: r.subject,
+      occurredAt: r.occurredAt,
+      reason: r.reviewReason ?? (r.accountId ? "Check the classification" : "No matching account"),
+      suspicious: !!r.inboundSecurity?.suspicious,
+      hiddenRemoved: hadHiddenText(r.inboundSecurity),
+      proposals: (r.inboundSecurity?.proposals ?? []).filter((p) => (p.status ?? "pending") === "pending").map(({ field, value, reason }) => ({ field, value, reason })),
+    })),
   };
 }
 
-const SENIORITY_RANK = sql`case ${S.contacts.seniority} when 'c_level' then 0 when 'vp' then 1 when 'director' then 2 when 'head' then 3 when 'manager' then 4 else 5 end`;
-
 /**
- * Rule-based "who to contact now" (phase 0). The intelligence layer will
- * replace the scoring; the shape stays. Priority: an upcoming mandate in a
- * country where the account operates, then starred accounts gone quiet.
+ * Who to contact next. Scoring lives in src/server/scoring (transparent weights,
+ * reasons, feedback); this keeps the Dashboard shape the Today screen reads.
  */
 export async function suggestContacts(db: Db, now: Date, limit = 5): Promise<Dashboard["suggested"]> {
-  const quietSince = new Date(now.getTime() - 60 * DAY);
-  const horizon = iso(new Date(now.getTime() + 270 * DAY));
-
-  // Next mandate per account among its operating countries.
-  const candidates = await db
-    .select({
-      accountId: S.accounts.id,
-      accountName: S.accounts.name,
-      starred: S.accounts.starred,
-      lastTouchAt: S.accounts.lastTouchAt,
-      country: S.accountLocations.country,
-      entityName: S.accountLocations.entityName,
-      triggerTitle: S.triggers.title,
-      triggerDate: S.triggers.date,
-    })
-    .from(S.accounts)
-    .innerJoin(S.accountLocations, eq(S.accountLocations.accountId, S.accounts.id))
-    .innerJoin(S.triggers, and(eq(S.triggers.country, S.accountLocations.country), eq(S.triggers.type, "mandate")))
-    .where(
-      and(
-        inArray(S.accounts.status, ["prospect", "engaged"]),
-        isNotNull(S.triggers.date),
-        gte(S.triggers.date, iso(now)),
-        lte(S.triggers.date, horizon),
-        or(sql`${S.accounts.lastTouchAt} is null`, lte(S.accounts.lastTouchAt, quietSince)),
-      ),
-    )
-    .orderBy(asc(S.triggers.date), sql`${S.accounts.starred} desc`, sql`${S.accounts.mandateScore} desc nulls last`, asc(S.accounts.nameKey))
-    .limit(limit * 6);
-
-  const seen = new Set<string>();
-  const picks: typeof candidates = [];
-  for (const c of candidates) {
-    if (seen.has(c.accountId)) continue;
-    seen.add(c.accountId);
-    picks.push(c);
-    if (picks.length >= limit) break;
-  }
-  if (!picks.length) return [];
-
-  const people = await db
-    .select({ id: S.contacts.id, accountId: S.contacts.accountId, fullName: S.contacts.fullName, title: S.contacts.title, rank: SENIORITY_RANK })
-    .from(S.contacts)
-    .where(
-      and(
-        inArray(S.contacts.accountId, picks.map((p) => p.accountId)),
-        eq(S.contacts.status, "active"),
-        eq(S.contacts.doNotContact, false),
-        or(inArray(S.contacts.function, ["Finance", "Tax"]), sql`${S.contacts.function} is null`),
-      ),
-    )
-    .orderBy(SENIORITY_RANK, asc(S.contacts.fullName));
-
-  return picks.map((p) => {
-    const person = people.find((x) => x.accountId === p.accountId) ?? null;
-    const months = Math.max(0, Math.round((new Date(p.triggerDate!).getTime() - now.getTime()) / (30 * DAY)));
-    const where = p.entityName ?? p.country;
-    const when = months <= 1 ? "within a month" : `in ${months} months`;
-    return {
-      accountId: p.accountId,
-      accountName: p.accountName,
-      contactId: person?.id ?? null,
-      contactName: person?.fullName ?? null,
-      contactTitle: person?.title ?? null,
-      signal: "Mandate",
-      reason: `${where}: ${p.triggerTitle}, ${when}`,
-    };
-  });
+  const items = await getSuggestions(db, now, limit);
+  return items.map((s) => ({
+    accountId: s.accountId,
+    accountName: s.accountName,
+    contactId: s.contactId,
+    contactName: s.contactName,
+    contactTitle: s.contactTitle,
+    signal: s.signal,
+    reason: s.reason,
+    score: s.score,
+    channel: s.channel,
+    angle: s.angle,
+  }));
 }

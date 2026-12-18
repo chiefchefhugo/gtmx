@@ -81,12 +81,40 @@ export type Dashboard = {
     contactId: string | null;
     contactName: string | null;
     contactTitle: string | null;
-    /** Short signal word, e.g. "Mandate", "Starred", "Quiet". */
+    /** Short signal word, e.g. "Driver", "Starred", "Quiet". */
     signal: string;
     reason: string;
+    // people stream: next-best-contact scoring (additive).
+    score?: number;
+    channel?: "email" | "linkedin" | "call";
+    angle?: string;
   }[];
   meetings: (Opportunity & DashboardItemRef)[];
   pipeline: Record<Stage, number>;
+  // stream: inbound (additive). Threads where our email got no reply within the gap; mail waiting in the Review tray.
+  noReply?: {
+    threadKey: string;
+    interactionId: string;
+    accountId: string;
+    accountName: string;
+    contactId: string;
+    contactName: string;
+    contactTitle: string | null;
+    subject: string | null;
+    sentAt: Date | string;
+    businessDays: number;
+  }[];
+  review?: {
+    id: string;
+    accountId: string | null;
+    accountName: string | null;
+    subject: string | null;
+    occurredAt: Date | string;
+    reason: string;
+    suspicious: boolean;
+    hiddenRemoved: boolean;
+    proposals: { field: string; value?: string; reason: string }[];
+  }[];
 };
 
 export type ImportPreview = {

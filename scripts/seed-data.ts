@@ -4,6 +4,7 @@
  */
 import { faker } from "@faker-js/faker";
 import type * as S from "../src/server/db/schema";
+import { makeClaim } from "../src/server/integrations/ai/stub/facts";
 
 type Ins<T extends { $inferInsert: unknown }> = T["$inferInsert"];
 
@@ -102,7 +103,8 @@ const COUNTRY_MAP: Record<string, { suffix: string; w: number }> = {
   GR: { suffix: "S.A.", w: 0.5 }, LV: { suffix: "SIA", w: 1.5 }, LT: { suffix: "UAB", w: 1.5 }, GB: { suffix: "Ltd", w: 2 },
   US: { suffix: "Inc.", w: 2 },
 };
-const MANDATE_COUNTRIES = new Set(["DE", "FR", "PL", "BE", "HR", "LV"]);
+/** Countries with a near e-invoicing deadline in the preset: drive the demo driver score and copy. */
+const DRIVER_COUNTRIES = new Set(["DE", "FR", "PL", "BE", "HR", "LV"]);
 
 // ---------- product / trigger / voice content ----------
 const PRODUCTS: Omit<Ins<typeof S.products>, "id">[] = [
@@ -161,30 +163,29 @@ const PRODUCTS: Omit<Ins<typeof S.products>, "id">[] = [
   },
 ];
 
-const MANDATES = [
-  { country: "DE", date: "2027-01-01", title: "Germany: e-invoice issuing obligation for businesses above EUR 800k turnover", description: "Companies with prior-year turnover above EUR 800,000 must issue structured e-invoices for domestic B2B supplies." },
-  { country: "DE", date: "2028-01-01", title: "Germany: e-invoice issuing obligation for all businesses", description: "The transition period ends and all domestic B2B issuers must use structured e-invoices." },
-  { country: "FR", date: "2027-09-01", title: "France: e-invoicing obligation for SMEs", description: "Small and medium enterprises must issue e-invoices and e-report through the accredited platform network." },
-  { country: "PL", date: "2027-01-01", title: "Poland: KSeF for the smallest taxpayers", description: "The national e-invoicing system KSeF becomes mandatory for the remaining smallest taxpayers." },
-  { country: "BE", date: "2028-01-01", title: "Belgium: B2B e-reporting", description: "Real-time reporting of B2B transaction data to the tax authority alongside structured invoicing." },
-  { country: "HR", date: "2027-01-01", title: "Croatia: e-invoicing for non-VAT-registered businesses", description: "Non-VAT-registered businesses join the fiscalised e-invoicing regime." },
-  { country: "LV", date: "2028-01-01", title: "Latvia: B2B e-invoicing obligation", description: "Structured e-invoices become mandatory for domestic B2B transactions." },
-  { country: "EU", date: "2030-07-01", title: "EU ViDA: digital reporting and e-invoicing for cross-border B2B", description: "VAT in the Digital Age introduces real-time digital reporting for intra-EU supplies." },
+// Country-wide deadlines now come from the "EU e-invoicing mandates" business-driver preset
+// (src/server/drivers/presets), installed by scripts/seed.ts. Account triggers below are invented.
+const ACCOUNT_TRIGGERS: { type: "news" | "job_change" | "funding"; title: string }[] = [
+  { type: "job_change", title: "New CFO appointed" },
+  { type: "job_change", title: "New head of shared services" },
+  { type: "funding", title: "Announced a growth investment" },
+  { type: "news", title: "Opened a new distribution centre" },
+  { type: "news", title: "Announced an ERP renewal programme" },
 ];
 
 // ---------- interaction templates ----------
 type Tpl = { subject: string; body: string };
 const OUT_EN: Tpl[] = [
-  { subject: "E-invoicing mandate in {country}: what it means for {account}", body: "Hi {first},\n\nThe {country} e-invoicing mandate takes effect on {date}, and {account} has a subsidiary there. We help groups like yours go live on time without touching the ERP core.\n\nWould a 20-minute call next week make sense?\n\nBest,\nTest User" },
-  { subject: "Peppol connectivity for {account}", body: "Hi {first},\n\nMore public and private buyers are asking suppliers for Peppol invoices. We can have an access point running for you in about two weeks.\n\nHappy to share how others in {industry} approached it.\n\nBest,\nTest User" },
-  { subject: "Accounts payable automation at {account}", body: "Hi {first},\n\nMost finance teams we speak to spend a large share of AP time on keying and exceptions. Structured e-invoices remove most of that.\n\nIs this on your roadmap for next year?\n\nBest,\nTest User" },
-  { subject: "Following up: e-invoicing readiness", body: "Hi {first},\n\nFollowing up on my note last week. I can send a one-page readiness checklist for the mandates that affect {account}. Shall I?\n\nBest,\nTest User" },
-  { subject: "VAT reporting across your entities", body: "Hi {first},\n\nI noticed {account} operates in several countries. Periodic VAT reporting rules are tightening in more of them from 2027.\n\nOpen to a short conversation?\n\nBest,\nTest User" },
+  { subject: "E-invoicing mandate in {country}: what it means for {account}", body: "Hi {first},\n\nThe {country} e-invoicing mandate takes effect on {date}, and {account} has a subsidiary there. We help groups like yours go live on time without touching the ERP core.\n\nWould a 20-minute call next week make sense?\n\nBest,\nHugo" },
+  { subject: "Peppol connectivity for {account}", body: "Hi {first},\n\nMore public and private buyers are asking suppliers for Peppol invoices. We can have an access point running for you in about two weeks.\n\nHappy to share how others in {industry} approached it.\n\nBest,\nHugo" },
+  { subject: "Accounts payable automation at {account}", body: "Hi {first},\n\nMost finance teams we speak to spend a large share of AP time on keying and exceptions. Structured e-invoices remove most of that.\n\nIs this on your roadmap for next year?\n\nBest,\nHugo" },
+  { subject: "Following up: e-invoicing readiness", body: "Hi {first},\n\nFollowing up on my note last week. I can send a one-page readiness checklist for the mandates that affect {account}. Shall I?\n\nBest,\nHugo" },
+  { subject: "VAT reporting across your entities", body: "Hi {first},\n\nI noticed {account} operates in several countries. Periodic VAT reporting rules are tightening in more of them from 2027.\n\nOpen to a short conversation?\n\nBest,\nHugo" },
 ];
 const OUT_FI: Tpl[] = [
-  { subject: "Verkkolaskuvelvoite: mitä se tarkoittaa yhtiölle {account}", body: "Hei {first},\n\nSaksan verkkolaskuvelvoite astuu voimaan {date}, ja {account}lla on siellä tytäryhtiö. Autamme konserneja siirtymään ajoissa ilman ERP-muutoksia.\n\nSopisiko 20 minuutin keskustelu ensi viikolla?\n\nYstävällisin terveisin,\nTest User" },
-  { subject: "Peppol-yhteys yhtiölle {account}", body: "Hei {first},\n\nYhä useampi ostaja vaatii toimittajiltaan Peppol-laskuja. Pystymme avaamaan yhteyden noin kahdessa viikossa.\n\nKerron mielelläni, miten muut toimialalla ovat sen ratkaisseet.\n\nYstävällisin terveisin,\nTest User" },
-  { subject: "Ostolaskujen automatisointi, {account}", body: "Hei {first},\n\nMonessa talousosastossa merkittävä osa ostoreskontran ajasta kuluu käsin syöttöön ja poikkeamiin. Rakenteinen verkkolasku poistaa suurimman osan siitä.\n\nOnko aihe teillä työn alla ensi vuonna?\n\nYstävällisin terveisin,\nTest User" },
+  { subject: "Verkkolaskuvelvoite: mitä se tarkoittaa yhtiölle {account}", body: "Hei {first},\n\nSaksan verkkolaskuvelvoite astuu voimaan {date}, ja {account}lla on siellä tytäryhtiö. Autamme konserneja siirtymään ajoissa ilman ERP-muutoksia.\n\nSopisiko 20 minuutin keskustelu ensi viikolla?\n\nYstävällisin terveisin,\nHugo" },
+  { subject: "Peppol-yhteys yhtiölle {account}", body: "Hei {first},\n\nYhä useampi ostaja vaatii toimittajiltaan Peppol-laskuja. Pystymme avaamaan yhteyden noin kahdessa viikossa.\n\nKerron mielelläni, miten muut toimialalla ovat sen ratkaisseet.\n\nYstävällisin terveisin,\nHugo" },
+  { subject: "Ostolaskujen automatisointi, {account}", body: "Hei {first},\n\nMonessa talousosastossa merkittävä osa ostoreskontran ajasta kuluu käsin syöttöön ja poikkeamiin. Rakenteinen verkkolasku poistaa suurimman osan siitä.\n\nOnko aihe teillä työn alla ensi vuonna?\n\nYstävällisin terveisin,\nHugo" },
 ];
 const IN_REPLIES: { category: string; en: Tpl; fi: Tpl; outcome?: string }[] = [
   { category: "reply positive", en: { subject: "Re: {subject}", body: "Hi,\n\nThanks for reaching out. This is timely for us. Can you send a couple of slots next week?\n\n{first}" }, fi: { subject: "Vs: {subject}", body: "Hei,\n\nKiitos viestistä, aihe on ajankohtainen. Voisitko ehdottaa muutamaa aikaa ensi viikolle?\n\n{first}" }, outcome: "interested" },
@@ -207,7 +208,7 @@ const FACT_TEMPLATES: { category: string; source: "registry" | "web" | "import";
   { category: "registry", source: "registry", claim: "Registered in the Finnish trade register; employs {n} people according to the latest filing." },
   { category: "erp", source: "web", claim: "Careers page lists ERP roles mentioning {erp}." },
   { category: "news", source: "web", claim: "Announced an acquisition of a {country} distributor earlier this year." },
-  { category: "mandate", source: "import", claim: "Has a subsidiary in {country}, where an e-invoicing mandate takes effect in the next 24 months." },
+  { category: "driver", source: "import", claim: "Has a subsidiary in {country}, where an e-invoicing mandate takes effect in the next 24 months." },
   { category: "news", source: "web", claim: "Published its annual report with a stated focus on finance process automation." },
   { category: "erp", source: "import", claim: "Runs {erp} in the main entity per the customer list provided." },
 ];
@@ -223,7 +224,7 @@ export function generateSeed(opts: SeedOpts) {
   // --- teammates ---
   const teammates: Ins<typeof S.teammates>[] = [];
   const meId = uuid();
-  teammates.push({ id: meId, name: "Test User", email: "test.user@gtmx.example", role: "Business Development", isMe: true, isKeyPerson: false, calendarAccess: true });
+  teammates.push({ id: meId, name: "Hugo", email: "hugo@gtmx.example", role: "Business Development", isMe: true, isKeyPerson: false, calendarAccess: true });
   const aeNames: [string, string][] = [["Liisa", "Koskela"], ["Mika", "Hautala"], ["Noora", "Pesonen"], ["Eero", "Vainio"]];
   const aeIds: string[] = [];
   for (const [f, l] of aeNames) {
@@ -235,7 +236,10 @@ export function generateSeed(opts: SeedOpts) {
 
   // --- products / triggers ---
   const products: Ins<typeof S.products>[] = PRODUCTS.map((p) => ({ ...p, id: uuid() }));
-  const triggers: Ins<typeof S.triggers>[] = MANDATES.map((m) => ({ id: uuid(), type: "mandate", country: m.country, date: m.date, title: m.title, description: m.description, sourceUrl: null }));
+  const triggers: Ins<typeof S.triggers>[] = [];
+  // Country deadlines moved to the business-driver preset; draw the 8 ids they used so the rest of
+  // the seeded data (and the e2e suite that relies on it) stays exactly the same.
+  for (let i = 0; i < 8; i++) uuid();
 
   // --- accounts, locations, contacts ---
   const accounts: Ins<typeof S.accounts>[] = [];
@@ -304,7 +308,7 @@ export function generateSeed(opts: SeedOpts) {
       }
     }
     const acc = accounts[accounts.length - 1];
-    const hits = new Set(subCountries.filter((c) => MANDATE_COUNTRIES.has(c)));
+    const hits = new Set(subCountries.filter((c) => DRIVER_COUNTRIES.has(c)));
     acc.mandateScore = Math.min(1, hits.size * 0.4 + (subCountries.length ? 0.1 : 0));
 
     // contacts
@@ -346,7 +350,7 @@ export function generateSeed(opts: SeedOpts) {
   }
 
   const mandateCountryOf = (accId: string) => {
-    const l = locations.find((x) => x.accountId === accId && x.type === "subsidiary" && MANDATE_COUNTRIES.has(x.country));
+    const l = locations.find((x) => x.accountId === accId && x.type === "subsidiary" && DRIVER_COUNTRIES.has(x.country));
     return l?.country ?? "DE";
   };
 
@@ -497,7 +501,7 @@ export function generateSeed(opts: SeedOpts) {
       { rule: "Use plain words, no jargon unless the reader is in IT", example: "Instead of 'leverage', say 'use'." },
       { rule: "Finnish emails are polite but direct; use 'Hei' and sign off 'Ystävällisin terveisin'" },
     ],
-    examples: ["Hi Mikko,\n\nYour Polish subsidiary has to move to KSeF on 1 January 2027. We can have it ready in about eight weeks.\n\nWould a short call next week help?\n\nBest,\nTest User"],
+    examples: ["Hi Mikko,\n\nYour Polish subsidiary has to move to KSeF on 1 January 2027. We can have it ready in about eight weeks.\n\nWould a short call next week help?\n\nBest,\nHugo"],
     bannedPhrases: ["I hope this finds you well", "I wanted to reach out", "Just checking in", "circle back"],
     objectionStyles: [
       { objection: "We already have a provider", howIAnswer: "Acknowledge, then ask which countries they cover and what happens in the others.", example: "That makes sense. Which countries does it cover today?" },
@@ -505,6 +509,81 @@ export function generateSeed(opts: SeedOpts) {
       { objection: "Send me some information", howIAnswer: "Send a one-pager and propose a specific follow-up date.", example: "Sending the one-pager now. I will check in on Thursday." },
     ],
   }];
+
+  // --- account triggers (generated last so the rest of the seed stays the same) ---
+  for (const acc of accounts) {
+    if (!chance(0.04)) continue;
+    const t = pick(ACCOUNT_TRIGGERS);
+    triggers.push({ id: uuid(), type: t.type, accountId: acc.id, date: addDays(now, -int(1, 40)).toISOString().slice(0, 10), title: t.title, description: null, sourceUrl: null });
+  }
+
+
+  // --- voice stream: richer invented context (generated last, own random stream, so everything above stays the same) ---
+  faker.seed((opts.seed ?? 20260101) + 7919);
+  const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const CITIES = ["Tallinn", "Gothenburg", "Warsaw", "Hamburg", "Riga", "Tampere", "Oulu", "Turku", "Vilnius"];
+  const NEW_FACTS: { key: string; category: string; source: "registry" | "web" | "import"; path: string; params: () => Record<string, string> }[] = [
+    { key: "ssc", category: "news", source: "web", path: "news", params: () => ({ city: pick(CITIES), k: String(int(3, 9)) }) },
+    { key: "erp_migration", category: "erp", source: "web", path: "investors", params: () => ({ old: pick(["SAP ECC", "Oracle E-Business Suite", "Visma", "Infor M3"]), new: pick(["SAP S/4HANA", "Microsoft Dynamics 365", "Oracle Fusion"]), q: pick(["Q2", "Q3", "Q4"]), year: pick(["2027", "2028"]) }) },
+    { key: "new_cfo", category: "news", source: "web", path: "about", params: () => ({}) },
+    { key: "new_ssc_head", category: "news", source: "web", path: "about", params: () => ({}) },
+    { key: "hiring_ap", category: "erp", source: "web", path: "careers", params: () => ({ k: String(int(2, 6)), city: pick(CITIES) }) },
+    { key: "growth", category: "news", source: "web", path: "investors", params: () => ({ pct: String(int(6, 31)) }) },
+    { key: "countries_invoiced", category: "driver", source: "import", path: "", params: () => ({ k: String(int(4, 12)) }) },
+    { key: "peppol_terms", category: "driver", source: "web", path: "suppliers", params: () => ({}) },
+    { key: "expansion", category: "news", source: "web", path: "news", params: () => ({ kind: pick(["distribution centre", "factory", "office"]), city: pick(CITIES) }) },
+    { key: "funding", category: "news", source: "web", path: "news", params: () => ({ m: String(int(5, 60)) }) },
+    { key: "invoice_volume", category: "registry", source: "import", path: "", params: () => ({ k: String(int(2, 40)) }) },
+  ];
+  const outlets = ["https://finance-news.example", "https://nordic-business.example", "https://trade-press.example"];
+  const factAccountIds = [...new Set(accountFacts.map((f) => f.accountId))];
+  for (const accountId of factAccountIds) {
+    const acc = accounts.find((a) => a.id === accountId)!;
+    for (const def of faker.helpers.shuffle(NEW_FACTS).slice(0, int(1, 3))) {
+      const foundAt = fakeTime(120);
+      const when = addDays(foundAt, -int(10, 200));
+      const params = { month: MONTHS_EN[when.getUTCMonth()], year: String(when.getUTCFullYear()), ...def.params() };
+      accountFacts.push({
+        id: uuid(), accountId, claim: makeClaim(def.key, params), category: def.category, source: def.source,
+        sourceUrl: def.source === "web" ? (chance(0.35) ? `${pick(outlets)}/${fold(acc.name)}-${int(100, 999)}` : `https://www.${domainOf.get(accountId)}/${def.path}/${int(1, 999)}`) : null,
+        confidence: Math.round(faker.number.float({ min: 0.55, max: 0.97 }) * 100) / 100, foundAt, expiresAt: addDays(now, int(30, 300)),
+      });
+    }
+  }
+
+  // Memory lines and prior threads with a reply, on accounts that already have history.
+  const THREADS: { kind: "positive" | "objection" | "not_now"; en: [string, string]; fi: [string, string]; memory: (m: string) => string }[] = [
+    { kind: "positive", en: ["Thanks for the note. This is timely. Could you send two slots next week?", "Re: {subject}"], fi: ["Kiitos viestistä, aihe on ajankohtainen. Voisitko ehdottaa kahta aikaa ensi viikolle?", "Vs: {subject}"], memory: () => "Replied positively and asked for slots. Prefers a short call." },
+    { kind: "objection", en: ["We already have a provider for this. What would you add on top of it?", "Re: {subject}"], fi: ["Meillä on tähän jo toimittaja. Mitä te toisitte sen päälle?", "Vs: {subject}"], memory: () => "Objection: already has a provider. Ask which countries it covers before pitching again." },
+    { kind: "not_now", en: ["Not now, we are in the middle of the budget round. Please come back in {month}.", "Re: {subject}"], fi: ["Ei nyt, budjettikierros on kesken. Otetaan yhteyttä uudelleen {monthFi}.", "Vs: {subject}"], memory: (m) => `Asked to come back in ${m} after the budget round.` },
+  ];
+  const MONTHS_FI_INE = ["tammikuussa", "helmikuussa", "maaliskuussa", "huhtikuussa", "toukokuussa", "kesäkuussa", "heinäkuussa", "elokuussa", "syyskuussa", "lokakuussa", "marraskuussa", "joulukuussa"];
+  const threadAccs = faker.helpers.shuffle(withInteractions).slice(0, Math.min(48, withInteractions.length));
+  threadAccs.forEach((i, idx) => {
+    const acc = accounts[i];
+    const cl = contactsByAccount.get(acc.id!)!.filter((c) => c.status === "active" && !c.doNotContact);
+    if (!cl.length) return;
+    const contact = pick(cl);
+    const lang = contact.language === "fi" ? "fi" : "en";
+    const th = THREADS[idx % THREADS.length];
+    const sentAt = addDays(now, -int(25, 80));
+    const replyAt = addDays(sentAt, int(1, 4));
+    const conv = `conv-${uuid()}`;
+    const short = acc.name.replace(/ (Oy|Oyj|Ab)$/, "");
+    const subject = lang === "fi" ? `Verkkolaskutus yhtiölle ${short}` : `Invoice process at ${short}`;
+    const outId = uuid(), inId = uuid();
+    const backMonth = new Date(now.getTime() + int(30, 120) * DAY).getUTCMonth();
+    const tpl = lang === "fi" ? th.fi : th.en;
+    const text = tpl[0].replace("{month}", MONTHS_EN[backMonth]).replace("{monthFi}", MONTHS_FI_INE[backMonth]);
+    interactions.push({ id: outId, accountId: acc.id!, occurredAt: sentAt, loggedById: meId, tags: [], channel: "email", direction: "outbound", subject, body: lang === "fi" ? `Hei ${contact.firstName},\n\nYhtiönne tytäryhtiön verkkolaskuvelvoite lähestyy. Voisimmeko jutella 20 minuuttia?\n\nYstävällisin terveisin,\nHugo` : `Hi ${contact.firstName},\n\nAn e-invoicing deadline is approaching for one of your subsidiaries. Could we take 20 minutes?\n\nBest,\nHugo`, language: lang, summary: `Sent note about invoice process at ${short}.`, sourceMessageId: `<seed-${uuid()}@gtmx.example>`, conversationId: conv });
+    interactionContacts.push({ interactionId: outId, contactId: contact.id!, role: "to" });
+    const summary = th.kind === "not_now" ? `${contact.fullName} replied: not now, asked to come back in ${MONTHS_EN[backMonth]}.` : th.kind === "objection" ? `${contact.fullName} replied: objection, already has a provider.` : `${contact.fullName} replied: positive, asked for slots.`;
+    interactions.push({ id: inId, accountId: acc.id!, occurredAt: replyAt, loggedById: meId, tags: [], channel: "email", direction: "inbound", subject: tpl[1].replace("{subject}", subject), body: `${lang === "fi" ? "Hei" : "Hi"},\n\n${text}\n\n${contact.firstName}`, language: lang, summary, category: th.kind === "positive" ? "reply positive" : th.kind === "objection" ? "objection" : "not now", outcome: th.kind === "positive" ? "interested" : th.kind === "not_now" ? "defer" : null, confidence: 0.9, objectionType: th.kind === "objection" ? "incumbent" : null, sourceMessageId: `<seed-${uuid()}@gtmx.example>`, conversationId: conv });
+    interactionContacts.push({ interactionId: inId, contactId: contact.id!, role: "from" });
+    accountMemory.push({ id: uuid(), accountId: acc.id!, entry: th.memory(MONTHS_EN[backMonth]), sourceInteractionId: inId, createdAt: replyAt });
+    if (lang === "fi" && idx % 2 === 0) accountMemory.push({ id: uuid(), accountId: acc.id!, entry: "Writes in Finnish, formal register (Te). Keep it short.", sourceInteractionId: inId, createdAt: replyAt });
+    if (replyAt > (acc.lastTouchAt ?? new Date(0))) acc.lastTouchAt = replyAt;
+  });
 
   return { teammates, products, triggers, accounts, accountLocations: locations, contacts, interactions, interactionContacts, accountMemory, accountFacts, keyDates, tasks, opportunities, voiceProfiles };
 }

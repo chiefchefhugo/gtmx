@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { createDb } from "../src/server/db/create";
 
 export const ALL_TABLES = [
-  "ai_audit_log", "import_jobs", "voice_profiles", "opportunities", "tasks", "drafts", "campaigns", "triggers", "products",
+  "ai_audit_log", "import_jobs", "voice_profiles", "opportunities", "tasks", "drafts", "campaigns", "triggers", "drivers", "products",
   "research_briefs", "message_fingerprints", "account_memory", "account_facts", "key_dates", "interaction_contacts",
   "interactions", "contacts", "account_locations", "accounts", "teammates",
 ];

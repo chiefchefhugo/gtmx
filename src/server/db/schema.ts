@@ -38,7 +38,19 @@ export const language = pgEnum("language", ["en", "fi", "sv", "other"]);
 export const channel = pgEnum("channel", ["email", "linkedin", "call", "meeting", "note"]);
 export const direction = pgEnum("direction", ["outbound", "inbound", "internal"]);
 export const keyDateStatus = pgEnum("key_date_status", ["open", "done", "dismissed"]);
+/** "mandate" is a legacy value kept for old rows; generic, dated events now live in `drivers`. */
 export const triggerType = pgEnum("trigger_type", ["mandate", "news", "job_change", "funding", "other"]);
+export const driverCategory = pgEnum("driver_category", [
+  "regulation",
+  "funding",
+  "leadership_change",
+  "expansion",
+  "tech_change",
+  "event",
+  "seasonal",
+  "other",
+]);
+export const driverConfidence = pgEnum("driver_confidence", ["confirmed", "to_confirm"]);
 export const campaignStatus = pgEnum("campaign_status", ["draft", "active", "paused", "done"]);
 export const draftStatus = pgEnum("draft_status", ["draft", "sent", "discarded"]);
 export const taskType = pgEnum("task_type", ["follow_up", "call", "research", "request", "other"]);
@@ -98,7 +110,7 @@ export const accounts = pgTable(
     /** Parent group LEI from GLEIF level 2; links accounts in the same company group for recall. */
     parentLei: text("parent_lei"),
     starred: boolean("starred").notNull().default(false),
-    /** 0..1, computed from subsidiary countries against the mandate table. */
+    /** 0..1 driver exposure (legacy column name): subsidiary countries against country-scoped business drivers. */
     mandateScore: real("mandate_score"),
     /** 0..1, industry/size/country match to the seller's best customers. */
     fitScore: real("fit_score"),
@@ -110,6 +122,8 @@ export const accounts = pgTable(
     extra: jsonb("extra").$type<Record<string, string>>().notNull().default({}),
     source: text("source"),
     lastTouchAt: timestamp("last_touch_at", { withTimezone: true }),
+    /** stream: inbound. Business days before a sent email without a reply shows as "No reply" (null = global default). */
+    noReplyDays: integer("no_reply_days"),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -125,7 +139,7 @@ export const accounts = pgTable(
   ],
 );
 
-/** Where an account operates. Drives mandate and country campaigns. */
+/** Where an account operates. Drives country-scoped business drivers and campaigns. */
 export const accountLocations = pgTable(
   "account_locations",
   {
@@ -206,6 +220,10 @@ export const interactions = pgTable(
     sourceMessageId: text("source_message_id"),
     conversationId: text("conversation_id"),
     loggedById: uuid("logged_by_id").references(() => teammates.id, { onDelete: "set null" }),
+    // stream: inbound. What the inbound sanitiser stripped and flagged (null = not inbound mail / nothing checked).
+    inboundSecurity: jsonb("inbound_security").$type<InboundSecurity>(),
+    /** stream: inbound. Why the message waits in the Review tray (shown to the user). */
+    reviewReason: text("review_reason"),
     createdAt: created(),
   },
   (t) => [
@@ -346,15 +364,32 @@ export const products = pgTable("products", {
   objections: jsonb("objections").$type<ObjectionAnswer[]>().notNull().default([]),
   countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
   pricingNotes: text("pricing_notes"),
+  // --- stream: library ---
+  /** Who it is for: industries (free words), size bands as in accounts.size_band, pains it removes, links. */
+  industries: text("industries").array().notNull().default(sql`'{}'::text[]`),
+  sizeBands: text("size_bands").array().notNull().default(sql`'{}'::text[]`),
+  pains: text("pains").array().notNull().default(sql`'{}'::text[]`),
+  links: text("links").array().notNull().default(sql`'{}'::text[]`),
+  /** Seeded placeholder, marked "Example — replace with yours". */
+  isExample: boolean("is_example").notNull().default(false),
+  /** Business drivers this product answers (drivers.id). A matching driver raises the fit. */
+  driverIds: uuid("driver_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  // --- end stream: library ---
   createdAt: created(),
   updatedAt: updated(),
 });
 
+/**
+ * Account-specific (or country-wide) events: news, a job change, a funding round.
+ * Generic events that apply to many accounts live in `drivers`.
+ */
 export const triggers = pgTable(
   "triggers",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     type: triggerType("type").notNull(),
+    /** The account it concerns; null for a country-wide event (matched through account_locations). */
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
     country: text("country"),
     date: date("date"),
     title: text("title").notNull(),
@@ -362,7 +397,40 @@ export const triggers = pgTable(
     sourceUrl: text("source_url"),
     createdAt: created(),
   },
-  (t) => [index("triggers_country_date_idx").on(t.country, t.date)],
+  (t) => [index("triggers_country_date_idx").on(t.country, t.date), index("triggers_account_idx").on(t.accountId)],
+);
+
+/**
+ * Business drivers: dated or ongoing events that make an account more likely to buy
+ * (a regulation deadline, a funding wave, a trade fair, budget season). Scope says which
+ * accounts they apply to; an empty list means any. Presets (e.g. EU e-invoicing mandates)
+ * install rows with `preset_key` set so they can be removed together.
+ */
+export const drivers = pgTable(
+  "drivers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    category: driverCategory("category").notNull().default("other"),
+    /** Free-text label that replaces the category name in the UI, e.g. "Trade fair". */
+    categoryLabel: text("category_label"),
+    description: text("description"),
+    countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+    industries: text("industries").array().notNull().default(sql`'{}'::text[]`),
+    sizeBands: text("size_bands").array().notNull().default(sql`'{}'::text[]`),
+    /** Null for an ongoing driver. */
+    date: date("date"),
+    /** Phase or notes, e.g. "Issue: turnover above EUR 800,000". */
+    phase: text("phase"),
+    sourceUrl: text("source_url"),
+    lastChecked: date("last_checked"),
+    confidence: driverConfidence("confidence").notNull().default("confirmed"),
+    presetKey: text("preset_key"),
+    active: boolean("active").notNull().default(true),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("drivers_date_idx").on(t.date), index("drivers_preset_idx").on(t.presetKey)],
 );
 
 export type AudienceFilter = {
@@ -371,6 +439,10 @@ export type AudienceFilter = {
   sizeBands?: string[];
   ownerIds?: string[];
   tags?: string[];
+  // --- stream: campaigns ---
+  statuses?: ("prospect" | "engaged" | "customer" | "paused" | "disqualified")[];
+  starred?: boolean;
+  // --- end stream: campaigns ---
 };
 
 export const campaigns = pgTable("campaigns", {
@@ -382,6 +454,10 @@ export const campaigns = pgTable("campaigns", {
   audience: jsonb("audience").$type<AudienceFilter>().notNull().default({}),
   followUpDays: integer("follow_up_days"),
   status: campaignStatus("status").notNull().default("draft"),
+  // --- stream: campaigns --- the business driver the campaign answers (null = custom audience) and a campaign-wide steer.
+  driverId: uuid("driver_id").references(() => drivers.id, { onDelete: "set null" }),
+  steer: text("steer"),
+  // --- end stream: campaigns ---
   createdAt: created(),
   updatedAt: updated(),
 });
@@ -408,10 +484,15 @@ export const drafts = pgTable(
     finalText: text("final_text"),
     sentInteractionId: uuid("sent_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
     model: text("model"),
+    // drafts stream: latest quality gate result, and when the user approved it as ready to send.
+    quality: jsonb("quality").$type<DraftQuality>(),
+    readyAt: timestamp("ready_at", { withTimezone: true }),
+    /** mcp stream: where the draft came from: "app" (GTMx's drafter or a hand-written letter) or "connector" (the user's own Claude). */
+    source: text("source").notNull().default("app"),
     createdAt: created(),
     updatedAt: updated(),
   },
-  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt)],
+  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt), index("drafts_status_idx").on(t.status, t.updatedAt)],
 );
 
 // ---------- tasks and pipeline ----------
@@ -486,6 +567,13 @@ export const voiceProfiles = pgTable("voice_profiles", {
   examples: jsonb("examples").$type<string[]>().notNull().default([]),
   bannedPhrases: text("banned_phrases").array().notNull().default(sql`'{}'::text[]`),
   objectionStyles: jsonb("objection_styles").$type<ObjectionStyle[]>().notNull().default([]),
+  // --- stream: ai (intelligence) ---
+  /** Learned style card (plain text) built from sent mail by src/server/intelligence/style.ts. Read by the drafter. */
+  styleCard: text("style_card"),
+  /** Deterministic stats behind the style card (lengths, greetings, sign-offs, formality, overused phrases). */
+  styleStats: jsonb("style_stats").$type<Record<string, unknown>>(),
+  styleCardUpdatedAt: timestamp("style_card_updated_at", { withTimezone: true }),
+  // --- end stream: ai ---
   updatedAt: updated(),
 });
 
@@ -520,6 +608,15 @@ export const aiAuditLog = pgTable(
     inputChars: integer("input_chars").notNull(),
     outputChars: integer("output_chars").notNull().default(0),
     stub: boolean("stub").notNull().default(false),
+    // --- stream: ai (intelligence) --- token usage and cost estimate; never content.
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    costUsd: real("cost_usd").notNull().default(0),
+    /** ok | error | refused_budget | fallback_stub */
+    status: text("status").notNull().default("ok"),
+    // --- end stream: ai ---
   },
   (t) => [index("ai_audit_at_idx").on(t.at)],
 );
@@ -530,3 +627,308 @@ export const syncState = pgTable("sync_state", {
   value: text("value").notNull(),
   updatedAt: updated(),
 });
+
+
+// ---------- drafts stream: draft versions and quality ----------
+/** Result of the drafting quality gate (src/server/drafting/gate.ts). */
+export type DraftQuality = {
+  unique: boolean;
+  /** Highest shingle Jaccard similarity of the opening against recent sent openings, 0..1. */
+  similarity: number;
+  grounded: boolean;
+  clean: boolean;
+  cliches: string[];
+  words: number;
+  /** True when the gate asked the model for a second attempt. */
+  retried: boolean;
+  /** Plain-English reasons for anything that failed. */
+  reasons: string[];
+};
+
+/** Every generated (or hand-edited, before a regenerate) version of a draft. Regenerate never loses text. */
+export const draftVersions = pgTable(
+  "draft_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftId: uuid("draft_id")
+      .notNull()
+      .references(() => drafts.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    kind: text("kind").notNull().default("generated"), // generated | edited
+    channel: channel("channel").notNull().default("email"),
+    language: language("language").notNull().default("en"),
+    angle: text("angle"),
+    steer: text("steer"),
+    subject: text("subject"),
+    text: text("text").notNull(),
+    sources: jsonb("sources").$type<DraftSource[]>().notNull().default([]),
+    quality: jsonb("quality").$type<DraftQuality>(),
+    noteForSeller: text("note_for_seller"),
+    model: text("model"),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("draft_versions_draft_n_uq").on(t.draftId, t.n)],
+);
+
+// ---------- m365 stream: access gate, encrypted Microsoft tokens, settings ----------
+/** The single owner's sign-in credentials. One row, id "owner". */
+export const authOwner = pgTable("auth_owner", {
+  id: text("id").primaryKey(),
+  /** scrypt$N$r$p$salt$hash. Null until the passphrase is set on first run. */
+  passphraseHash: text("passphrase_hash"),
+  /** Microsoft Graph user id bound when the owner connects Microsoft 365; enables "Sign in with Microsoft". */
+  microsoftUserId: text("microsoft_user_id"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Server-side sessions. The cookie holds a random id; only its SHA-256 is stored. Deleting rows signs devices out. */
+export const authSessions = pgTable(
+  "auth_sessions",
+  {
+    id: text("id").primaryKey(),
+    method: text("method").notNull(), // passphrase | microsoft | setup
+    userAgent: text("user_agent"),
+    createdAt: created(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("auth_sessions_expires_idx").on(t.expiresAt)],
+);
+
+/** OAuth tokens, AES-256-GCM encrypted at rest (see src/server/security/crypto.ts). */
+export const oauthTokens = pgTable("oauth_tokens", {
+  provider: text("provider").primaryKey(), // "microsoft"
+  accountId: text("account_id"),
+  accountEmail: text("account_email"),
+  accountName: text("account_name"),
+  accessTokenEnc: text("access_token_enc").notNull(),
+  refreshTokenEnc: text("refresh_token_enc"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  scopes: text("scopes"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Small key-value store for user settings (profile, preferences). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: updated(),
+});
+
+// ---------- calls stream ----------
+/** Every stage an opportunity has been in. One row per change; the first row has from_stage null. */
+export const opportunityStageHistory = pgTable(
+  "opportunity_stage_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    opportunityId: uuid("opportunity_id")
+      .notNull()
+      .references(() => opportunities.id, { onDelete: "cascade" }),
+    fromStage: stage("from_stage"),
+    toStage: stage("to_stage").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    reason: text("reason"),
+  },
+  (t) => [index("stage_history_opp_idx").on(t.opportunityId, t.at)],
+);
+// --- stream: library ---
+/** Audit of per-person GDPR actions. Holds a hash of the contact id, never the person's data. */
+export const privacyLog = pgTable("privacy_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  /** export | erase */
+  action: text("action").notNull(),
+  subjectSha256: text("subject_sha256").notNull(),
+  details: jsonb("details").$type<Record<string, number>>().notNull().default({}),
+});
+// --- end stream: library ---
+
+// --- stream: inbound ---
+/** A change an inbound email asked for (or implied) that waits for the user in the Review tray. */
+export type InboundProposal = {
+  field: "memory" | "key_date" | "follow_up" | "do_not_contact" | "contact_email" | "contact_phone" | "payment" | "owner" | "stage";
+  /** Proposed value, when the email states one (e.g. a new address). Never applied without confirmation. */
+  value?: string;
+  reason: string;
+  status?: "pending" | "accepted" | "rejected";
+};
+
+/** Recorded on inbound interactions by src/server/security/inbound.ts. */
+export type InboundSecurity = {
+  /** Total characters removed as hidden or invisible. */
+  removedChars: number;
+  /** Per-kind counts: comments, scripts, hidden elements, zero-width, bidi, encoded blocks. */
+  counts: Record<string, number>;
+  /** Short machine flags: html_comment, hidden_style, white_on_white, zero_width, bidi_control, encoded_block, ... */
+  flags: string[];
+  /** Prompt-injection or payment-change wording found in the visible or hidden text. */
+  suspicious: boolean;
+  reasons: string[];
+  /** First characters of the hidden text, for the Review tray (never sent to a model). */
+  removedSample?: string;
+  proposals?: InboundProposal[];
+};
+
+/** "No reply" reminder state per thread: snoozed until a moment, or stopped for good. */
+export const followupReminders = pgTable("followup_reminders", {
+  /** conversationId, or "c:<contactId>" when the thread has no id. */
+  threadKey: text("thread_key").primaryKey(),
+  interactionId: uuid("interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+  snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
+  stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+  updatedAt: updated(),
+});
+// --- end stream: inbound ---
+// ---------- outlook stream: add-in pairing and tokens ----------
+/** Short-lived one-time codes the owner generates in Settings to pair the Outlook pane. Only the hash is stored. */
+export const addinPairings = pgTable("addin_pairings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codeHash: text("code_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: created(),
+});
+
+/** Long-lived, revocable, read-only bearer tokens for the Outlook pane (scope "addin:read"). Only the SHA-256 is stored. */
+export const addinTokens = pgTable(
+  "addin_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scope: text("scope").notNull().default("addin:read"),
+    label: text("label").notNull(),
+    createdAt: created(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+);
+// ---------- end outlook stream ----------
+
+// ---------- mcp stream: Claude connector (remote MCP server + OAuth 2.1 authorization server) ----------
+/** OAuth clients that may ask for access: registered dynamically (DCR) or identified by a Client ID Metadata Document URL (CIMD, cached). */
+export const mcpClients = pgTable("mcp_clients", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** The OAuth client_id: a random id for DCR, the metadata document URL for CIMD. */
+  clientId: text("client_id").notNull().unique(),
+  kind: text("kind").notNull(), // dcr | cimd
+  clientName: text("client_name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull().default(sql`'{}'::text[]`),
+  createdAt: created(),
+  /** CIMD: when the metadata document was last fetched (refreshed after a day). */
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+});
+
+/** One connection the owner approved on the consent screen ("Connected clients" in Settings). Revoking it kills every token. */
+export const mcpGrants = pgTable("mcp_grants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientId: text("client_id").notNull(),
+  clientName: text("client_name").notNull(),
+  /** Host of the redirect URI the owner approved (shown in Settings). */
+  redirectHost: text("redirect_host").notNull(),
+  scope: text("scope").notNull(),
+  resource: text("resource").notNull(),
+  createdAt: created(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+/** Single-use authorization codes (10 minutes). Only the SHA-256 is stored; PKCE S256 challenge kept for the token exchange. */
+export const mcpAuthCodes = pgTable("mcp_auth_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codeHash: text("code_hash").notNull().unique(),
+  grantId: uuid("grant_id")
+    .notNull()
+    .references(() => mcpGrants.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  codeChallenge: text("code_challenge").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: created(),
+});
+
+/** Access (1 hour) and refresh (30 days, rotated on every use) tokens. Only SHA-256 hashes are stored. */
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    grantId: uuid("grant_id")
+      .notNull()
+      .references(() => mcpGrants.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // access | refresh
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Refresh tokens: set when rotated (a second use means theft or a race). */
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [index("mcp_tokens_grant_idx").on(t.grantId)],
+);
+
+/** Connector audit trail: who did what, when. Tool names, ids and outcomes only, never message content. */
+export const mcpAudit = pgTable(
+  "mcp_audit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    grantId: uuid("grant_id").references(() => mcpGrants.id, { onDelete: "set null" }),
+    clientName: text("client_name"),
+    /** register | authorize | deny | token | refresh | revoke | tool:<name> | refresh_reuse | disabled */
+    event: text("event").notNull(),
+    status: text("status").notNull(), // ok | denied | error
+    /** Ids or a short reason, never content. */
+    detail: text("detail"),
+  },
+  (t) => [index("mcp_audit_at_idx").on(t.at)],
+);
+// ---------- end mcp stream ----------
+
+// ---------- campaigns stream: the run sheet ----------
+export const campaignItemState = pgEnum("campaign_item_state", ["queued", "drafted", "sent", "skipped"]);
+/** Variety guard result for a campaign draft (opening and proof point against the rest of the campaign). */
+export type CampaignVariety = { ok: boolean; openingSimilarity: number; clashPosition: number | null; proofRepeat: boolean; reasons: string[]; rewrites: number };
+
+/**
+ * One account in a campaign, with the person the score picked. Drafts are written lazily,
+ * one at a time when the row is opened (never in bulk ahead). Excluded rows stay so the
+ * ledger can explain why, and can be included by hand when the rule allows it.
+ */
+export const campaignItems = pgTable(
+  "campaign_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    position: integer("position").notNull(),
+    country: text("country"),
+    whyNow: text("why_now").notNull().default(""),
+    /** Why this person at the account: "Finance · C-level". */
+    contactReason: text("contact_reason"),
+    score: real("score"),
+    /** Exclusion code (min_gap, recent, no_reply, unsubscribed, ...), null when nothing excludes the row. */
+    exclusion: text("exclusion"),
+    exclusionNote: text("exclusion_note"),
+    included: boolean("included").notNull().default(true),
+    state: campaignItemState("state").notNull().default("queued"),
+    draftId: uuid("draft_id").references(() => drafts.id, { onDelete: "set null" }),
+    variety: jsonb("variety").$type<CampaignVariety>(),
+    openedAt: timestamp("opened_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("campaign_items_account_uq").on(t.campaignId, t.accountId),
+    index("campaign_items_queue_idx").on(t.campaignId, t.included, t.position),
+  ],
+);
+// ---------- end campaigns stream ----------

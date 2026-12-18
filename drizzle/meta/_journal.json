@@ -15,6 +15,48 @@
       "when": 1797552917355,
       "tag": "0001_sync_state",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797581703161,
+      "tag": "0002_swarm_drafts_ai_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797585126956,
+      "tag": "0003_calls_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797589916803,
+      "tag": "0004_business_drivers",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797593130360,
+      "tag": "0005_inbound_addin",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797597305111,
+      "tag": "0006_brave_wrecking_crew",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797599905875,
+      "tag": "0007_campaigns",
+      "breakpoints": true
     }
   ]
 }

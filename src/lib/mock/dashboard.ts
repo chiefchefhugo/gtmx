@@ -72,7 +72,7 @@ export const today: TodayData = {
     {
       id: "s1",
       accountId: "tammi-industrial",
-      signal: "Mandate",
+      signal: "Driver",
       org: "Tammi Industrial",
       who: "Laura Niemi, Head of AP",
       why: "German subsidiary must issue e-invoices from 2027. No contact in 5 months.",
@@ -124,6 +124,8 @@ export const today: TodayData = {
     { key: "proposal", label: "Proposal", hint: "Offer sent", count: 2 },
     { key: "won", label: "Won", hint: "Signed", count: 1 },
   ],
+  noReply: [], // stream: inbound
+  review: [],
 };
 
 export const accountsById: Record<string, { name: string; country: string; owner: string }> = {

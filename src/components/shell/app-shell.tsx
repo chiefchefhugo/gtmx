@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hint } from "../ui/hint";
+import { ToastProvider } from "../ui/toast";
+import { CommandPalette } from "../palette/command-palette";
 import { Icon } from "../ui/icon";
 import { NAV, navIndex } from "./nav";
+import { routeSkeleton } from "./route-skeleton";
+import { directionFor, skeletonShownFor } from "./page-transition";
+import { UserMenu } from "./user-menu";
+import { LogCallSheet } from "../calls/log-call-sheet";
+import { openLogCall } from "../calls/launch";
+import { DemoGuide, type DemoShell } from "../onboarding/demo-guide"; // onboarding stream
 
 type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
 
@@ -15,17 +23,57 @@ type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
  * Phone: four-tab bottom bar plus a voice button.
  * All movement is transform-only.
  */
+/** Phone tab bar: the call button sits in the middle slot, between the 2nd and 3rd tabs, so nothing floats over content. */
+const CALL_SLOT = 2;
+function tabSlot(i: number) {
+  return i < CALL_SLOT ? i : i + 1;
+}
+
 export function AppShell({
   children,
   badges = {},
   user,
+  demo = null,
 }: {
   children: ReactNode;
   badges?: Badges;
   user: { initials: string; name: string; meta: string };
+  /** onboarding stream: set only in a demo workspace (GTMX_DEMO=1). */
+  demo?: DemoShell | null;
 }) {
   const pathname = usePathname();
-  const active = navIndex(pathname);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // quality stream: instant feedback. Any in-app link click moves the tab underline and swaps in
+  // the destination's skeleton in the same frame, while the server renders the next screen.
+  // Cleared when the new path commits (or after 10s, e.g. a cancelled navigation).
+  const [pending, setPending] = useState<{ from: string; href: string } | null>(null);
+  const waiting = pending && pending.from === pathname ? pending.href : null;
+  const active = navIndex(waiting ?? pathname);
+  useEffect(() => {
+    // Capture phase: next/link calls preventDefault in its own handler, so we look before it does.
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      // Only app screens (downloads, /api and public pages keep their normal behaviour).
+      if (!routeSkeleton(url.pathname)) return;
+      setPending({ from: location.pathname, href: url.pathname });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setTimeout(() => setPending(null), 10_000);
+    return () => window.clearTimeout(t);
+  }, [waiting]);
+  const skeleton = waiting ? routeSkeleton(waiting) : null;
+  // The skeleton takes the slide; the real screen then fades in over it.
+  const skeletonDir = waiting ? directionFor(pathname, waiting) : "none";
+  useLayoutEffect(() => skeletonShownFor(skeleton ? waiting : null), [skeleton, waiting]);
   const mobileNav = NAV.filter((n) => n.mobile);
   const mobileActive = mobileNav.findIndex((n) => n === NAV[active]);
 
@@ -48,9 +96,20 @@ export function AppShell({
   }, [active]);
 
   return (
-    <div className="min-h-dvh">
+    <ToastProvider>
+    <div className="relative min-h-dvh">
+      {/* quality stream: skip link, first in tab order, visible on focus */}
+      <a
+        href="#content"
+        className="fixed top-2 left-2 z-[80] -translate-y-24 bg-ink px-4 py-3 font-semibold text-paper focus-visible:translate-y-0 print:hidden"
+      >
+        Skip to content
+      </a>
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      {/* calls stream: Log call sheet, opened from the mic buttons, account page and Today */}
+      <LogCallSheet />
       {/* Desktop top bar */}
-      <header className="sticky top-0 z-30 hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
+      <header className="sticky top-0 z-30 hidden print:!hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
         <Link href="/" className="flex items-center gap-2.5" aria-label="GTMx home">
           <span aria-hidden className="size-3.5 bg-signal" />
           <span className="font-display text-xl font-bold tracking-[-0.02em]">GTMx</span>
@@ -93,79 +152,104 @@ export function AppShell({
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link
-            href="/accounts"
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Meta+K Control+K"
             className="flex h-9 w-48 items-center gap-2 border border-rule bg-warm px-3 text-[13px] text-ink-3 transition-colors duration-(--duration-quick) hover:border-ink"
           >
             <Icon name="search" size={14} />
-            <span className="flex-1">Search</span>
-            <kbd className="font-sans text-[11px]">⌘K</kbd>
-          </Link>
-          <Hint label="Hold to talk" side="bottom">
+            <span className="flex-1 text-left">Search</span>
+            <kbd aria-hidden className="font-sans text-[11px]">⌘K</kbd>
+          </button>
+          <Hint label="Log a call" side="bottom">
             <button
               type="button"
-              aria-label="Voice note"
+              onClick={() => openLogCall()}
+              aria-label="Log a call"
               className="flex size-9 items-center justify-center border border-rule transition-colors duration-(--duration-quick) hover:border-ink"
             >
               <Icon name="mic" size={16} />
             </button>
           </Hint>
-          <Hint label={`${user.name} · ${user.meta}`} side="bottom">
-            <span className="flex size-8 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-paper">
-              {user.initials}
-            </span>
-          </Hint>
+          {/* m365 stream: avatar menu with Settings */}
+          <UserMenu user={user} />
         </div>
       </header>
 
-      <div className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
-
-      {/* Phone: voice button */}
-      <Hint
-        label="Hold to talk"
-        side="top"
-        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex lg:hidden"
-      >
+      {/* m365 stream: phone avatar menu (Settings), top right where the index line is empty */}
+      <div className="absolute top-[calc(0.25rem+env(safe-area-inset-top))] right-2 z-30 flex items-center gap-1 sm:right-4 lg:hidden print:hidden">
         <button
           type="button"
-          aria-label="Voice note"
-          className="flex size-14 items-center justify-center rounded-full bg-ink text-paper ring-2 ring-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
+          onClick={() => setPaletteOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Search"
+          className="flex size-11 items-center justify-center text-ink transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
         >
-          <Icon name="mic" size={24} />
+          <Icon name="search" size={20} />
         </button>
-      </Hint>
+        <UserMenu user={user} size="sm" />
+      </div>
+
+      <div id="content" tabIndex={-1} className="pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] outline-none lg:pt-0 lg:pb-0 print:!p-0">
+        {demo && <DemoGuide demo={demo} />}
+        {skeleton && (
+          <div className="page-enter" data-dir={skeletonDir}>
+            {skeleton}
+          </div>
+        )}
+        {/* Kept mounted (state survives a cancelled navigation), hidden while the skeleton shows. */}
+        <div className={skeleton ? "hidden" : "contents"}>
+          {children}
+        </div>
+      </div>
 
       {/* Phone: tab bar */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"
-        style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+        style={{ gridTemplateColumns: `repeat(${mobileNav.length + 1}, minmax(0, 1fr))` }}
       >
         <span
           aria-hidden
           className="pointer-events-none absolute -top-px left-0 flex h-0.5 justify-center transition-[transform,opacity] duration-(--duration-base) ease-(--ease-out)"
           style={{
-            width: `${100 / mobileNav.length}%`,
-            transform: `translate3d(${Math.max(mobileActive, 0) * 100}%, 0, 0)`,
+            width: `${100 / (mobileNav.length + 1)}%`,
+            transform: `translate3d(${tabSlot(Math.max(mobileActive, 0)) * 100}%, 0, 0)`,
             opacity: mobileActive < 0 ? 0 : 1,
           }}
         >
           <span className="h-full w-5 bg-signal" />
         </span>
-        {mobileNav.map((item, i) => (
+        {mobileNav.map((item, i) => [
+          i === CALL_SLOT && (
+            <button
+              key="log-call"
+              type="button"
+              onClick={() => openLogCall()}
+              aria-label="Log a call"
+              className="flex h-(--spacing-tabbar) items-center justify-center"
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-ink text-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95">
+                <Icon name="mic" size={22} />
+              </span>
+            </button>
+          ),
           <Link
             key={item.href}
             href={item.href}
             aria-current={i === mobileActive ? "page" : undefined}
-            className={`flex h-(--spacing-tabbar) flex-col items-center justify-center gap-1 text-[11px] tracking-[0.02em] ${
+            className={`flex h-(--spacing-tabbar) flex-col items-center justify-center gap-1 text-[11px] tracking-[0.02em] transition-opacity duration-(--duration-quick) active:opacity-60 ${
               i === mobileActive ? "font-semibold text-ink" : "font-medium text-ink-3"
             }`}
           >
             <Icon name={item.icon} />
             {item.label}
-          </Link>
-        ))}
+          </Link>,
+        ])}
       </nav>
     </div>
+    </ToastProvider>
   );
 }

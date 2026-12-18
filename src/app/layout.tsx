@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { ServiceWorker } from "@/components/shell/service-worker";
+import { inter, interTight } from "@/styles/fonts";
 
 export const metadata: Metadata = {
   title: { default: "GTMx", template: "%s · GTMx" },
@@ -8,6 +10,10 @@ export const metadata: Metadata = {
   applicationName: "GTMx",
   appleWebApp: { capable: true, title: "GTMx", statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // deploy: private workspace, never indexed (also robots.txt and the X-Robots-Tag header).
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
+  // quality stream: PNG touch icon for iOS home screen (SVG icons are ignored there).
+  icons: { apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
 };
 
 export const viewport: Viewport = {
@@ -19,8 +25,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${inter.variable} ${interTight.variable}`}>
+      <body>
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

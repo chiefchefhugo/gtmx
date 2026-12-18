@@ -1,3 +1,4 @@
+import { writeDraft } from "./stub/engine";
 import type { AiProvider, Classification, ClassifyInput, DraftInput, DraftOutput } from "./types";
 
 const MONTHS: Record<string, number> = {
@@ -50,30 +51,14 @@ function classifyRules(i: ClassifyInput): Classification {
   };
 }
 
-/** Offline stand-in. Clearly marked so a stub draft is never mistaken for a real one. */
+/** Offline stand-in. Drafts carry model "simulated" (shown as a quiet tag), never a text marker. */
 export const stubAi: AiProvider = {
   mode: "stub",
   async classify(input) {
     return classifyRules(input);
   },
   async draft(input: DraftInput): Promise<DraftOutput> {
-    if (input.facts.length === 0) return { status: "needs_research", missing: ["No stored facts for this account yet"], model: "stub" };
-    const fact = input.facts[0];
-    const first = input.contactName.split(" ")[0];
-    const fi = input.language === "fi";
-    const product = input.products[0];
-    const body = fi
-      ? `Hei ${first},\n\n${fact.claim}\n\n${product ? `${product.name}: ${product.oneLiner}` : ""}\n\nSopisiko lyhyt puhelu${input.slots?.length ? ` esimerkiksi ${input.slots.slice(0, 2).join(" tai ")}` : ""}?\n\n[STUB-LUONNOS]`
-      : `Hi ${first},\n\n${fact.claim}\n\n${product ? `${product.name}: ${product.oneLiner}` : ""}\n\nWould a short call work${input.slots?.length ? `, for example ${input.slots.slice(0, 2).join(" or ")}` : ""}?\n\n[STUB DRAFT]`;
-    return {
-      status: "ok",
-      subject: fi ? "Lyhyt kysymys" : "Quick question",
-      body,
-      angleUsed: "stub",
-      factIds: [fact.id],
-      pastInteractionsReferenced: [],
-      noteForSeller: "Stub draft: AI is not connected yet.",
-      model: "stub",
-    };
+    if (input.facts.length === 0) return { status: "needs_research", missing: ["No stored facts for this account yet"], model: "simulated" };
+    return writeDraft(input);
   },
 };

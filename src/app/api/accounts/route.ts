@@ -14,7 +14,8 @@ const Query = z.object({
   ownerId: z.uuid().optional(),
   status: z.enum(S.accountStatus.enumValues).optional(),
   starred: qBool.optional(),
-  sort: z.enum(["name", "recent", "mandate"]).optional(),
+  driverId: z.uuid().optional(),
+  sort: z.enum(["name", "recent", "driver", "mandate"]).transform((v) => (v === "mandate" ? "driver" : v)).optional(),
   cursor: z.string().max(500).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });

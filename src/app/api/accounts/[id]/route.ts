@@ -27,6 +27,8 @@ const Patch = z
     starred: z.boolean(),
     hqCountry: z.string().trim().max(60).nullable(),
     sizeBand: z.string().max(40).nullable(),
+    /** stream: inbound. Business days before "No reply" (null = the global default in Settings). */
+    noReplyDays: z.number().int().min(1).max(30).nullable(),
   })
   .partial()
   .strict();

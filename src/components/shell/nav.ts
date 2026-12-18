@@ -24,6 +24,8 @@ export const NAV: NavItem[] = [
 /** Index of the nav section a path belongs to, or -1. */
 export function navIndex(pathname: string): number {
   if (pathname === "/") return 0;
+  // polish stream: campaigns are batch drafting, so they live under 03 Drafts.
+  if (pathname === "/campaigns" || pathname.startsWith("/campaigns/")) return NAV.findIndex((n) => n.href === "/drafts");
   return NAV.findIndex((n) => n.href !== "/" && (pathname === n.href || pathname.startsWith(n.href + "/")));
 }
 
