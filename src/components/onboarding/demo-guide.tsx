@@ -87,9 +87,12 @@ export function DemoGuide({ demo }: { demo: DemoShell }) {
     <>
       {pathname === "/" && !dismissed && (
         <div role="region" aria-label="Demo workspace" className="border-b border-rule bg-warm print:hidden">
-          <div className="mx-auto flex min-h-11 w-full max-w-[85rem] items-center gap-x-4 px-5 text-small text-ink-2 max-lg:pr-28 sm:px-8 lg:px-10">
-            <p className="min-w-0 flex-1 py-2">
-              <span className="font-semibold text-ink">Demo workspace</span>
+          <div className="mx-auto flex min-h-11 w-full max-w-[85rem] items-center gap-x-4 px-5 text-small text-ink-2 max-lg:pr-24 sm:px-8 lg:px-10">
+            {/* polish stream: one line on a 393px phone ("Demo · AI simulated"), the full sentence from sm up. */}
+            <p className="min-w-0 flex-1 truncate py-2 whitespace-nowrap">
+              <span className="font-semibold text-ink">
+                Demo<span className="max-sm:hidden"> workspace</span>
+              </span>
               <span className="max-sm:hidden"> · {demo.accounts.toLocaleString("en-GB")} invented accounts</span> · AI simulated
             </p>
             <button
@@ -99,7 +102,7 @@ export function DemoGuide({ demo }: { demo: DemoShell }) {
               aria-haspopup="dialog"
               className="flex h-11 shrink-0 items-center gap-2 font-semibold text-ink underline-offset-4 hover:underline"
             >
-              Try this{count && <span className="font-normal text-ink-3 tabular">{count}</span>}
+              Try this{count && <span className="font-normal text-ink-3 tabular max-sm:hidden">{count}</span>}
             </button>
             <button
               type="button"

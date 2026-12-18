@@ -9,7 +9,7 @@ import { Hint } from "../ui/hint";
 import { Empty, EmptyLink } from "../ui/section";
 
 const tagStyle: Record<DueItem["tag"], string> = {
-  Overdue: "text-signal",
+  Overdue: "text-ink", // polish stream: red stays for the date numeral and the ink panel on Today (three reds a page)
   Warm: "text-ink",
   Promised: "text-ink-3",
   Nurture: "text-ink-3",
@@ -88,9 +88,9 @@ export function DueList({ items, compact = false }: { items: DueItem[]; compact?
             href={`/accounts/${d.accountId}`}
             className="row-mark grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4 px-3 py-4 sm:grid-cols-[4.75rem_minmax(0,1fr)_auto] sm:gap-5"
           >
-            <span className={`flex flex-col leading-none ${d.overdue ? "text-signal" : "text-ink"}`}>
+            <span className="flex flex-col leading-none text-ink">
               <span className="font-display text-[1.625rem] font-semibold tracking-[-0.03em] tabular">{d.big}</span>
-              <span className="mt-1 text-[11px] font-semibold tracking-[0.1em] uppercase">{d.unit}</span>
+              <span className={`mt-1 text-[11px] font-semibold tracking-[0.1em] uppercase ${d.overdue ? "text-ink" : "text-ink-3"}`}>{d.unit}</span>
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-semibold">

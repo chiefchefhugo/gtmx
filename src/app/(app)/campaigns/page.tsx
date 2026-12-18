@@ -19,7 +19,7 @@ export default async function CampaignsPage() {
   const live = campaigns.filter((c) => c.campaign.status !== "done");
   const done = campaigns.filter((c) => c.campaign.status === "done");
   return (
-    <Page section="Campaigns" meta={`${live.length} running · ${done.length} done`} title="Campaigns">
+    <Page index={3} section="Campaigns" meta={`${live.length} running · ${done.length} done`} title="Campaigns">
       <p className="-mt-4 max-w-2xl text-[1.0625rem] text-ink-2">
         Reach everyone a business driver affects. GTMx picks the best person at each account, writes one message at a time as you open it, and keeps every message different. You send each one yourself.
       </p>
@@ -28,18 +28,19 @@ export default async function CampaignsPage() {
           <ol className="stagger">
             {[...live, ...done].map(({ campaign: c, driverName, progress: p }, i) => (
               <li key={c.id} className="border-b border-rule" style={{ "--i": i } as CSSProperties}>
-                <Link href={`/campaigns/${c.id}`} className="row-mark grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-3 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]">
+                <Link href={`/campaigns/${c.id}`} className="row-mark grid min-h-11 grid-cols-1 items-center gap-x-6 gap-y-2 px-3 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]">
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="micro">
-                      {STATUS_LABELS[c.status]} · {driverName ?? "Custom audience"}
+                      {STATUS_LABELS[c.status]}
+                      {driverName !== c.name && ` · ${driverName ?? "Custom audience"}`}
                     </span>
                     <span className="truncate font-display text-[1.375rem] leading-tight font-semibold tracking-[-0.02em]">{c.name}</span>
                   </span>
-                  <span aria-hidden className="flex h-1.5 bg-wash max-md:col-span-2 max-md:row-start-2">
+                  <span aria-hidden className="flex h-1.5 bg-wash">
                     <span className="h-full bg-ink" style={{ width: `${p.total ? (p.sent / p.total) * 100 : 0}%` }} />
                     <span className="h-full bg-bar-3" style={{ width: `${p.total ? (p.skipped / p.total) * 100 : 0}%` }} />
                   </span>
-                  <span className="text-right text-small font-semibold tabular max-md:col-start-2 max-md:row-start-1">{progressLine(p)}</span>
+                  <span className="text-small font-semibold tabular md:text-right">{progressLine(p)}</span>
                 </Link>
               </li>
             ))}

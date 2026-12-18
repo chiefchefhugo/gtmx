@@ -216,7 +216,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="palette-panel absolute inset-0 flex flex-col bg-paper sm:inset-x-auto sm:top-[12vh] sm:left-1/2 sm:max-h-[min(34rem,76vh)] sm:w-[40rem] sm:-translate-x-1/2 sm:border sm:border-ink sm:shadow-[0_16px_48px_rgba(10,10,10,0.18)]"
+        className="palette-panel absolute inset-0 flex flex-col bg-paper pt-[env(safe-area-inset-top)] sm:pt-0 sm:inset-x-auto sm:top-[12vh] sm:left-1/2 sm:max-h-[min(34rem,76vh)] sm:w-[40rem] sm:-translate-x-1/2 sm:border sm:border-ink sm:shadow-[0_16px_48px_rgba(10,10,10,0.18)]"
       >
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-ink px-4">
           <Icon name="search" size={18} />
@@ -272,11 +272,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                           aria-selected={on}
                           onMouseMove={() => active !== i && setActive(i)}
                           onClick={() => choose(item)}
-                          className={`relative flex min-h-11 cursor-pointer items-baseline justify-between gap-4 px-4 py-2.5 ${on ? "bg-wash" : ""}`}
+                          className={`relative flex min-h-11 cursor-pointer flex-col justify-center gap-0.5 px-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 ${on ? "bg-wash" : ""}`}
                         >
                           {on && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 bg-signal" />}
                           <span className="min-w-0 truncate font-semibold">{item.label}</span>
-                          {item.hint && <span className="hidden min-w-0 max-w-[45%] truncate text-small text-ink-3 sm:block">{item.hint}</span>}
+                          {item.hint && <span className="min-w-0 truncate text-small text-ink-3 sm:max-w-[45%]">{item.hint}</span>}
                         </li>
                       );
                     })}

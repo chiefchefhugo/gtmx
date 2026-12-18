@@ -27,7 +27,8 @@ export function BriefActions({ text, markdown, filename }: { text: string; markd
     URL.revokeObjectURL(url);
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 print:hidden">
+    // polish stream: two equal buttons on a phone, the download as a quiet line under them, flush left.
+    <div className="grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap print:hidden">
       <Button variant="primary" onClick={() => {
           trackMilestone("brief_export");
           window.print();
@@ -37,7 +38,7 @@ export function BriefActions({ text, markdown, filename }: { text: string; markd
       <Button onClick={copy} aria-live="polite">
         {copied ? "Copied" : "Copy as email"}
       </Button>
-      <Button variant="quiet" onClick={download}>
+      <Button variant="quiet" onClick={download} className="max-sm:col-span-2 max-sm:justify-self-start max-sm:px-0 max-sm:hover:bg-transparent">
         Download .md
       </Button>
     </div>

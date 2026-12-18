@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Page } from "@/components/shell/page";
+import { BackLink, Page } from "@/components/shell/page";
 import { Hint } from "@/components/ui/hint";
 import { Empty, EmptyLink, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
@@ -46,9 +46,7 @@ export default async function AccountPage({ params }: Props) {
   return (
     <Page index={2} section="Accounts · Dossier" meta={[a.industry, a.hqCountry].filter(Boolean).join(" · ") || undefined}>
       <header className="flex flex-col gap-4">
-        <Link href="/accounts" className="micro self-start hover:text-ink">
-          ← Accounts
-        </Link>
+        <BackLink href="/accounts">Accounts</BackLink>
         <h1 className="max-w-5xl font-display text-[3rem] leading-[0.92] font-semibold tracking-[-0.045em] sm:text-[5.5rem]">{a.name}</h1>
         {/* calls stream: entry points */}
         <div className="flex flex-wrap gap-3">
@@ -162,7 +160,7 @@ export default async function AccountPage({ params }: Props) {
               <ul>
                 {a.contacts.slice(0, 12).map((c) => (
                   <li key={c.id} className="flex flex-col border-b border-rule">
-                    <div className="flex items-center justify-between gap-3 py-2.5">
+                    <PrivacyControls contactId={c.id} fullName={c.fullName}>
                     <span className="flex min-w-0 flex-col">
                       <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>
                         {c.fullName}
@@ -185,8 +183,7 @@ export default async function AccountPage({ params }: Props) {
                         </Link>
                       </Hint>
                     )}
-                    </div>
-                    <PrivacyControls contactId={c.id} fullName={c.fullName} />
+                    </PrivacyControls>
                   </li>
                 ))}
               </ul>

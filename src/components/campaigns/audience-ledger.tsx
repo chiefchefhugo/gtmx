@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { countryLabel, EXCLUSION_LABELS, type AudiencePreview, type AudienceRow, type AudienceSpec, type ExclusionCode } from "@/server/campaigns/constants";
@@ -176,9 +175,6 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
             {busy ? "Starting…" : `Start with ${count} ${count === 1 ? "person" : "people"}`}
           </Button>
         </div>
-        <Link href="/campaigns" className="micro flex min-h-11 items-center hover:text-ink max-lg:hidden">
-          ← All campaigns
-        </Link>
       </aside>
     </div>
   );

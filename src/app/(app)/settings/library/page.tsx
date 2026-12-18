@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Page } from "@/components/shell/page";
 import { Library } from "@/components/library/library";
 import type { ProductDTO } from "@/components/library/form";
@@ -15,10 +14,7 @@ export default async function LibraryPage() {
   const db = await getDb();
   const [items, drivers] = await Promise.all([listProducts(db), listDrivers(db, { activeOnly: true })]);
   return (
-    <Page index={7} section="Settings · Product library" meta="What you sell, who it fits, how you answer" title="Library">
-      <Link href="/settings" className="micro -mt-4 self-start hover:text-ink">
-        ← Settings
-      </Link>
+    <Page index={7} section="Settings · Product library" meta="What you sell, who it fits, how you answer" back={{ href: "/settings", label: "Settings" }} title="Library">
       <Library initial={JSON.parse(JSON.stringify(items)) as ProductDTO[]} drivers={drivers.map((d) => ({ id: d.id, name: d.name, label: categoryLabel(d) }))} />
     </Page>
   );

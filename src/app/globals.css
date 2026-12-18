@@ -157,3 +157,23 @@ html[data-offline] #content :is(button, input, textarea, select, [role="button"]
   opacity: 0.45;
 }
 /* ---- end quality stream ---- */
+
+/* ---- polish stream ---- */
+/* Swipeable rows (Settings sections on a phone) without a scrollbar track. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Big display titles break into even lines ("Germany / e-invoicing", not "Germany e- / invoicing"). */
+@layer base {
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+/* ---- end polish stream ---- */

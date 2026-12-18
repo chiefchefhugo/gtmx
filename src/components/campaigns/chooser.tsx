@@ -8,6 +8,8 @@ import { Section } from "../ui/section";
 const date = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 const away = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : d < 60 ? `in ${d} days` : d < 730 ? `in ${Math.round(d / 30.4)} months` : `in ${(d / 365.25).toFixed(1)} years`);
 
+const when = (d: { date: string | null; daysAway: number | null }) => (d.date ? `${date.format(new Date(d.date))} · ${away(d.daysAway ?? 0)}` : "Ongoing");
+
 function Chip({ name, value, children, checked }: { name: string; value: string; children: ReactNode; checked?: boolean }) {
   return (
     <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 border border-line px-3 text-small font-medium text-ink-2 transition-colors duration-(--duration-quick) hover:border-ink hover:text-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
@@ -51,8 +53,10 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
                   className="row-mark grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-3 py-3"
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
+                    {/* polish stream: the date moves to the count line on a phone, so the label never cuts it off. */}
                     <span className="micro truncate">
-                      {d.label} · {d.date ? `${date.format(new Date(d.date))} · ${away(d.daysAway ?? 0)}` : "Ongoing"}
+                      {d.label}
+                      <span className="max-sm:hidden"> · {when(d)}</span>
                     </span>
                     <span className="truncate font-display text-[1.25rem] leading-tight font-semibold tracking-[-0.02em]">{d.name}</span>
                   </span>
@@ -65,6 +69,7 @@ export function CampaignChooser({ options, error }: { options: AudienceOptions; 
                   <span className="sr-only">{d.accounts} accounts</span>
                   <span aria-hidden className="col-span-2 -mt-1 text-[11px] text-ink-3 tabular">
                     {d.accounts.toLocaleString("en-GB")} {d.accounts === 1 ? "account" : "accounts"}
+                    <span className="sm:hidden"> · {when(d)}</span>
                   </span>
                 </Link>
               </li>

@@ -179,7 +179,7 @@ export function AppShell({
       </header>
 
       {/* m365 stream: phone avatar menu (Settings), top right where the index line is empty */}
-      <div className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-2 z-30 flex items-center gap-1 sm:right-4 lg:hidden print:hidden">
+      <div className="absolute top-[calc(0.25rem+env(safe-area-inset-top))] right-2 z-30 flex items-center gap-1 sm:right-4 lg:hidden print:hidden">
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
@@ -192,7 +192,7 @@ export function AppShell({
         <UserMenu user={user} size="sm" />
       </div>
 
-      <div id="content" tabIndex={-1} className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] outline-none lg:pb-0 print:!pb-0">
+      <div id="content" tabIndex={-1} className="pt-[env(safe-area-inset-top)] pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] outline-none lg:pt-0 lg:pb-0 print:!p-0">
         {demo && <DemoGuide demo={demo} />}
         {skeleton && (
           <div className="page-enter" data-dir={skeletonDir}>

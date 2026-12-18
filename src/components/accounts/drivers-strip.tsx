@@ -69,23 +69,25 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
                   replace
                   scroll={false}
                   aria-current={sel ? "true" : undefined}
-                  className={`row-mark grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_3.5rem_12rem_minmax(0,1.3fr)] md:gap-y-0.5 ${sel ? "bg-wash" : ""}`}
+                  className={`row-mark grid min-h-11 w-full grid-cols-1 items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_3.5rem_12rem_minmax(0,1.3fr)] md:gap-y-0.5 ${sel ? "bg-wash" : ""}`}
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="micro truncate">{r.label}</span>
                     <span className="truncate font-display text-[1.1875rem] leading-tight font-semibold tracking-[-0.02em] md:text-[1.3125rem]">{r.name}</span>
                   </span>
-                  <span aria-hidden className="block h-3 max-md:col-span-2 max-md:row-start-2 md:h-4">
+                  <span aria-hidden className="block h-3 max-md:h-2 md:h-4">
                     <span className={`block h-full origin-left ${near ? "bg-signal" : "bg-ink"}`} style={{ width: `${Math.max(2, (r.accounts / max) * 100)}%` }} />
                   </span>
-                  <span className="text-right text-body font-semibold tabular max-md:col-start-2 max-md:row-start-1 md:col-start-3" aria-label={`${r.accounts} accounts`}>
+                  <span className="text-right text-body font-semibold tabular max-md:hidden md:col-start-3" aria-label={`${r.accounts} accounts`}>
                     {r.accounts.toLocaleString("en-GB")}
                   </span>
-                  <span className={`tabular whitespace-nowrap text-small font-semibold max-md:col-span-2 md:text-body ${near ? "text-signal" : ""}`}>
+                  <span className="tabular whitespace-nowrap text-small font-semibold md:text-body">
                     {r.date ? date.format(new Date(r.date)) : "Ongoing"}
                     {r.daysAway !== null && <span className="ml-2 font-normal text-ink-3">{away(r.daysAway)}</span>}
+                    {/* polish stream: on a phone the count joins this line, so the right edge holds only Reach. */}
+                    <span className="font-normal text-ink-3 md:hidden"> · {r.accounts.toLocaleString("en-GB")} accounts</span>
                   </span>
-                  <span className="truncate text-small text-ink-3 max-md:col-span-2">
+                  <span className="truncate text-small text-ink-3">
                     {r.phase ?? r.description ?? ""}
                     {r.confidence === "to_confirm" && (
                       <span className="ml-1.5 border border-line px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ink-2">To confirm</span>

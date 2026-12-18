@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BriefActions } from "@/components/briefs/actions";
 import { briefFilename, briefToMarkdown, briefToText } from "@/components/briefs/format";
+import { BackLink, IndexLine } from "@/components/shell/page";
 import { PeriodSwitch } from "@/components/briefs/period-switch";
 import { BriefSheet } from "@/components/briefs/sheet";
 import { getDb } from "@/server/db/client";
@@ -22,11 +22,10 @@ export default async function OwnerBriefPage({ params, searchParams }: Props) {
   if (!brief) notFound();
   const by = sender.firstName ?? "GTMx";
   return (
-    <main className="mx-auto flex w-full max-w-[85rem] flex-col gap-6 px-5 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-10 print:p-0">
+    <main className="mx-auto flex w-full max-w-[85rem] flex-col gap-8 px-5 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-10 print:p-0">
+      <IndexLine index={6} section={`Briefs · ${brief.owner.name}`} />
       <div className="flex flex-col gap-5 print:hidden">
-        <Link href={`/briefs?period=${brief.period.kind}`} className="micro inline-flex h-11 items-center hover:text-ink">
-          Briefs
-        </Link>
+        <BackLink href={`/briefs?period=${brief.period.kind}`}>Briefs</BackLink>
         <PeriodSwitch base={`/briefs/${ownerId}`} kind={brief.period.kind} from={sp.from} to={sp.to} />
         <BriefActions text={briefToText(brief, by)} markdown={briefToMarkdown(brief, by)} filename={briefFilename(brief)} />
       </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LogCallButton } from "@/components/calls/launch";
-import { Page } from "@/components/shell/page";
+import { BackLink, Page } from "@/components/shell/page";
 import { getDb } from "@/server/db/client";
 import { getPreCallBrief, type PreCallBrief } from "@/server/calls/brief";
 import { isUuid } from "@/server/http";
@@ -43,9 +43,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
   return (
     <Page index={2} section="Accounts · Pre-call brief" meta={[b.account.industry, b.account.hqCountry].filter(Boolean).join(" · ") || undefined}>
       <header className="flex flex-col gap-4">
-        <Link href={`/accounts/${b.account.id}`} className="micro flex h-11 items-center self-start hover:text-ink">
-          ← {b.account.name}
-        </Link>
+        <BackLink href={`/accounts/${b.account.id}`}>{b.account.name}</BackLink>
         <h1 className="font-display text-[2.5rem] leading-[0.95] font-semibold tracking-[-0.04em] sm:text-[4rem]">{b.account.name}</h1>
         <div className="flex flex-wrap gap-3">
           <LogCallButton accountId={b.account.id} accountName={b.account.name} contactId={b.who?.contactId} className="bg-ink text-paper hover:bg-ink-2">
