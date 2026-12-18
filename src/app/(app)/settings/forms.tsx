@@ -273,3 +273,41 @@ export function SecuritySection({ hasPassphrase, authOn }: { hasPassphrase: bool
     </div>
   );
 }
+
+/** stream: inbound. Follow-ups: the global "No reply" gap in business days (accounts can override). */
+export function FollowUpsForm({ initial }: { initial: number }) {
+  const [days, setDays] = useState(initial);
+  const [r, setR] = useState<Result>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const res = await send("/api/settings/followups", "PUT", { noReplyDays: days });
+    setBusy(false);
+    setR(res.ok ? { ok: true, message: "Saved." } : { ok: false, message: res.error ?? "Could not save." });
+  }
+  return (
+    <form onSubmit={save} className="flex flex-col gap-4">
+      <Field label="Remind me after" hint="Working days (Monday to Friday, London) with no reply to your email. An account can set its own.">
+        <span className="flex items-center gap-3">
+          <input
+            className={`${input} w-24 tabular`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={30}
+            value={days}
+            onChange={(e) => setDays(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
+          />
+          <span className="text-ink-2">working days</span>
+        </span>
+      </Field>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" disabled={busy}>
+          Save follow-ups
+        </Button>
+        <Status r={r} />
+      </div>
+    </form>
+  );
+}

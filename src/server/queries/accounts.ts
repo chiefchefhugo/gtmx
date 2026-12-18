@@ -168,7 +168,7 @@ export async function getTimeline(
 }
 
 export type AccountPatch = Partial<
-  Pick<typeof S.accounts.$inferInsert, "name" | "website" | "industry" | "description" | "status" | "ownerId" | "tags" | "notes" | "starred" | "hqCountry" | "sizeBand">
+  Pick<typeof S.accounts.$inferInsert, "name" | "website" | "industry" | "description" | "status" | "ownerId" | "tags" | "notes" | "starred" | "hqCountry" | "sizeBand" | "noReplyDays">
 >;
 
 export async function updateAccount(db: Db, id: string, patch: AccountPatch) {

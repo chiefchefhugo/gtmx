@@ -49,3 +49,14 @@ Changes to the stack in the build brief are recorded here with the reason.
 - **Why:** Hugo: the mandates are an example of what he sells and what drives his buyers, not the product. GTMx will be sold to boutique sales firms selling anything, so the core concept has to be generic. Hugo's EU e-invoicing mandate table survives as the first preset, installed on first run.
 - **Kept for compatibility:** trigger type `mandate` (old rows stay valid, nothing reads them), column `accounts.mandate_score` (driver exposure), `?sort=mandate`, angle id `mandate` on old drafts (labelled as the driver angle). `/api/mandates` was removed (nothing used it); use `/api/drivers`.
 <!-- end drivers -->
+
+<!-- stream: inbound -->
+## 2026-12-18: Inbound mail is sanitised before any AI reads it (critic S-1)
+- **What:** `src/server/security/inbound.ts` turns every inbound email into visible text (htmlparser2, added as a dependency: a small, widely used streaming HTML parser; regex-only stripping breaks on nesting and unclosed tags). Hidden elements (inline style, simple `<style>` class rules, `hidden`, `aria-hidden`), comments, scripts, zero-width/tag/bidi characters and long base64/hex runs are removed and recorded on the interaction. Graph mail is now fetched as HTML, because Graph's own text conversion keeps text hidden by styling.
+- **Injection:** EN + FI phrase rules (instructions to an AI, system prompt, forward this, bank/IBAN changes) mark mail `suspicious`: it goes to the Review tray, is classified by the offline rules (the model never sees it), adds no memory line or key date and is left out of draft context until reviewed. All untrusted text reaches the model between `<<<UNTRUSTED_DATA>>>` delimiters and every system prompt says it is data.
+- **Guard:** `guardInboundChanges` — contact email/phone, payment details, owner and stage are never changed from mail without a confirm in the Review tray (today mail never changed owner or stage; contact detail requests are now detected and proposed). Memory, key dates and follow-ups from clean mail still apply at once.
+
+## 2026-12-18: No reply reminders, drafted on open (critic S-2)
+- Computed, not stored: the latest outbound email per thread with no non-OOO reply after N London business days (weekends skipped; UK bank holidays not yet). Exclusions: do-not-contact, bounced/left, last reply not-now/unsubscribe, an open future key date for the person, a newer email to them, won/lost or paused/customer accounts. Snooze/stop per thread in `followup_reminders`.
+- The follow-up draft is generated only when "Write follow-up" opens the Letter (no AI spend on ignored reminders). The draft input carries `replyTo` (subject, body, opening); the prompt asks for 40-90 words, one new point (driver update or proof point), and the opening gate forbids reusing the original opening. "No reply" also adds up to 8 points to the next-best-move score.
+<!-- end stream: inbound -->

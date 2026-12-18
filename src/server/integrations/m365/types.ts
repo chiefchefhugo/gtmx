@@ -17,6 +17,8 @@ export type MailMessage = {
   subject: string;
   /** New text only, without quoted history (Graph uniqueBody). */
   uniqueBody: string;
+  /** stream: inbound. "html" when uniqueBody is raw HTML (Graph mode); the ingest sanitiser turns it into visible text. */
+  uniqueBodyType?: "html" | "text";
   bodyPreview: string;
   inReplyTo?: string;
   isAutoReply?: boolean;

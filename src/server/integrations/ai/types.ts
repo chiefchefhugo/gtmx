@@ -83,6 +83,9 @@ export type DraftInput = {
   formality?: "formal" | "informal";
   /** false marks a batch/background draft, refused first when the monthly budget is spent. */
   essential?: boolean;
+  // stream: inbound. Follow-up to an email of the seller's that got no reply (No reply on Today).
+  /** The unanswered email. The draft refers to it naturally, adds one new point and never repeats its opening. */
+  replyTo?: { id: string; date: string; subject: string; body: string; opening: string; businessDaysAgo: number };
 };
 
 export type DraftOutput =

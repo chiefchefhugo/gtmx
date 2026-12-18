@@ -20,6 +20,8 @@ export type MemoryUpdate = {
   body?: string | null;
   /** Dates the classifier found (already resolved). Merged with the deterministic extractor. */
   datesMentioned?: KeyDate[];
+  /** stream: inbound. Record the memory line only; the key date waits for review. */
+  noKeyDate?: boolean;
 };
 
 export function memoryEntry(u: Pick<MemoryUpdate, "occurredAt" | "direction" | "who" | "summary" | "category">): string {
@@ -54,7 +56,7 @@ export async function updateAccountMemory(db: Db, u: MemoryUpdate): Promise<{ me
 
   const dates = mergeDates(u.datesMentioned ?? [], `${u.subject ?? ""}\n${u.body ?? ""}`, u.occurredAt);
   let keyDateId: string | null = null;
-  if (u.direction === "inbound" && DATE_CATEGORIES.has(u.category) && dates.length) {
+  if (!u.noKeyDate && u.direction === "inbound" && DATE_CATEGORIES.has(u.category) && dates.length) {
     const [existing] = await db
       .select({ id: S.keyDates.id })
       .from(S.keyDates)

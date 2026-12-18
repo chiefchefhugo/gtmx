@@ -22,6 +22,8 @@ export type GenerateOptions = {
   angle?: string | null;
   steer?: string | null;
   slots?: string[];
+  /** stream: inbound. Follow up this unanswered outbound email (No reply). */
+  replyTo?: string | null;
   threshold?: number;
   now?: Date;
 };
@@ -62,7 +64,7 @@ export async function generateDraft(db: Db, o: GenerateOptions): Promise<Generat
   const language = o.language ?? (existing?.language === "fi" ? "fi" : existing?.language === "en" ? "en" : undefined);
   const angle = o.angle !== undefined ? o.angle : (existing?.angle ?? null);
 
-  const a = await assembleDraftInput(db, { contactId, channel, language, angle, steer: o.steer, slots: o.slots, now: o.now });
+  const a = await assembleDraftInput(db, { contactId, channel, language, angle, steer: o.steer, slots: o.slots, now: o.now, replyToInteractionId: o.replyTo });
   const prior = existing
     ? await db.select().from(S.draftVersions).where(eq(S.draftVersions.draftId, existing.id)).orderBy(desc(S.draftVersions.n))
     : [];

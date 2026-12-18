@@ -83,3 +83,15 @@ All routes below except sign-in/setup/microsoft/callback need a session when the
 
 Pages: `/accounts/:id/brief` is the one-screen pre-call brief. `opportunity_stage_history` (from, to, at, reason) is written on every stage change; `getAccountStageHistory` / `getOpportunityHistory` in `src/server/queries/stageHistory.ts`.
 <!-- end stream: calls -->
+
+<!-- stream: inbound -->
+| Method | Path | What |
+| --- | --- | --- |
+| GET | `/api/review` | Review tray rows, now with `reviewReason`, `inboundSecurity` (stripped counts, flags, `suspicious`, `reasons`, pending `proposals`) and `accountName` |
+| POST | `/api/review` | `{ interactionId, accountId?, accept?: field[], dismiss? }`: link and confirm proposals (`memory`, `key_date`, `follow_up`, `do_not_contact`, `contact_email`, `contact_phone`); every other pending proposal is rejected. `payment`/`owner`/`stage` are never applied from mail |
+| GET/PUT | `/api/settings/followups` | `{ noReplyDays }` (1-30 business days, default 5) |
+| PATCH | `/api/accounts/:id` | also accepts `noReplyDays` (null = global default) |
+| POST | `/api/drafts` | also accepts `replyTo` (interaction id of the unanswered email): follow-up angle with that email as context |
+
+Pages: Today shows "No reply" (Write follow-up → `/drafts/new?contactId=…&angle=follow_up&replyTo=…`, drafted only on open; Snooze 3 days; Stop reminding) and "Review" (held mail with its reason). The account timeline marks "Hidden text removed" and "In review".
+<!-- end stream: inbound -->

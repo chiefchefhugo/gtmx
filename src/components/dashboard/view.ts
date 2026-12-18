@@ -196,5 +196,33 @@ export function toTodayView(d: Dashboard, now = new Date(), ownerName?: string):
     })),
     calls,
     pipeline,
+    // stream: inbound
+    noReply: (d.noReply ?? []).map((n) => ({
+      id: n.threadKey,
+      interactionId: n.interactionId,
+      accountId: n.accountId,
+      contactId: n.contactId,
+      who: n.contactName,
+      org: n.accountName,
+      subject: n.subject?.trim() || "(no subject)",
+      days: n.businessDays,
+      sent: dayMonth.format(toDate(n.sentAt)),
+      href: `/drafts/new?contactId=${n.contactId}&angle=follow_up&replyTo=${n.interactionId}`,
+    })),
+    review: (d.review ?? []).map((r) => ({
+      id: r.id,
+      accountId: r.accountId,
+      org: r.accountName ?? "Unmatched sender",
+      subject: r.subject?.trim() || "(no subject)",
+      when: dayMonth.format(toDate(r.occurredAt)),
+      reason: r.reason,
+      suspicious: r.suspicious,
+      hiddenRemoved: r.hiddenRemoved,
+      safe: r.proposals.filter((p) => ["memory", "key_date", "follow_up", "do_not_contact"].includes(p.field)).map((p) => p.field),
+      contactChanges: r.proposals
+        .filter((p): p is typeof p & { field: "contact_email" | "contact_phone"; value: string } => (p.field === "contact_email" || p.field === "contact_phone") && !!p.value)
+        .map((p) => ({ field: p.field, value: p.value, label: p.field === "contact_email" ? `Use ${p.value}` : `Use ${p.value}` })),
+      payment: r.proposals.some((p) => p.field === "payment"),
+    })),
   };
 }

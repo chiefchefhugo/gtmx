@@ -81,22 +81,14 @@ type GMessage = {
 const addr = (a?: GAddress): MailAddress | null =>
   a?.emailAddress?.address ? { name: a.emailAddress.name || undefined, address: a.emailAddress.address } : null;
 
-/** Very small HTML-to-text fallback, used only if Graph ignores the text body preference. */
-function textOf(body?: { contentType?: string; content?: string }): string | undefined {
+/**
+ * stream: inbound. The body is fetched as HTML on purpose: Graph's own text conversion keeps
+ * text hidden by styling (white-on-white, display:none), which is exactly what prompt-injection
+ * mail relies on. src/server/security/inbound.ts turns the raw HTML into visible text at ingest.
+ */
+function bodyOf(body?: { contentType?: string; content?: string }): { text: string; type: "html" | "text" } | undefined {
   if (!body?.content) return undefined;
-  if (body.contentType?.toLowerCase() !== "html") return body.content.trim();
-  return body.content
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return { text: body.content, type: body.contentType?.toLowerCase() === "html" ? "html" : "text" };
 }
 
 export function toMailMessage(m: GMessage): MailMessage | null {
@@ -113,7 +105,8 @@ export function toMailMessage(m: GMessage): MailMessage | null {
     ccRecipients: (m.ccRecipients ?? []).map(addr).filter((x): x is MailAddress => !!x),
     sentDateTime: m.sentDateTime ?? m.receivedDateTime ?? new Date(0).toISOString(),
     subject,
-    uniqueBody: textOf(m.uniqueBody) ?? m.bodyPreview ?? "",
+    uniqueBody: bodyOf(m.uniqueBody)?.text ?? m.bodyPreview ?? "",
+    uniqueBodyType: bodyOf(m.uniqueBody)?.type ?? "text",
     bodyPreview: m.bodyPreview ?? "",
     isAutoReply: /^(automatic reply|autoreply|out of office|automaattinen vastaus)\b/i.test(subject) || undefined,
   };
@@ -174,7 +167,7 @@ export function createGraphM365(deps: GraphDeps): M365Provider & { profile(): Pr
     for (let page = 0; url; page++) {
       if (page > 2000) throw new GraphError(500, "tooManyPages", "Delta paging did not terminate");
       const body: { value?: GMessage[]; "@odata.nextLink"?: string; "@odata.deltaLink"?: string } = await call(url, {
-        headers: { Prefer: 'outlook.body-content-type="text", odata.maxpagesize=50' },
+        headers: { Prefer: 'outlook.body-content-type="html", odata.maxpagesize=50' },
       });
       for (const m of body.value ?? []) {
         const mm = toMailMessage(m);

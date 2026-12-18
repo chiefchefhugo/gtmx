@@ -91,7 +91,61 @@ function pickFact(input: DraftInput, angle: string) {
   return pick;
 }
 
+/**
+ * stream: inbound. Follow-up to an unanswered email: names the earlier note naturally, adds one
+ * new point (a driver update, else a product proof point, else a fresh fact), stays short and
+ * never reuses the earlier opening.
+ */
+function stubFollowUp(input: DraftInput, r: NonNullable<DraftInput["replyTo"]>): DraftOutput {
+  const fi = input.language === "fi";
+  const v = input.variation ?? 0;
+  const first = input.contactName.split(" ")[0];
+  const acc = input.accountName ?? "your team";
+  const sender = input.senderName ?? "Hugo";
+  const marker = fi ? "[STUB-LUONNOS]" : "[STUB DRAFT]";
+  const topic = stripDot(r.subject.replace(/^(re|fw|fwd|vs|vl)\s*:\s*/i, "")) || (fi ? "aiheesta" : "my last note");
+  const when = new Date(`${r.date}T12:00:00Z`).toLocaleDateString(fi ? "fi-FI" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  // Lead with a fact other than the one the earlier email opened with.
+  const earlier = r.opening.toLowerCase();
+  const fact = input.facts.find((f) => !earlier.includes(stripDot(f.claim).toLowerCase().slice(0, 24))) ?? input.facts[v % input.facts.length];
+  const fs = factSentence(fact.claim, acc);
+  const driver = input.drivers?.find((d) => d.date && Date.parse(d.date) > Date.now());
+  const product = input.products[0];
+  const proof = product?.proofPoints?.[v % Math.max(1, product.proofPoints.length)];
+  const daysTo = driver?.date ? Math.round((Date.parse(driver.date) - Date.now()) / 86_400_000) : null;
+  const value = fi
+    ? driver && daysTo !== null
+      ? `${driver.name} on nyt ${daysTo} päivän päässä.`
+      : proof
+        ? `Yksi tuore esimerkki: ${lowerFirst(stripDot(proof))}.`
+        : ""
+    : driver && daysTo !== null
+      ? `${driver.name} is now ${daysTo} days away${driver.entityName ? ` for ${driver.entityName}` : ""}, so the planning window is getting shorter.`
+      : proof
+        ? `One proof point that may help: ${lowerFirst(stripDot(proof))}.`
+        : "";
+  const refsEn = [`A short addition to my note of ${when} on ${topic.toLowerCase()}:`, `Since I wrote on ${when} about ${topic.toLowerCase()}, one new point:`, `Adding one thing to my email of ${when}:`];
+  const refsFi = [`Lyhyt lisäys ${when} lähettämääni viestiin (${topic}):`, `Yksi uusi näkökulma ${when} viestini jatkoksi:`];
+  const refs = fi ? refsFi : refsEn;
+  const avoid = new Set((input.avoidOpenings ?? []).map(words6));
+  let idx = v % refs.length;
+  for (let k = 0; k < refs.length && avoid.has(words6(refs[idx])); k++) idx = (idx + 1) % refs.length;
+  const cta = fi ? ["Olisiko 15 minuuttia ensi viikolla?", "Kannattaako tähän palata tammikuussa?"][v % 2] : ["Would 15 minutes next week be useful?", "Is it worth a short call in January instead?"][v % 2];
+  const body = [fi ? `Hei ${first},` : `Hi ${first},`, `${refs[idx]} ${fs}.`, value, cta, fi ? `Ystävällisin terveisin,\n${sender}` : `Best,\n${sender}`, marker].filter(Boolean).join("\n\n");
+  return {
+    status: "ok",
+    subject: `Re: ${topic}`,
+    body,
+    angleUsed: "follow_up",
+    factIds: [fact.id],
+    pastInteractionsReferenced: [r.id],
+    noteForSeller: `Stub follow-up to your email of ${r.date} (${r.businessDaysAgo} business days, no reply). AI is not connected yet.`,
+    model: "stub",
+  };
+}
+
 function stubDraft(input: DraftInput): DraftOutput {
+  if (input.replyTo && input.channel === "email" && input.facts.length) return stubFollowUp(input, input.replyTo);
   const fi = input.language === "fi";
   const v = input.variation ?? 0;
   const first = input.contactName.split(" ")[0];

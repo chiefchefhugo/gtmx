@@ -9,7 +9,8 @@ import { m365Status } from "@/server/integrations/m365/status";
 import { getAiUsage } from "@/server/integrations/ai";
 import * as S from "@/server/db/schema";
 import { DELETE_CONFIRMATION } from "@/server/security/data";
-import { DataSection, M365Actions, ProfileForm, SecuritySection, StyleCardButton } from "./forms";
+import { DataSection, FollowUpsForm, M365Actions, ProfileForm, SecuritySection, StyleCardButton } from "./forms";
+import { getNoReplyDays } from "@/server/followups/noreply";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -26,6 +27,7 @@ const M365_MESSAGES: Record<string, string> = {
 
 const SECTIONS = [
   ["profile", "Profile"],
+  ["followups", "Follow-ups"],
   ["m365", "Microsoft 365"],
   ["ai", "AI"],
   ["data", "Data"],
@@ -56,17 +58,18 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Settings: a quiet index of five numbered blocks, like the back matter of a magazine. */
+/** Settings: a quiet index of six numbered blocks, like the back matter of a magazine. */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const db = await getDb();
-  const [profile, m365, sessions, hasPassphrase, usage, [voice]] = await Promise.all([
+  const [profile, m365, sessions, hasPassphrase, usage, [voice], noReplyDays] = await Promise.all([
     getProfile(db),
     m365Status(db),
     countSessions(db),
     isSetUp(db),
     getAiUsage(db),
     db.select({ updatedAt: S.voiceProfiles.styleCardUpdatedAt, card: S.voiceProfiles.styleCard }).from(S.voiceProfiles).limit(1),
+    getNoReplyDays(db),
   ]);
   const aiMode = process.env.GTMX_AI_MODE ?? "stub";
   const usd = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -74,7 +77,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const notice = typeof sp.m365 === "string" ? M365_MESSAGES[sp.m365] : undefined;
 
   return (
-    <Page section="Settings" meta="Profile · Microsoft 365 · AI · Data · Security" title="Settings">
+    <Page section="Settings" meta="Profile · Follow-ups · Microsoft 365 · AI · Data · Security" title="Settings">
       <nav aria-label="Settings sections" className="-mt-4 flex flex-wrap gap-x-6 gap-y-2 lg:-mt-6">
         {SECTIONS.map(([id, label], i) => (
           <a key={id} href={`#${id}`} className="flex min-h-11 items-center gap-1.5 text-ink-2 transition-colors duration-(--duration-quick) hover:text-ink">
@@ -97,7 +100,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <ProfileForm initial={profile} />
         </Block>
 
-        <Block id="m365" n={2} title="Microsoft 365" lead="Read-only. GTMx reads; you send. Nothing is ever sent from your mailbox.">
+        <Block id="followups" n={2} title="Follow-ups" lead="When an email of yours gets no reply, Today shows it under No reply. The follow-up is drafted only when you open it.">
+          <FollowUpsForm initial={noReplyDays} />
+        </Block>
+
+        <Block id="m365" n={3} title="Microsoft 365" lead="Read-only. GTMx reads; you send. Nothing is ever sent from your mailbox.">
           {notice && (
             <p role="status" className="border-l-2 border-ink bg-warm px-4 py-3 font-medium">
               {notice}
@@ -131,7 +138,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <M365Actions mode={m365.mode} configured={m365.configured} connected={m365.connected} />
         </Block>
 
-        <Block id="ai" n={3} title="AI" lead="Drafts and classification. Every call is logged with a hash, never the content.">
+        <Block id="ai" n={4} title="AI" lead="Drafts and classification. Every call is logged with a hash, never the content.">
           <dl>
             <Fact label="Mode">{aiMode === "stub" ? "Off — offline placeholder drafts" : aiMode}</Fact>
             <Fact label="This month">
@@ -171,11 +178,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="text-small text-ink-3">Set with GTMX_AI_MODE and GTMX_AI_MONTHLY_BUDGET_USD (default $20) on the machine that runs GTMx.</p>
         </Block>
 
-        <Block id="data" n={4} title="Data" lead="Everything lives in one database on this machine. Take it with you or erase it.">
+        <Block id="data" n={5} title="Data" lead="Everything lives in one database on this machine. Take it with you or erase it.">
           <DataSection confirmation={DELETE_CONFIRMATION} />
         </Block>
 
-        <Block id="security" n={5} title="Security" lead="One owner. Sessions last 30 days from last use.">
+        <Block id="security" n={6} title="Security" lead="One owner. Sessions last 30 days from last use.">
           <dl>
             <Fact label="Sign-in">{authEnabled() ? "Required" : "Off on this machine (GTMX_AUTH=off)"}</Fact>
             <Fact label="Signed-in devices">{authEnabled() ? sessions : "—"}</Fact>

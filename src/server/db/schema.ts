@@ -122,6 +122,8 @@ export const accounts = pgTable(
     extra: jsonb("extra").$type<Record<string, string>>().notNull().default({}),
     source: text("source"),
     lastTouchAt: timestamp("last_touch_at", { withTimezone: true }),
+    /** stream: inbound. Business days before a sent email without a reply shows as "No reply" (null = global default). */
+    noReplyDays: integer("no_reply_days"),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -218,6 +220,10 @@ export const interactions = pgTable(
     sourceMessageId: text("source_message_id"),
     conversationId: text("conversation_id"),
     loggedById: uuid("logged_by_id").references(() => teammates.id, { onDelete: "set null" }),
+    // stream: inbound. What the inbound sanitiser stripped and flagged (null = not inbound mail / nothing checked).
+    inboundSecurity: jsonb("inbound_security").$type<InboundSecurity>(),
+    /** stream: inbound. Why the message waits in the Review tray (shown to the user). */
+    reviewReason: text("review_reason"),
     createdAt: created(),
   },
   (t) => [
@@ -728,3 +734,40 @@ export const privacyLog = pgTable("privacy_log", {
   details: jsonb("details").$type<Record<string, number>>().notNull().default({}),
 });
 // --- end stream: library ---
+
+// --- stream: inbound ---
+/** A change an inbound email asked for (or implied) that waits for the user in the Review tray. */
+export type InboundProposal = {
+  field: "memory" | "key_date" | "follow_up" | "do_not_contact" | "contact_email" | "contact_phone" | "payment" | "owner" | "stage";
+  /** Proposed value, when the email states one (e.g. a new address). Never applied without confirmation. */
+  value?: string;
+  reason: string;
+  status?: "pending" | "accepted" | "rejected";
+};
+
+/** Recorded on inbound interactions by src/server/security/inbound.ts. */
+export type InboundSecurity = {
+  /** Total characters removed as hidden or invisible. */
+  removedChars: number;
+  /** Per-kind counts: comments, scripts, hidden elements, zero-width, bidi, encoded blocks. */
+  counts: Record<string, number>;
+  /** Short machine flags: html_comment, hidden_style, white_on_white, zero_width, bidi_control, encoded_block, ... */
+  flags: string[];
+  /** Prompt-injection or payment-change wording found in the visible or hidden text. */
+  suspicious: boolean;
+  reasons: string[];
+  /** First characters of the hidden text, for the Review tray (never sent to a model). */
+  removedSample?: string;
+  proposals?: InboundProposal[];
+};
+
+/** "No reply" reminder state per thread: snoozed until a moment, or stopped for good. */
+export const followupReminders = pgTable("followup_reminders", {
+  /** conversationId, or "c:<contactId>" when the thread has no id. */
+  threadKey: text("thread_key").primaryKey(),
+  interactionId: uuid("interaction_id").references(() => interactions.id, { onDelete: "set null" }),
+  snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
+  stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+  updatedAt: updated(),
+});
+// --- end stream: inbound ---

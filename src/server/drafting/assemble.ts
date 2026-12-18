@@ -18,6 +18,7 @@ import { opening } from "./gate";
 import { getSenderSettings } from "./sender";
 import { loadFitAccount, rankFit } from "../library/fit";
 import { getAccountDrivers } from "../drivers/account";
+import { londonBusinessDaysBetween } from "../followups/noreply";
 
 export type AssembleOptions = {
   contactId: string;
@@ -28,6 +29,8 @@ export type AssembleOptions = {
   slots?: string[];
   /** false marks a batch/background draft (refused first when the AI budget is spent). */
   essential?: boolean;
+  /** stream: inbound. The seller's unanswered email this draft follows up (No reply on Today). */
+  replyToInteractionId?: string | null;
   now?: Date;
 };
 
@@ -90,7 +93,8 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
     db
       .select({ id: S.interactions.id, at: S.interactions.occurredAt, channel: S.interactions.channel, direction: S.interactions.direction, subject: S.interactions.subject, summary: S.interactions.summary })
       .from(S.interactions)
-      .where(eq(S.interactions.accountId, accountId))
+      // stream: inbound. Mail waiting in the Review tray (possible injection, unconfirmed changes) never reaches a draft.
+      .where(and(eq(S.interactions.accountId, accountId), eq(S.interactions.needsReview, false)))
       .orderBy(desc(S.interactions.occurredAt))
       .limit(8),
     getAccountDrivers(db, accountId, { now, horizonDays: 730 }),
@@ -217,6 +221,25 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
     formality,
     essential: o.essential,
   };
+  // stream: inbound. Follow-up to an unanswered email: give the drafter the email itself, make sure it can
+  // cite it, and never let it open the same way.
+  if (o.replyToInteractionId) {
+    const [r] = await db
+      .select()
+      .from(S.interactions)
+      .where(and(eq(S.interactions.id, o.replyToInteractionId), eq(S.interactions.accountId, accountId), eq(S.interactions.direction, "outbound")));
+    if (r) {
+      const date = r.occurredAt.toISOString().slice(0, 10);
+      const open = opening(r.body ?? "");
+      input.replyTo = { id: r.id, date, subject: r.subject ?? "", body: (r.body ?? "").slice(0, 2000), opening: open, businessDaysAgo: londonBusinessDaysBetween(r.occurredAt, now) };
+      input.angle = "follow_up";
+      if (!input.pastInteractions?.some((p) => p.id === r.id)) {
+        input.pastInteractions = [{ id: r.id, date, channel: r.channel, direction: r.direction, summary: r.summary ?? r.subject ?? "" }, ...(input.pastInteractions ?? [])];
+      }
+      input.avoidOpenings = dedupe([open, ...(input.avoidOpenings ?? [])]).filter(Boolean);
+      if (open && !recentOpenings.includes(open)) recentOpenings.unshift(open);
+    }
+  }
   return { input, contact, account, facts, recentOpenings, bannedPhrases };
 }
 

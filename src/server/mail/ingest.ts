@@ -4,7 +4,9 @@ import * as S from "../db/schema";
 import { FREEMAIL, normalizeEmail, splitName } from "../lib/normalize";
 import type { M365Provider, MailMessage } from "../integrations/m365/types";
 import { getAi } from "../integrations/ai";
+import { stubAi } from "../integrations/ai/stub";
 import { updateAccountMemory } from "../intelligence/memory";
+import { guardInboundChanges, inspectInbound, sanitiseInbound, type InboundProposal, type InboundSecurity } from "../security/inbound";
 
 const DAY = 86_400_000;
 /** Inbound categories that are sales-related enough to land in the Review tray when unmatched. */
@@ -146,27 +148,43 @@ export async function ingestMessage(
     }
   }
 
+  // stream: inbound. Visible text only before anything reaches the model (critic S-1).
+  // Inbound mail is also checked for prompt-injection and payment-change wording.
+  let subject = msg.subject;
+  let bodyText: string;
+  let security: InboundSecurity | null = null;
+  if (direction === "inbound") {
+    const check = inspectInbound({ subject: msg.subject, body: msg.uniqueBody, contentType: msg.uniqueBodyType });
+    subject = check.subject;
+    bodyText = check.text;
+    security = check.security;
+  } else {
+    bodyText = sanitiseInbound(msg.uniqueBody, msg.uniqueBodyType).text;
+  }
+  const suspicious = !!security?.suspicious;
+
   const prevSummaries = accountId
     ? (
         await db
           .select({ s: S.interactions.summary })
           .from(S.interactions)
-          .where(eq(S.interactions.accountId, accountId))
+          .where(and(eq(S.interactions.accountId, accountId), eq(S.interactions.needsReview, false)))
           .orderBy(sql`${S.interactions.occurredAt} desc`)
           .limit(2)
       ).map((r) => r.s ?? "")
     : [];
-  const ai = getAi(db);
-  const cls = await ai.classify({ direction, subject: msg.subject, uniqueBody: msg.uniqueBody, previousSummaries: prevSummaries, accountId });
+  const clsInput = { direction, subject, uniqueBody: bodyText, previousSummaries: prevSummaries, accountId };
+  // A message that tries to instruct an AI is never shown to the model: the offline rules classify it.
+  const cls = suspicious ? await stubAi.classify(clsInput) : await getAi(db).classify(clsInput);
 
   const occurredAt = new Date(msg.sentDateTime);
   const base = {
     channel: "email" as const,
     direction,
     occurredAt,
-    subject: msg.subject,
-    body: msg.uniqueBody,
-    summary: cls.summary,
+    subject,
+    body: bodyText,
+    summary: suspicious ? `Held for review: ${security!.reasons[0].toLowerCase()}` : cls.summary,
     category: cls.category,
     objectionType: cls.objectionType ?? null,
     confidence: cls.confidence,
@@ -174,17 +192,20 @@ export async function ingestMessage(
     sourceMessageId: msg.internetMessageId,
     conversationId: msg.conversationId,
     inReplyTo: msg.inReplyTo ?? null,
+    inboundSecurity: security,
   };
 
   if (!accountId) {
-    if (direction === "inbound" && REVIEWABLE.has(cls.category)) {
-      const [row] = await db.insert(S.interactions).values({ ...base, needsReview: true }).returning({ id: S.interactions.id });
+    if (direction === "inbound" && (REVIEWABLE.has(cls.category) || suspicious)) {
+      const reviewReason = suspicious ? `Possible instructions to an AI: ${security!.reasons.join("; ")}` : "No matching account";
+      const [row] = await db.insert(S.interactions).values({ ...base, needsReview: true, reviewReason }).returning({ id: S.interactions.id });
       return { status: "review", interactionId: row.id };
     }
     return { status: "dropped", reason: "No matching account" };
   }
 
   // Contacts: use known ones, create the rest from real addresses seen in mail (never guessed).
+  // Addresses come from the mail headers, never from the body text.
   const contactIds = known.map((c) => c.id);
   const missing = people.filter((p) => !known.some((k) => k.email === p.email));
   if (missing.length) {
@@ -201,8 +222,28 @@ export async function ingestMessage(
     contactIds.push(...created.map((c) => c.id));
   }
 
-  const needsReview = cls.confidence < 0.7;
-  const [row] = await db.insert(S.interactions).values({ ...base, accountId, needsReview }).returning({ id: S.interactions.id });
+  // What this message would change, split by the guard: sensitive fields and anything from a
+  // suspicious message wait in the Review tray; memory, key dates and follow-ups apply now.
+  const changes: InboundProposal[] = [
+    { field: "memory", reason: "Add a line to the account memory" },
+    ...(direction === "inbound" ? [{ field: "key_date" as const, reason: "Record a date they mentioned" }] : []),
+    { field: "follow_up", reason: direction === "inbound" ? "Close the open follow-up" : "Set a follow-up" },
+    ...(direction === "inbound" && cls.category === "unsubscribe" ? [{ field: "do_not_contact" as const, reason: "They asked not to be contacted" }] : []),
+    ...(security?.proposals ?? []),
+  ];
+  const { apply, propose } = guardInboundChanges(changes, { suspicious });
+  const proposals = propose.map((p) => ({ ...p, status: "pending" as const }));
+  if (security) security.proposals = proposals.length ? proposals : undefined;
+  const reviewReasons = [
+    ...(suspicious ? [`Possible instructions to an AI: ${security!.reasons.join("; ")}`] : []),
+    ...(!suspicious ? proposals.map((p) => p.reason) : []),
+    ...(cls.confidence < 0.7 ? ["Low classification confidence"] : []),
+  ];
+  const needsReview = reviewReasons.length > 0;
+  const [row] = await db
+    .insert(S.interactions)
+    .values({ ...base, inboundSecurity: security, accountId, needsReview, reviewReason: needsReview ? reviewReasons.join(" · ") : null })
+    .returning({ id: S.interactions.id });
   if (contactIds.length) {
     await db
       .insert(S.interactionContacts)
@@ -218,28 +259,32 @@ export async function ingestMessage(
       .where(inArray(S.contacts.id, contactIds));
   }
 
-  // Append-only account memory + key dates ("come back in January") — see src/server/intelligence/memory.ts.
-  const who = people.map((p) => p.name || p.email).join(", ");
-  await updateAccountMemory(db, {
-    accountId,
-    contactId: contactIds[0] ?? null,
-    interactionId: row.id,
-    direction,
-    category: cls.category,
-    summary: cls.summary,
-    who,
-    occurredAt,
-    subject: msg.subject,
-    body: msg.uniqueBody,
-    datesMentioned: cls.datesMentioned,
-  });
-
-  await applyFollowUps(db, { accountId, contactId: contactIds[0] ?? null, interactionId: row.id, direction, category: cls.category, occurredAt, now });
+  const allowed = new Set(apply.map((c) => c.field));
+  const ctx = { accountId, contactId: contactIds[0] ?? null, interactionId: row.id, direction, category: cls.category, occurredAt, now };
+  if (allowed.has("memory")) {
+    // Append-only account memory + key dates ("come back in January") — see src/server/intelligence/memory.ts.
+    const who = people.map((p) => p.name || p.email).join(", ");
+    await updateAccountMemory(db, {
+      accountId,
+      contactId: contactIds[0] ?? null,
+      interactionId: row.id,
+      direction,
+      category: cls.category,
+      summary: cls.summary,
+      who,
+      occurredAt,
+      subject,
+      body: bodyText,
+      datesMentioned: allowed.has("key_date") || direction === "outbound" ? cls.datesMentioned : [],
+      noKeyDate: !allowed.has("key_date") && direction === "inbound",
+    });
+  }
+  await applyFollowUps(db, { ...ctx, closeOrSet: allowed.has("follow_up"), doNotContact: allowed.has("do_not_contact") });
   return { status: "logged", interactionId: row.id, accountId };
 }
 
 /** Outbound mail sets a follow-up; replies close it; unsubscribe blocks drafts. (Key dates: intelligence/memory.ts.) */
-async function applyFollowUps(
+export async function applyFollowUps(
   db: Db,
   a: {
     accountId: string;
@@ -249,8 +294,16 @@ async function applyFollowUps(
     category: string;
     occurredAt: Date;
     now: Date;
+    /** stream: inbound. false when the guard held the follow-up change for review. Default true. */
+    closeOrSet?: boolean;
+    /** stream: inbound. false when the guard held the unsubscribe for review. Default true. */
+    doNotContact?: boolean;
   },
 ) {
+  if (a.closeOrSet === false) {
+    if (a.doNotContact && a.category === "unsubscribe" && a.contactId) await db.update(S.contacts).set({ doNotContact: true }).where(eq(S.contacts.id, a.contactId));
+    return;
+  }
   const openFollowUps = and(
     eq(S.tasks.accountId, a.accountId),
     eq(S.tasks.type, "follow_up"),
@@ -283,7 +336,7 @@ async function applyFollowUps(
   if (a.category !== "out_of_office") {
     await db.update(S.tasks).set({ status: "done", completedAt: a.now }).where(openFollowUps);
   }
-  if (a.category === "unsubscribe" && a.contactId) {
+  if (a.category === "unsubscribe" && a.contactId && a.doNotContact !== false) {
     await db.update(S.contacts).set({ doNotContact: true }).where(eq(S.contacts.id, a.contactId));
   }
 }

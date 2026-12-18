@@ -1,7 +1,10 @@
-import { and, asc, eq, gte, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { getSuggestions } from "../scoring/signals";
+import { getNoReply } from "../followups/noreply";
+import { listReview } from "../mail/review";
+import { hadHiddenText } from "../security/inbound";
 import { STAGES, type Dashboard, type Stage } from "@/lib/types";
 
 const DAY = 86_400_000;
@@ -20,7 +23,7 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
     contactTitle: S.contacts.title,
   };
 
-  const [keyDates, due, requests, meetings, pipelineRows, suggested] = await Promise.all([
+  const [keyDates, due, requests, meetings, pipelineRows, suggested, noReply, review] = await Promise.all([
     // Key dates: open, from a week ago to 14 days ahead (surfaced two weeks early).
     db
       .select({ kd: S.keyDates, ...ref })
@@ -45,6 +48,8 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
       .where(
         and(
           ne(S.tasks.type, "request"),
+          // stream: inbound. Follow-ups that mail sync created for a sent email show as "No reply" instead.
+          or(ne(S.tasks.source, "auto"), ne(S.tasks.type, "follow_up"), isNull(S.tasks.linkedInteractionId)),
           or(
             and(eq(S.tasks.status, "open"), lte(S.tasks.dueAt, endOfToday)),
             and(eq(S.tasks.status, "snoozed"), lte(S.tasks.snoozedUntil, now)),
@@ -75,6 +80,8 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
       .from(S.opportunities)
       .groupBy(S.opportunities.stage),
     suggestContacts(db, now, 6),
+    getNoReply(db, now, { limit: 20 }),
+    listReview(db, 20),
   ]);
 
   const pipeline = Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<Stage, number>;
@@ -104,6 +111,18 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
     suggested,
     meetings: meetings.map((r) => ({ ...r.o, accountId: r.accountId, accountName: r.accountName, contactName: r.contactName, contactTitle: r.contactTitle })),
     pipeline,
+    noReply: noReply.map(({ gap: _gap, ...n }) => n),
+    review: review.map((r) => ({
+      id: r.id,
+      accountId: r.accountId,
+      accountName: r.accountName,
+      subject: r.subject,
+      occurredAt: r.occurredAt,
+      reason: r.reviewReason ?? (r.accountId ? "Check the classification" : "No matching account"),
+      suspicious: !!r.inboundSecurity?.suspicious,
+      hiddenRemoved: hadHiddenText(r.inboundSecurity),
+      proposals: (r.inboundSecurity?.proposals ?? []).filter((p) => (p.status ?? "pending") === "pending").map(({ field, value, reason }) => ({ field, value, reason })),
+    })),
   };
 }
 

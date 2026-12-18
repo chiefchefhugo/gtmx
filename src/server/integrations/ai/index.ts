@@ -16,6 +16,7 @@ import type {
 import { stubAi } from "./stub";
 import { AnthropicProvider } from "./anthropic";
 import { getAiUsage, monthlyBudgetUsd } from "./budget";
+import { cleanText } from "../../security/inbound";
 
 export type * from "./types";
 export { findReturnDates } from "./stub";
@@ -123,7 +124,10 @@ export function getAi(db: Db, opts: GetAiOptions = {}) {
     usage: () => getAiUsage(db, { now: now(), budgetUsd }),
 
     /** Essential. Never throws for budget or provider failures: falls back to the offline rules so mail sync keeps working. */
-    async classify(i: ClassifyInput): Promise<Classification> {
+    async classify(input: ClassifyInput): Promise<Classification> {
+      // stream: inbound. Defence in depth: invisible characters and encoded blocks never reach a model,
+      // even from a caller that skipped the ingest sanitiser.
+      const i = { ...input, subject: cleanText(input.subject).text, uniqueBody: cleanText(input.uniqueBody).text };
       const raw = JSON.stringify(i);
       if (!(await guard("classify", i.accountId, raw, "essential"))) {
         const out = await stubAi.classify(i);

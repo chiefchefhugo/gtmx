@@ -7,6 +7,7 @@ import { Hint } from "@/components/ui/hint";
 import { Empty, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getAccount, getTimeline } from "@/server/queries/accounts";
+import { hadHiddenText } from "@/server/security/inbound";
 import { getStaleContacts } from "@/server/queries/freshness"; // people stream
 import { LogCallButton } from "@/components/calls/launch"; // calls stream
 import { getAccountStageHistory } from "@/server/queries/stageHistory"; // calls stream
@@ -139,6 +140,12 @@ export default async function AccountPage({ params }: Props) {
                         )}
                       </span>
                       {(t.summary ?? t.body) && <span className="line-clamp-2 text-ink-2">{t.summary ?? t.body}</span>}
+                      {/* stream: inbound. Quiet marker: the sanitiser removed hidden text before any AI read it. */}
+                      {(hadHiddenText(t.inboundSecurity) || t.needsReview) && (
+                        <span className="text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase">
+                          {[hadHiddenText(t.inboundSecurity) ? "Hidden text removed" : null, t.needsReview ? "In review" : null].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
                     </span>
                   </li>
                 ))}

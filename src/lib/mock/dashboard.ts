@@ -124,6 +124,8 @@ export const today: TodayData = {
     { key: "proposal", label: "Proposal", hint: "Offer sent", count: 2 },
     { key: "won", label: "Won", hint: "Signed", count: 1 },
   ],
+  noReply: [], // stream: inbound
+  review: [],
 };
 
 export const accountsById: Record<string, { name: string; country: string; owner: string }> = {

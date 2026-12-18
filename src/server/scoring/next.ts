@@ -44,6 +44,8 @@ export type ContactSignals = {
   triggers: TriggerSignal[];
   keyDate: { date: string; reason: string } | null;
   openTeamRequests: number;
+  /** stream: inbound. Our latest email to this person got no reply within the gap (business days). */
+  noReply?: { businessDays: number; subject: string | null } | null;
 };
 
 export type Feedback = { contactId: string; accountId: string | null; features: string[]; at: string };
@@ -72,6 +74,8 @@ export const DEFAULT_WEIGHTS = {
   feedbackCap: 30,
   /** Someone else at the account was written to inside the gap. */
   crowding: 10,
+  /** stream: inbound. Our email went unanswered past the gap: a modest nudge, not a driver. */
+  noReply: 8,
 };
 
 export const DEFAULT_CONFIG: ScoreConfig = { minGapBusinessDays: 5, cadenceDays: 30, weights: DEFAULT_WEIGHTS, feedback: [] };
@@ -255,6 +259,9 @@ export function scoreContact(c: ContactSignals, now: Date, cfg: ScoreConfig = DE
   }
   if (bestTrigger) add("trigger", w.trigger, bestTrigger.title);
 
+  // stream: inbound. No reply: grows a little with the wait, capped at the weight.
+  if (c.noReply) add("noReply", w.noReply * clamp(0.6 + c.noReply.businessDays / 25), `no reply in ${c.noReply.businessDays} working days`);
+
   let raw = comps.reduce((n, x) => n + x.points, 0);
 
   // Penalties.
@@ -280,7 +287,7 @@ export function scoreContact(c: ContactSignals, now: Date, cfg: ScoreConfig = DE
   const reason = cap((news.length >= 2 ? news : ordered).slice(0, 3).map((x) => x.note).join(" · "));
   const lead = awaitingReply ? "engagement" : ordered[0].key;
 
-  const SIGNAL: Record<string, string> = { driver: "Driver", cadence: "Quiet", engagement: awaitingReply ? "Replied" : "Warm", role: "Fit", keyDate: "Promised", starred: "Starred", owner: "Yours", team: "Team", trigger: "News" };
+  const SIGNAL: Record<string, string> = { driver: "Driver", cadence: "Quiet", engagement: awaitingReply ? "Replied" : "Warm", role: "Fit", keyDate: "Promised", starred: "Starred", owner: "Yours", team: "Team", trigger: "News", noReply: "No reply" };
 
   return {
     contactId: c.contactId,
@@ -313,6 +320,7 @@ export function pickChannelAndAngle(
   else if (lead === "keyDate" && c.keyDate) angle = c.keyDate.reason;
   else if (lead === "driver" && driver) angle = `${driver.label}: what changes for you`;
   else if (lead === "trigger" && c.triggers[0]) angle = c.triggers[0].title;
+  else if (lead === "noReply" && c.noReply) angle = c.noReply.subject ? `Follow up: ${c.noReply.subject}` : "Short follow-up, one new point";
   else if (c.outboundCount > 0) angle = c.replyCount === 0 ? "Short follow-up, one new point" : "Pick up where you left off";
   else angle = "Introduction, one relevant fact";
   return { channel, angle };

@@ -17,6 +17,10 @@ type Props = {
   initial?: { draft: DraftDTO; versions: VersionDTO[]; sentAt: string | null } | null;
   /** /drafts/new: an open draft for the same person already exists. */
   resumeId?: string | null;
+  /** stream: inbound. Angle requested by the link (e.g. follow_up from No reply). */
+  initialAngle?: string;
+  /** stream: inbound. The unanswered email this draft follows up. */
+  replyTo?: string;
 };
 
 const SIGNOFF = /^(best|kind regards|regards|thanks|cheers|ystävällisin terveisin|terveisin|parhain terveisin)\b/i;
@@ -97,7 +101,7 @@ function QualityLine({ q, words, chars, channel }: { q: DraftQuality | null; wor
   );
 }
 
-export function Compose({ ctx, initial, resumeId }: Props) {
+export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props) {
   const router = useRouter();
   const [draft, setDraft] = useState<DraftDTO | null>(initial?.draft ?? null);
   const [versions, setVersions] = useState<VersionDTO[]>(initial?.versions ?? []);
@@ -110,7 +114,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
   const [tools, setTools] = useState<ToolsState>({
     channel: (initial?.draft.channel as DraftChannel) ?? "email",
     language: defaultLang,
-    angle: initial?.draft.angle ?? "auto",
+    angle: initial?.draft.angle ?? initialAngle ?? "auto",
     steer: "",
   });
   const [slots, setSlots] = useState<string[]>([]);
@@ -206,6 +210,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
             angle: t.angle,
             steer: t.steer.trim() || undefined,
             slots: slots.length ? slots : undefined,
+            replyTo,
           }),
         });
         const data = await res.json();
@@ -233,7 +238,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
         setGenerating(false);
       }
     },
-    [generating, ctx.blocked, ctx.contact.id, sent, tools, saveNow, draft, slots],
+    [generating, ctx.blocked, ctx.contact.id, sent, tools, saveNow, draft, slots, replyTo],
   );
 
   // /drafts/new: write the first draft straight away.

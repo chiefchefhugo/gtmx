@@ -26,6 +26,8 @@ export const POST = route(async (req) => {
         angle: z.string().max(40).nullish(),
         steer: z.string().max(1000).optional(),
         slots: z.array(z.string().max(80)).max(6).optional(),
+        /** stream: inbound. Interaction id of the unanswered email this follows up. */
+        replyTo: z.uuid().optional(),
       })
       .refine((v) => v.contactId || v.draftId, { message: "contactId or draftId is required" }),
   );

@@ -35,3 +35,11 @@ Source of truth: `src/server/db/schema.ts`. Migrations: `drizzle/` (`pnpm db:gen
 
 Presets live in `src/server/drivers/presets/` (registry in `index.ts`). "EU e-invoicing mandates" (`eu-einvoicing`) is the one preset today: one driver per country phase, named "<Country> <system>" (e.g. "Poland KSeF"). It is installed on first run (`ensureDefaultDrivers`, flag `drivers.bootstrapped` in `app_settings`, so removing it sticks) and by the seed. Install is idempotent (same name, date and phase are kept as edited).
 <!-- end drivers -->
+
+<!-- stream: inbound -->
+## Inbound safety and No reply
+
+- `interactions.inbound_security` (jsonb): what the inbound sanitiser (`src/server/security/inbound.ts`) stripped (`removedChars`, `counts`, `flags`), whether the mail looks like prompt injection (`suspicious`, `reasons`), a short `removedSample` of the hidden text (never sent to a model) and `proposals` (changes the mail asked for, each `pending`/`accepted`/`rejected`). `interactions.review_reason` says why a row waits in the Review tray.
+- `accounts.no_reply_days`: per-account "No reply" gap in business days (null = `app_settings` key `followups.noReplyDays`, default 5).
+- `followup_reminders`: per thread (`thread_key` = Graph conversationId, or `c:<contactId>`), `snoozed_until` and `stopped_at`. No reply items themselves are computed from interactions (`src/server/followups/noreply.ts`), so a reply clears them without bookkeeping. Auto follow-up tasks that mail sync creates for a sent email are no longer listed in Due back; No reply replaces them.
+<!-- end stream: inbound -->

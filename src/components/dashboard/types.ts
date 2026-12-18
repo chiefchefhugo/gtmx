@@ -58,6 +58,37 @@ export type NextMove = { headline: string; why: string; href: string; cta: strin
 
 export type PipelineStage = { key: string; label: string; hint: string; count: number };
 
+/** stream: inbound. A sent email with no reply past the gap. */
+export type NoReplyRow = {
+  id: string; // thread key
+  interactionId: string;
+  accountId: string;
+  contactId: string;
+  who: string;
+  org: string;
+  subject: string;
+  days: number; // business days since sent
+  sent: string; // "9 Dec"
+  href: string; // /drafts/new?contactId=…&angle=follow_up&replyTo=…
+};
+
+/** stream: inbound. Mail waiting in the Review tray. */
+export type ReviewRow = {
+  id: string;
+  accountId: string | null;
+  org: string;
+  subject: string;
+  when: string;
+  reason: string;
+  suspicious: boolean;
+  hiddenRemoved: boolean;
+  /** Safe changes that can be applied with one tap (memory, key date, follow-up, unsubscribe). */
+  safe: string[];
+  /** Contact detail changes, each confirmed on its own. */
+  contactChanges: { field: "contact_email" | "contact_phone"; value: string; label: string }[];
+  payment: boolean;
+};
+
 export type TodayData = {
   dateLabel: string;
   dayNum: string;
@@ -71,5 +102,8 @@ export type TodayData = {
   team: Teammate[];
   calls: Call[];
   pipeline: PipelineStage[];
+  // stream: inbound
+  noReply: NoReplyRow[];
+  review: ReviewRow[];
 };
 

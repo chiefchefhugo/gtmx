@@ -1,31 +1,25 @@
-import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/server/db/client";
-import * as S from "@/server/db/schema";
-import { HttpError, json, parseJson, route } from "@/server/http";
+import { json, parseJson, route } from "@/server/http";
+import { listReview, resolveReview } from "@/server/mail/review";
 
 export const dynamic = "force-dynamic";
 
-/** Review tray: mail that could not be matched to an account, or was classified with low confidence. */
-export const GET = route(async () => {
-  const db = await getDb();
-  return json(await db.select().from(S.interactions).where(eq(S.interactions.needsReview, true)).orderBy(desc(S.interactions.occurredAt)).limit(100));
-});
+/**
+ * Review tray: mail that could not be matched to an account, was classified with low confidence,
+ * looks like prompt injection, or asks for a sensitive change. Each row carries `reviewReason`
+ * and `inboundSecurity` (what was stripped, flags, pending proposals).
+ */
+export const GET = route(async () => json(await listReview(await getDb())));
 
-/** Link a reviewed message to an account (one tap) or dismiss it. */
+const FIELDS = ["memory", "key_date", "follow_up", "do_not_contact", "contact_email", "contact_phone", "payment", "owner", "stage"] as const;
+
+/** Link a reviewed message to an account (one tap), accept some of its proposals, or dismiss it. */
 export const POST = route(async (req) => {
-  const body = await parseJson(req, z.object({ interactionId: z.uuid(), accountId: z.uuid().nullable(), dismiss: z.boolean().optional() }));
-  const db = await getDb();
-  if (body.dismiss) {
-    await db.delete(S.interactions).where(eq(S.interactions.id, body.interactionId));
-    return json({ ok: true });
-  }
-  if (!body.accountId) throw new HttpError(400, "accountId is required unless dismissing");
-  const [row] = await db
-    .update(S.interactions)
-    .set({ accountId: body.accountId, needsReview: false })
-    .where(eq(S.interactions.id, body.interactionId))
-    .returning();
-  if (!row) throw new HttpError(404, "Not found");
-  return json(row);
+  const body = await parseJson(
+    req,
+    z.object({ interactionId: z.uuid(), accountId: z.uuid().nullable().optional(), dismiss: z.boolean().optional(), accept: z.array(z.enum(FIELDS)).max(9).optional() }),
+  );
+  const row = await resolveReview(await getDb(), body);
+  return json(row ?? { ok: true });
 });

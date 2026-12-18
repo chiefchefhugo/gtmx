@@ -65,7 +65,7 @@ describe("Graph mailDelta", () => {
     expect(first).toContain("uniqueBody");
     const h = m.calls[0].init.headers as Record<string, string>;
     expect(h.Authorization).toBe("Bearer tok");
-    expect(h.Prefer).toContain('outlook.body-content-type="text"');
+    expect(h.Prefer).toContain('outlook.body-content-type="html"');
   });
 
   it("uses a stored deltaLink and restarts the sync window after 410 Gone", async () => {

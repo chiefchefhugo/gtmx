@@ -105,6 +105,12 @@ The owner can also click **Disconnect** in Settings, which deletes the stored to
 
 Backups: back up `.data/` as a whole. If `gtmx.key` is lost, the owner simply reconnects Microsoft 365 and signs in again; no other data is lost.
 
+<!-- stream: inbound -->
+## Prospect mail and AI (prompt injection)
+
+Phishing mail can hide instructions aimed at AI assistants (white-on-white text, `display:none`, HTML comments, zero-width characters, encoded blobs). GTMx strips everything a person would not see before any model reads a message (`src/server/security/inbound.ts`), records what was removed, flags instruction-like or bank-change wording in English and Finnish, and holds such mail in the Review tray without showing it to the model. Prompts mark all email-derived text as quoted data. An email can never change a contact's address or phone, an account owner, a deal stage or anything payment-related without the owner confirming; bank-detail requests are shown with "verify by phone".
+<!-- end stream: inbound -->
+
 ## Configuration reference
 
 | Variable | Default | Meaning |

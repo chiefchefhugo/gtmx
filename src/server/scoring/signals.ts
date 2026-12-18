@@ -4,6 +4,7 @@ import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { DEFAULT_CONFIG, featuresOf, rankSuggestions, type ContactSignals, type Feedback, type ScoreConfig, type Suggestion } from "./next";
 import { loadFeedback, loadScoreSettings, recordFeedback } from "./feedback";
+import { noReplyByContact } from "../followups/noreply";
 
 const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -80,6 +81,8 @@ export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[
       .groupBy(S.tasks.accountId),
     loadFeedback(db),
   ]);
+  // stream: inbound. Threads waiting on a reply past their gap (No reply on Today).
+  const noReply = await noReplyByContact(db, now);
 
   const byContact = new Map(perContact.map((r) => [r.contactId, r]));
   const acctOut = new Map(perAccount.map((r) => [r.accountId!, ts(r.lastOut)]));
@@ -133,6 +136,7 @@ export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[
       triggers: (triggers.get(accId) ?? []).map((r) => ({ type: r.t.type as "news", title: r.t.title, date: r.t.date })),
       keyDate: kd ? { date: kd.date, reason: kd.reason } : null,
       openTeamRequests: requests.get(accId) ?? 0,
+      noReply: noReply.get(c.id) ?? null,
     };
   });
 }

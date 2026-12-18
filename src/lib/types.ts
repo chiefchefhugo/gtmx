@@ -91,6 +91,30 @@ export type Dashboard = {
   }[];
   meetings: (Opportunity & DashboardItemRef)[];
   pipeline: Record<Stage, number>;
+  // stream: inbound (additive). Threads where our email got no reply within the gap; mail waiting in the Review tray.
+  noReply?: {
+    threadKey: string;
+    interactionId: string;
+    accountId: string;
+    accountName: string;
+    contactId: string;
+    contactName: string;
+    contactTitle: string | null;
+    subject: string | null;
+    sentAt: Date | string;
+    businessDays: number;
+  }[];
+  review?: {
+    id: string;
+    accountId: string | null;
+    accountName: string | null;
+    subject: string | null;
+    occurredAt: Date | string;
+    reason: string;
+    suspicious: boolean;
+    hiddenRemoved: boolean;
+    proposals: { field: string; value?: string; reason: string }[];
+  }[];
 };
 
 export type ImportPreview = {
