@@ -6,8 +6,10 @@ import { isSetUp } from "@/server/auth/owner";
 import { getProfile } from "@/server/auth/profile";
 import { countSessions } from "@/server/auth/session";
 import { m365Status } from "@/server/integrations/m365/status";
+import { getAiUsage } from "@/server/integrations/ai";
+import * as S from "@/server/db/schema";
 import { DELETE_CONFIRMATION } from "@/server/security/data";
-import { DataSection, M365Actions, ProfileForm, SecuritySection } from "./forms";
+import { DataSection, M365Actions, ProfileForm, SecuritySection, StyleCardButton } from "./forms";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -57,10 +59,17 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const db = await getDb();
-  const [profile, m365, sessions, hasPassphrase] = await Promise.all([getProfile(db), m365Status(db), countSessions(db), isSetUp(db)]);
+  const [profile, m365, sessions, hasPassphrase, usage, [voice]] = await Promise.all([
+    getProfile(db),
+    m365Status(db),
+    countSessions(db),
+    isSetUp(db),
+    getAiUsage(db),
+    db.select({ updatedAt: S.voiceProfiles.styleCardUpdatedAt, card: S.voiceProfiles.styleCard }).from(S.voiceProfiles).limit(1),
+  ]);
   const aiMode = process.env.GTMX_AI_MODE ?? "stub";
-  const budgetRaw = process.env.GTMX_AI_MONTHLY_BUDGET_EUR ?? process.env.GTMX_AI_MONTHLY_BUDGET;
-  const budget = budgetRaw && Number.isFinite(Number(budgetRaw)) ? Number(budgetRaw) : null;
+  const usd = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const usedPct = usage.budgetUsd > 0 ? Math.min(100, (usage.spendUsd / usage.budgetUsd) * 100) : usage.spendUsd > 0 ? 100 : 0;
   const notice = typeof sp.m365 === "string" ? M365_MESSAGES[sp.m365] : undefined;
 
   return (
@@ -116,9 +125,41 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Block id="ai" n={3} title="AI" lead="Drafts and classification. Every call is logged with a hash, never the content.">
           <dl>
             <Fact label="Mode">{aiMode === "stub" ? "Off — offline placeholder drafts" : aiMode}</Fact>
-            <Fact label="Monthly budget">{budget !== null ? new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(budget) : "Not set"}</Fact>
+            <Fact label="This month">
+              <span className="tabular">
+                {usd(usage.spendUsd)} of {usd(usage.budgetUsd)} · {usage.calls} {usage.calls === 1 ? "call" : "calls"}
+              </span>
+            </Fact>
           </dl>
-          <p className="text-small text-ink-3">Set with GTMX_AI_MODE and GTMX_AI_MONTHLY_BUDGET_EUR on the machine that runs GTMx.</p>
+          <div className="flex flex-col gap-2">
+            <div
+              role="meter"
+              aria-label="AI budget used this month"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(usedPct)}
+              className="h-1.5 w-full bg-rule"
+            >
+              <div className={`h-full origin-left ${usage.overBudget ? "bg-signal" : "bg-ink"}`} style={{ width: `${usedPct}%` }} />
+            </div>
+            <p className="text-small text-ink-3 tabular">
+              {usage.hardStop
+                ? "Budget well past its limit: AI calls are paused until next month; mail sorting uses the offline rules."
+                : usage.overBudget
+                  ? "Budget spent: background work (style learning, research briefs) waits until next month. Drafts you ask for still run."
+                  : `${usd(usage.remainingUsd)} left in ${usage.month}.`}
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-rule pt-4">
+            <span className="micro">Style card</span>
+            <p className="text-ink-2">
+              {voice?.card
+                ? `Learned from your sent mail${voice.updatedAt ? `, last rebuilt ${when.format(new Date(voice.updatedAt))}` : ""}.`
+                : "Not learned yet. Drafts follow your written voice rules until then."}
+            </p>
+            <StyleCardButton />
+          </div>
+          <p className="text-small text-ink-3">Set with GTMX_AI_MODE and GTMX_AI_MONTHLY_BUDGET_USD (default $20) on the machine that runs GTMx.</p>
         </Block>
 
         <Block id="data" n={4} title="Data" lead="Everything lives in one database on this machine. Take it with you or erase it.">

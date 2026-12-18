@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 const input =
@@ -129,6 +130,32 @@ export function M365Actions({ mode, configured, connected }: { mode: "stub" | "g
           Connect Microsoft 365
         </a>
       )}
+      <Status r={r} />
+    </div>
+  );
+}
+
+/** Rebuilds the learned style card from sent mail (POST /api/intelligence/style). */
+export function StyleCardButton() {
+  const router = useRouter();
+  const [r, setR] = useState<Result>(null);
+  const [busy, setBusy] = useState(false);
+  async function rebuild() {
+    setBusy(true);
+    setR(null);
+    const res = await send("/api/intelligence/style", "POST");
+    setBusy(false);
+    if (!res.ok) return setR({ ok: false, message: res.error ?? "Could not rebuild the style card." });
+    const d = res.data as { sampleSize?: number; source?: string; stored?: boolean };
+    if (!d.stored) return setR({ ok: false, message: "No voice profile to store it on yet." });
+    router.refresh();
+    setR({ ok: true, message: `Rebuilt from ${d.sampleSize ?? 0} sent emails${d.source === "model" ? "" : " (offline rules)"}.` });
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Button type="button" onClick={rebuild} disabled={busy}>
+        {busy ? "Rebuilding…" : "Rebuild my style card"}
+      </Button>
       <Status r={r} />
     </div>
   );
