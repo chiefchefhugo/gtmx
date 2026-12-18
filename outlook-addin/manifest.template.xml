@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  GTMx for Outlook: add-in-only XML manifest (see docs/DECISIONS.md for why not the unified JSON manifest).
+  Do not edit the filled copy by hand: run `node scripts/addin-manifest.mjs https://your-gtmx-host`.
+  __HOST__ becomes the HTTPS origin GTMx is served from (GTMX_PUBLIC_URL).
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
+           xsi:type="MailApp">
+  <Id>__ADDIN_ID__</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>GTMx</ProviderName>
+  <DefaultLocale>en-GB</DefaultLocale>
+  <DisplayName DefaultValue="GTMx"/>
+  <Description DefaultValue="Shows your GTMx account dossier for the sender of the open email. Read only."/>
+  <IconUrl DefaultValue="__HOST__/addin/icons/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="__HOST__/addin/icons/icon-128.png"/>
+  <SupportUrl DefaultValue="__HOST__/settings"/>
+  <AppDomains>
+    <AppDomain>__HOST__</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.5"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemRead">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="__HOST__/addin/taskpane"/>
+        <RequestedHeight>250</RequestedHeight>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadItem</Permissions>
+  <Rule xsi:type="RuleCollection" Mode="Or">
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
+  </Rule>
+  <DisableEntityHighlighting>false</DisableEntityHighlighting>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.5">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <!-- Outlook on Windows (new and classic), Mac and the web -->
+          <DesktopFormFactor>
+            <ExtensionPoint xsi:type="MessageReadCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="gtmxGroup">
+                  <Label resid="GroupLabel"/>
+                  <Control xsi:type="Button" id="gtmxOpenPane">
+                    <Label resid="PaneButtonLabel"/>
+                    <Supertip>
+                      <Title resid="PaneButtonLabel"/>
+                      <Description resid="PaneButtonTip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon16"/>
+                      <bt:Image size="32" resid="Icon32"/>
+                      <bt:Image size="80" resid="Icon80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="PaneUrl"/>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+          <!-- Outlook on iOS and Android -->
+          <MobileFormFactor>
+            <ExtensionPoint xsi:type="MobileMessageReadCommandSurface">
+              <Group id="gtmxMobileGroup">
+                <Label resid="GroupLabel"/>
+                <Control xsi:type="MobileButton" id="gtmxMobilePane">
+                  <Label resid="PaneButtonLabel"/>
+                  <Icon>
+                    <bt:Image size="25" scale="1" resid="Icon25"/>
+                    <bt:Image size="25" scale="2" resid="Icon25"/>
+                    <bt:Image size="25" scale="3" resid="Icon25"/>
+                    <bt:Image size="32" scale="1" resid="Icon32"/>
+                    <bt:Image size="32" scale="2" resid="Icon32"/>
+                    <bt:Image size="32" scale="3" resid="Icon32"/>
+                    <bt:Image size="48" scale="1" resid="Icon48"/>
+                    <bt:Image size="48" scale="2" resid="Icon48"/>
+                    <bt:Image size="48" scale="3" resid="Icon48"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <SourceLocation resid="PaneUrl"/>
+                  </Action>
+                </Control>
+              </Group>
+            </ExtensionPoint>
+          </MobileFormFactor>
+        </Host>
+      </Hosts>
+      <Resources>
+        <bt:Images>
+          <bt:Image id="Icon16" DefaultValue="__HOST__/addin/icons/icon-16.png"/>
+          <bt:Image id="Icon25" DefaultValue="__HOST__/addin/icons/icon-25.png"/>
+          <bt:Image id="Icon32" DefaultValue="__HOST__/addin/icons/icon-32.png"/>
+          <bt:Image id="Icon48" DefaultValue="__HOST__/addin/icons/icon-48.png"/>
+          <bt:Image id="Icon80" DefaultValue="__HOST__/addin/icons/icon-80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="PaneUrl" DefaultValue="__HOST__/addin/taskpane"/>
+        </bt:Urls>
+        <bt:ShortStrings>
+          <bt:String id="GroupLabel" DefaultValue="GTMx"/>
+          <bt:String id="PaneButtonLabel" DefaultValue="GTMx account"/>
+        </bt:ShortStrings>
+        <bt:LongStrings>
+          <bt:String id="PaneButtonTip" DefaultValue="Show what GTMx knows about the sender: owner, stage, why now and recent touches."/>
+        </bt:LongStrings>
+      </Resources>
+    </VersionOverrides>
+  </VersionOverrides>
+</OfficeApp>

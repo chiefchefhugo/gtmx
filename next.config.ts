@@ -1,40 +1,14 @@
 import type { NextConfig } from "next";
+import { securityHeadersFor } from "./src/server/security/csp";
 
 // ---- m365 stream: security headers ----
 const dev = process.env.NODE_ENV !== "production";
 
-/**
- * Content Security Policy that works with Next.js without nonces: Next inlines small bootstrap scripts,
- * so script-src needs 'unsafe-inline' (dev also needs 'unsafe-eval' and a websocket for hot reload).
- * Everything is same-origin: no third-party scripts, fonts, images or API calls from the browser.
- * The Microsoft sign-in page is reached by top-level redirect, which CSP does not restrict.
- */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  `connect-src 'self'${dev ? " ws: wss:" : ""}`,
-  "media-src 'self' blob:",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self' https://login.microsoftonline.com",
-  "frame-ancestors 'none'",
-].join("; ");
-
-const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
-  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-  ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
-];
+// outlook stream: headers come from src/server/security/csp.ts so each route gets exactly the policy it needs
+// (frame-ancestors 'none' everywhere except the Outlook task pane under /addin/*).
+const toList = (h: Record<string, string>) => Object.entries(h).map(([key, value]) => ({ key, value }));
+const securityHeaders = toList(securityHeadersFor("/", dev));
+const addinHeaders = toList(securityHeadersFor("/addin/taskpane", dev));
 // ---- end m365 stream ----
 
 const nextConfig: NextConfig = {
@@ -48,7 +22,9 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", headers: securityHeaders },
+      // Everything except /addin/*: frame-ancestors 'none'. (A negative lookahead keeps the two rules from merging.)
+      { source: "/((?!addin(?:/|$)).*)", headers: securityHeaders },
+      { source: "/addin/:path*", headers: [...addinHeaders, { key: "Cache-Control", value: "no-store" }] },
       // Request-link pages carry a secret token in the URL: never leak it, never index it, never cache it.
       {
         source: "/r/:token*",

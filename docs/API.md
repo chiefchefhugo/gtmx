@@ -83,3 +83,8 @@ All routes below except sign-in/setup/microsoft/callback need a session when the
 
 Pages: `/accounts/:id/brief` is the one-screen pre-call brief. `opportunity_stage_history` (from, to, at, reason) is written on every stage change; `getAccountStageHistory` / `getOpportunityHistory` in `src/server/queries/stageHistory.ts`.
 <!-- end stream: calls -->
+
+## Outlook add-in (outlook stream)
+- `GET /api/addin/lookup?email=…&others=a@x,b@y` — add-in bearer token (or session). Returns `{known:false, addUrl, alsoOn}` or the dossier (`account`, `contact`, `driver`, `touches`, `tasks`, `keyDates`, `links`). Matches the contact email first, then the account domain (free-mail domains never match by domain).
+- `POST /api/addin/pair` `{code,label?}` — public, one-time code, 8 tries per 10 minutes per client. Returns `{token}` once.
+- `POST /api/settings/addin/pairing` (session) new code; `GET /api/settings/addin/devices`; `DELETE /api/settings/addin/devices/:id` revoke.

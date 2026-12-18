@@ -9,6 +9,8 @@ import { m365Status } from "@/server/integrations/m365/status";
 import { getAiUsage } from "@/server/integrations/ai";
 import * as S from "@/server/db/schema";
 import { DELETE_CONFIRMATION } from "@/server/security/data";
+import { AddinSection } from "@/components/addin/settings-section";
+import { listAddinDevices } from "@/server/addin/tokens";
 import { DataSection, M365Actions, ProfileForm, SecuritySection, StyleCardButton } from "./forms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -30,6 +32,7 @@ const SECTIONS = [
   ["ai", "AI"],
   ["data", "Data"],
   ["security", "Security"],
+  ["outlook", "Outlook add-in"],
 ] as const;
 
 function Block({ id, n, title, lead, children }: { id: string; n: number; title: string; lead?: string; children: React.ReactNode }) {
@@ -60,13 +63,14 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const db = await getDb();
-  const [profile, m365, sessions, hasPassphrase, usage, [voice]] = await Promise.all([
+  const [profile, m365, sessions, hasPassphrase, usage, [voice], addinDevices] = await Promise.all([
     getProfile(db),
     m365Status(db),
     countSessions(db),
     isSetUp(db),
     getAiUsage(db),
     db.select({ updatedAt: S.voiceProfiles.styleCardUpdatedAt, card: S.voiceProfiles.styleCard }).from(S.voiceProfiles).limit(1),
+    listAddinDevices(db),
   ]);
   const aiMode = process.env.GTMX_AI_MODE ?? "stub";
   const usd = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -181,6 +185,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <Fact label="Signed-in devices">{authEnabled() ? sessions : "—"}</Fact>
           </dl>
           <SecuritySection hasPassphrase={hasPassphrase} authOn={authEnabled()} />
+        </Block>
+
+        {/* outlook stream */}
+        <Block id="outlook" n={6} title="Outlook add-in" lead="See the account dossier beside the open email, in Outlook on desktop, web and iPhone.">
+          <AddinSection initial={addinDevices} />
         </Block>
       </div>
     </Page>

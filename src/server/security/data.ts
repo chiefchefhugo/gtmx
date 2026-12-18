@@ -8,7 +8,7 @@ import type { Db } from "../db/create";
 import * as schema from "../db/schema";
 
 /** Secrets and sign-in state are never exported. */
-const NOT_EXPORTED = new Set(["auth_owner", "auth_sessions", "oauth_tokens"]);
+const NOT_EXPORTED = new Set(["auth_owner", "auth_sessions", "oauth_tokens", "addin_pairings", "addin_tokens"]);
 /** Kept on delete so the app stays locked and the current device signed in. */
 const KEPT_ON_DELETE = new Set(["auth_owner", "auth_sessions"]);
 
