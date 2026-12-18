@@ -85,7 +85,7 @@ export function AccountList({ initial, q, sort }: { initial: Page<AccountListIte
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
-        <label className="flex h-11 w-full max-w-md items-center gap-2.5 border border-line px-3.5 text-ink-3 focus-within:border-ink">
+        <label className="flex h-11 w-full max-w-md items-center gap-2.5 border border-rule bg-warm px-3.5 text-ink-3 focus-within:border-ink">
           <Icon name="search" size={16} />
           <input
             value={query}
@@ -114,7 +114,7 @@ export function AccountList({ initial, q, sort }: { initial: Page<AccountListIte
         </nav>
       </div>
 
-      <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_5rem] gap-4 border-b border-ink pb-2 eyebrow text-ink-3 md:grid">
+      <div className="micro hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_5rem] gap-4 border-b border-ink px-3 pb-2 md:grid">
         <span>Account</span>
         <span>Owner</span>
         <span>Operates in</span>
@@ -130,11 +130,11 @@ export function AccountList({ initial, q, sort }: { initial: Page<AccountListIte
             <li key={a.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_4.25rem] md:[contain-intrinsic-size:auto_3.5rem]">
               <Link
                 href={`/accounts/${a.id}`}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-rule px-1 py-3 transition-colors duration-(--duration-quick) hover:bg-hover md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_5rem] md:items-center"
+                className="row-mark grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b border-rule px-3 py-3 md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_5rem] md:items-center"
               >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-semibold">
-                    {a.starred && <span className="mr-1.5 inline-block size-2 bg-signal align-middle" aria-label="Starred" />}
+                    {a.starred && <span className="mr-1.5 inline-block size-1.5 bg-signal align-middle" aria-label="Starred" />}
                     {a.name}
                   </span>
                   <span className="truncate text-small text-ink-3">{a.domain ?? `${a.contactCount} contacts`}</span>

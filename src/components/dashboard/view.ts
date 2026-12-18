@@ -21,13 +21,30 @@ function daysBetween(a: Date, b: Date) {
   return Math.round((start(b) - start(a)) / DAY);
 }
 
-function whenLabel(date: Date, now: Date): { when: string; overdue: boolean } {
+const dayOnly = fmt({ day: "numeric" });
+const monthShort = fmt({ month: "short" });
+const monthLong = fmt({ month: "long" });
+const weekdayLong = fmt({ weekday: "long" });
+const hourParts = fmt({ hour: "numeric", minute: "numeric", hourCycle: "h23" });
+
+function whenLabel(date: Date, now: Date): { when: string; overdue: boolean; big: string; unit: string } {
   const diff = daysBetween(now, date);
-  if (diff < 0) return { when: diff === -1 ? "1 day late" : `${-diff} days late`, overdue: true };
-  if (diff === 0) return { when: "Today", overdue: false };
-  if (diff === 1) return { when: "Tomorrow", overdue: false };
-  return { when: dayMonth.format(date), overdue: false };
+  if (diff < 0)
+    return { when: diff === -1 ? "1 day late" : `${-diff} days late`, overdue: true, big: String(-diff), unit: diff === -1 ? "day late" : "days late" };
+  const big = dayOnly.format(date);
+  if (diff === 0) return { when: "Today", overdue: false, big, unit: "Today" };
+  if (diff === 1) return { when: "Tomorrow", overdue: false, big, unit: "Tomorrow" };
+  return { when: dayMonth.format(date), overdue: false, big, unit: monthShort.format(date) };
 }
+
+function londonHour(d: Date) {
+  const p = hourParts.formatToParts(d);
+  const h = Number(p.find((x) => x.type === "hour")?.value ?? 0);
+  const m = Number(p.find((x) => x.type === "minute")?.value ?? 0);
+  return h + m / 60;
+}
+
+const NUMBERS = ["No one", "One person", "Two people", "Three people", "Four people", "Five people", "Six people", "Seven people", "Eight people", "Nine people"];
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -52,6 +69,8 @@ export function toTodayView(d: Dashboard, now = new Date()): TodayData {
       accountId: k.accountId ?? "",
       when: w.when,
       overdue: w.overdue,
+      big: w.big,
+      unit: w.unit,
       who: k.contactName ?? k.accountName ?? "Unknown",
       org: k.contactName ? (k.accountName ?? "") : "",
       what: k.reason,
@@ -68,6 +87,8 @@ export function toTodayView(d: Dashboard, now = new Date()): TodayData {
       accountId: t.accountId ?? "",
       when: w.when,
       overdue: t.overdue,
+      big: w.big,
+      unit: w.unit,
       who: t.contactName ?? t.accountName ?? t.title,
       org: t.contactName ? (t.accountName ?? "") : "",
       what: t.title,
@@ -91,8 +112,57 @@ export function toTodayView(d: Dashboard, now = new Date()): TodayData {
   const openDeals = (d.pipeline.opportunity ?? 0) + (d.pipeline.proposal ?? 0);
   const overdueCount = due.filter((x) => x.overdue).length;
 
+  const calls = d.meetings.map((m) => {
+    const at = m.meetingAt ? toDate(m.meetingAt) : null;
+    return {
+      id: m.id,
+      accountId: m.accountId ?? "",
+      day: at ? weekdayDay.format(at) : "",
+      title: [m.contactName, m.accountName].filter(Boolean).join(" · "),
+      meta: [at ? time.format(at) : null, m.nextStep].filter(Boolean).join(" · "),
+      who: (m.contactName ?? m.accountName ?? "").split(" ")[0],
+      isToday: at ? daysBetween(now, at) === 0 : false,
+      hour: at ? londonHour(at) : null,
+    };
+  });
+  const callsToday = calls.filter((c) => c.isToday).length;
+
+  // Greeting: one plain sentence about what is waiting.
+  const lead = due[0];
+  const waiting = due.length;
+  const late = overdueCount;
+  const hourNow = londonHour(now);
+  const hello = hourNow < 12 ? "Good morning" : hourNow < 18 ? "Good afternoon" : "Good evening";
+  const parts = [
+    waiting === 0
+      ? "Nobody is waiting on you."
+      : `${waiting < NUMBERS.length ? NUMBERS[waiting] : waiting + " people"} ${waiting === 1 ? "is" : "are"} waiting on you${late ? `, ${late === 1 ? "one" : late} of them late` : ""}.`,
+    callsToday ? `${callsToday === 1 ? "One call" : `${callsToday} calls`} today.` : "No calls today.",
+  ];
+
+  const nextMove = lead
+    ? {
+        headline: lead.overdue ? `Get back to ${lead.who}${lead.org ? ` at ${lead.org}` : ""}.` : `${lead.who}${lead.org ? `, ${lead.org}` : ""}.`,
+        why: `${lead.what}${lead.overdue ? ` ${lead.when.charAt(0).toUpperCase() + lead.when.slice(1)}.` : ""}`,
+        href: lead.accountId ? `/accounts/${lead.accountId}` : "/",
+        cta: "Open account",
+      }
+    : d.suggested[0]
+      ? {
+          headline: `Write to ${d.suggested[0].contactName ?? d.suggested[0].accountName}.`,
+          why: d.suggested[0].reason,
+          href: `/accounts/${d.suggested[0].accountId}`,
+          cta: "Open account",
+        }
+      : null;
+
   return {
     dateLabel: longDate.format(now),
+    dayNum: dayOnly.format(now),
+    weekday: weekdayLong.format(now),
+    month: monthLong.format(now),
+    greeting: `${hello}, Hugo. ${parts.join(" ")}`,
+    nextMove,
     stats: [
       { label: overdueCount ? `Due, ${overdueCount} late` : "Due back", short: "Due", value: due.length, urgent: overdueCount > 0 },
       { label: "Team requests", short: "Team", value: requestCount },
@@ -120,13 +190,7 @@ export function toTodayView(d: Dashboard, now = new Date()): TodayData {
         meta: [t.dueAt ? `Due ${dueDay.format(toDate(t.dueAt))}` : null, t.context ?? t.accountName].filter(Boolean).join(" · "),
       })),
     })),
-    calls: d.meetings.map((m) => ({
-      id: m.id,
-      accountId: m.accountId ?? "",
-      day: m.meetingAt ? weekdayDay.format(toDate(m.meetingAt)) : "",
-      title: [m.contactName, m.accountName].filter(Boolean).join(" · "),
-      meta: [m.meetingAt ? time.format(toDate(m.meetingAt)) : null, m.nextStep].filter(Boolean).join(" · "),
-    })),
+    calls,
     pipeline,
   };
 }

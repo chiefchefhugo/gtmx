@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Briefs" };
 
 export default function BriefsPage() {
   return (
-    <Page title="Briefs">
+    <Page index={6} section="Briefs" title="Briefs">
       <Empty>Account update briefs per account owner.</Empty>
     </Page>
   );

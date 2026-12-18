@@ -8,10 +8,10 @@ import { Hint } from "../ui/hint";
 import { Empty } from "../ui/section";
 
 const tagStyle: Record<DueItem["tag"], string> = {
-  Overdue: "border-signal text-signal",
-  Warm: "border-ink text-ink",
-  Promised: "border-line text-ink-3",
-  Nurture: "border-line text-ink-3",
+  Overdue: "text-signal",
+  Warm: "text-ink",
+  Promised: "text-ink-3",
+  Nurture: "text-ink-3",
 };
 
 const tagHint: Record<DueItem["tag"], string> = {
@@ -64,22 +64,21 @@ export function DueList({ items, compact = false }: { items: DueItem[]; compact?
         >
           <Link
             href={`/accounts/${d.accountId}`}
-            className={`grid items-center gap-3 px-1 py-4 transition-colors duration-(--duration-quick) hover:bg-hover sm:gap-5 ${
-              compact ? "grid-cols-[4rem_minmax(0,1fr)]" : "grid-cols-[4rem_minmax(0,1fr)] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto]"
-            }`}
+            className="row-mark grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4 px-3 py-4 sm:grid-cols-[4.75rem_minmax(0,1fr)_auto] sm:gap-5"
           >
-            <span className={`text-small font-semibold uppercase tracking-[0.04em] ${d.overdue ? "text-signal" : "text-ink"}`}>
-              {d.when}
+            <span className={`flex flex-col leading-none ${d.overdue ? "text-signal" : "text-ink"}`}>
+              <span className="font-display text-[1.625rem] font-semibold tracking-[-0.03em] tabular">{d.big}</span>
+              <span className="mt-1 text-[11px] font-semibold tracking-[0.1em] uppercase">{d.unit}</span>
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-semibold">
-                {d.who} <span className="font-normal text-ink-3">· {d.org}</span>
+                {d.who} {d.org && <span className="font-normal text-ink-3">· {d.org}</span>}
               </span>
               <span className="text-ink-2">{d.what}</span>
             </span>
             {!compact && (
               <Hint label={tagHint[d.tag]} className="relative hidden sm:inline-flex">
-                <span className={`whitespace-nowrap border px-2 py-0.5 text-small ${tagStyle[d.tag]}`}>{d.tag}</span>
+                <span className={`text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase ${tagStyle[d.tag]}`}>{d.tag}</span>
               </Hint>
             )}
           </Link>

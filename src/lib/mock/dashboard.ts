@@ -7,6 +7,11 @@ import type { TodayData } from "@/components/dashboard/view";
 
 export const today: TodayData = {
   dateLabel: "Friday 18 December",
+  dayNum: "18",
+  weekday: "Friday",
+  month: "December",
+  greeting: "Good morning, Hugo. Four people are waiting on you, one of them late. One call today.",
+  nextMove: null,
   stats: [
     { label: "Follow-ups due", short: "Due", value: 4, urgent: true },
     { label: "Team requests", short: "Team", value: 3 },
@@ -19,6 +24,8 @@ export const today: TodayData = {
       accountId: "nordvik-paper",
       when: "3 days late",
       overdue: true,
+      big: "3",
+      unit: "days late",
       who: "Mikko Laine",
       org: "Nordvik Paper",
       what: "No reply to the proposal follow-up. Try a call?",
@@ -29,6 +36,8 @@ export const today: TodayData = {
       accountId: "kallio-logistics",
       when: "4 Jan",
       overdue: false,
+      big: "4",
+      unit: "Jan",
       who: "Aino Virtanen",
       org: "Kallio Logistics Oy",
       what: "Said \u201ccome back to me in January 2027\u201d, after budget sign-off",
@@ -39,6 +48,8 @@ export const today: TodayData = {
       accountId: "kivi-construction",
       when: "6 Jan",
       overdue: false,
+      big: "6",
+      unit: "Jan",
       who: "Sanna Heikkinen",
       org: "Kivi Construction Oy",
       what: "Send the Belgian mandate summary she asked for",
@@ -49,6 +60,8 @@ export const today: TodayData = {
       accountId: "saaristo-foods",
       when: "12 Jan",
       overdue: false,
+      big: "12",
+      unit: "Jan",
       who: "Otto Lehtonen",
       org: "Saaristo Foods Oy",
       what: "Check in after their ERP go-live",
@@ -101,8 +114,8 @@ export const today: TodayData = {
     },
   ],
   calls: [
-    { id: "c1", accountId: "kivi-construction", day: "Fri 18", title: "Intro call · Kivi Construction", meta: "10:00 · with James" },
-    { id: "c2", accountId: "saaristo-foods", day: "Mon 21", title: "Discovery · Saaristo Foods", meta: "14:30 · Teams" },
+    { id: "c1", accountId: "kivi-construction", day: "Fri 18", title: "Intro call · Kivi Construction", meta: "10:00 · with James", who: "Sanna", isToday: true, hour: 10 },
+    { id: "c2", accountId: "saaristo-foods", day: "Mon 21", title: "Discovery · Saaristo Foods", meta: "14:30 · Teams", who: "Otto", isToday: false, hour: 14.5 },
   ],
   pipeline: [
     { key: "booked", label: "Booked", hint: "Meeting in the diary", count: 6 },

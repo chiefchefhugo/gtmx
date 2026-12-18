@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hint } from "../ui/hint";
 import { Icon } from "../ui/icon";
 import { NAV, navIndex } from "./nav";
@@ -10,10 +10,10 @@ import { NAV, navIndex } from "./nav";
 type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
 
 /**
- * App shell.
- * Desktop (lg+): fixed side rail with wordmark, sections and the user.
- * Phone: four-tab bottom bar plus a hold-to-talk voice button above it.
- * The active marker is one red bar that slides between items (transform only).
+ * App shell (v2).
+ * Desktop: sticky 64px top bar, numbered tabs with one red underline that slides between them.
+ * Phone: four-tab bottom bar plus a voice button.
+ * All movement is transform-only.
  */
 export function AppShell({
   children,
@@ -29,65 +29,103 @@ export function AppShell({
   const mobileNav = NAV.filter((n) => n.mobile);
   const mobileActive = mobileNav.findIndex((n) => n === NAV[active]);
 
+  // Measure the active tab so the underline can slide to it.
+  const tabs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const navRef = useRef<HTMLElement>(null);
+  const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = tabs.current[active];
+      const nav = navRef.current;
+      if (!el || !nav) return setBar(null);
+      const a = el.getBoundingClientRect();
+      const b = nav.getBoundingClientRect();
+      setBar({ x: a.left - b.left, w: a.width });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [active]);
+
   return (
-    <div className="min-h-dvh lg:pl-(--spacing-rail)">
-      {/* Desktop rail */}
-      <nav
-        aria-label="Main"
-        className="fixed inset-y-0 left-0 z-30 hidden w-(--spacing-rail) flex-col border-r border-rule px-4 py-7 lg:flex"
-      >
-        <Link href="/" className="flex items-center gap-2.5 px-3 pb-7" aria-label="GTMx home">
+    <div className="min-h-dvh">
+      {/* Desktop top bar */}
+      <header className="sticky top-0 z-30 hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="GTMx home">
           <span aria-hidden className="size-3.5 bg-signal" />
           <span className="font-display text-xl font-bold tracking-[-0.02em]">GTMx</span>
         </Link>
 
-        <div className="relative flex flex-col">
-          {/* Sliding active marker */}
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-0 top-0 h-10 w-full border-l-2 border-signal bg-wash transition-[transform,opacity] duration-(--duration-base) ease-(--ease-out)"
-            style={{
-              transform: `translate3d(0, ${Math.max(active, 0) * 2.5}rem, 0)`,
-              opacity: active < 0 ? 0 : 1,
-            }}
-          />
+        <nav ref={navRef} aria-label="Main" className="relative mx-auto flex h-full gap-7">
           {NAV.map((item, i) => {
             const badge = badges[item.href];
             const isActive = i === active;
             return (
-              <Hint key={item.href} label={item.hint} side="right" className="relative flex w-full">
+              <Hint key={item.href} label={item.hint} side="bottom" className="relative flex h-full">
                 <Link
+                  ref={(el) => {
+                    tabs.current[i] = el;
+                  }}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative flex h-10 w-full items-center justify-between px-3 transition-colors duration-(--duration-quick) ${
-                    isActive ? "font-semibold text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
+                  className={`flex h-full items-center gap-1.5 transition-colors duration-(--duration-quick) ${
+                    isActive ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"
                   }`}
                 >
+                  <span className="text-[11px] font-medium text-ink-3 tabular">{String(i + 1).padStart(2, "0")}</span>
                   {item.label}
                   {badge && badge.count > 0 && (
-                    <span className={`tabular ${badge.urgent ? "text-signal" : "text-ink-3"}`}>{badge.count}</span>
+                    <sup className={`text-[10px] tabular ${badge.urgent ? "text-signal" : "text-ink-3"}`}>{badge.count}</sup>
                   )}
                 </Link>
               </Hint>
             );
           })}
-        </div>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-full origin-left bg-signal transition-[transform,opacity] duration-(--duration-base) ease-(--ease-out)"
+            style={{
+              transform: bar ? `translate3d(${bar.x}px,0,0) scaleX(${bar.w / 1000})` : "scaleX(0)",
+              width: 1000,
+              opacity: bar ? 1 : 0,
+            }}
+          />
+        </nav>
 
-        <div className="mt-auto flex items-center gap-2.5 border-t border-rule p-3">
-          <span className="flex size-8 items-center justify-center rounded-full bg-ink text-small font-semibold text-paper">
-            {user.initials}
-          </span>
-          <span className="flex flex-col">
-            <span className="font-semibold">{user.name}</span>
-            <span className="text-small text-ink-3">{user.meta}</span>
-          </span>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/accounts"
+            className="flex h-9 w-48 items-center gap-2 border border-rule bg-warm px-3 text-[13px] text-ink-3 transition-colors duration-(--duration-quick) hover:border-ink"
+          >
+            <Icon name="search" size={14} />
+            <span className="flex-1">Search</span>
+            <kbd className="font-sans text-[11px]">⌘K</kbd>
+          </Link>
+          <Hint label="Hold to talk" side="bottom">
+            <button
+              type="button"
+              aria-label="Voice note"
+              className="flex size-9 items-center justify-center border border-rule transition-colors duration-(--duration-quick) hover:border-ink"
+            >
+              <Icon name="mic" size={16} />
+            </button>
+          </Hint>
+          <Hint label={`${user.name} · ${user.meta}`} side="bottom">
+            <span className="flex size-8 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-paper">
+              {user.initials}
+            </span>
+          </Hint>
         </div>
-      </nav>
+      </header>
 
       <div className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
 
       {/* Phone: voice button */}
-      <Hint label="Hold to talk" side="top" className="fixed inline-flex right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 lg:hidden">
+      <Hint
+        label="Hold to talk"
+        side="top"
+        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex lg:hidden"
+      >
         <button
           type="button"
           aria-label="Voice note"

@@ -2,35 +2,43 @@ import Link from "next/link";
 import type { Teammate } from "./types";
 import { Empty } from "../ui/section";
 
-/** Requests from account owners, grouped by teammate. */
-export function TeamRequests({ team, perPerson = 2 }: { team: Teammate[]; perPerson?: number }) {
-  if (team.length === 0) return <Empty>No open requests from the team.</Empty>;
+/** Compact team requests for the Today panel: square monogram, one request per line. */
+export function TeamRequests({ team, max = 3 }: { team: Teammate[]; max?: number }) {
+  // Round-robin across teammates so one busy person does not fill the panel.
+  const rows: { t: Teammate; ti: number; r: Teammate["requests"][number] }[] = [];
+  for (let k = 0; rows.length < max && team.some((t) => t.requests[k]); k++)
+    team.forEach((t, ti) => t.requests[k] && rows.length < max && rows.push({ t, ti, r: t.requests[k] }));
+  if (rows.length === 0) return <Empty>No open requests from the team.</Empty>;
   return (
-    <div>
-      {team.map((t) => (
-        <div key={t.id} className="border-b border-rule pb-2">
-          <div className="flex items-center gap-2.5 pt-4 pb-2">
-            <span className="flex size-6 items-center justify-center rounded-full bg-rule text-[10px] font-semibold">{t.initials}</span>
-            <span className="font-semibold">{t.name}</span>
-            <span className="text-small text-ink-3">{t.role}</span>
-          </div>
-          {t.requests.slice(0, perPerson).map((r) => (
-            <Link
-              key={r.id}
-              href={`/accounts/${r.accountId}`}
-              className="flex flex-col py-2 pl-8.5 transition-colors duration-(--duration-quick) hover:bg-hover"
-            >
-              <span>{r.text}</span>
-              <span className="text-small text-ink-3">{r.meta}</span>
-            </Link>
-          ))}
-          {t.requests.length > perPerson && (
-            <Link href="/team" className="block py-2 pl-8.5 text-small text-ink-3 hover:text-ink">
-              +{t.requests.length - perPerson} more
-            </Link>
-          )}
-        </div>
+    <ul className="flex flex-col gap-3">
+      {rows.map(({ t, ti, r }) => (
+        <li key={r.id}>
+          <Link href={r.accountId ? `/accounts/${r.accountId}` : "/team"} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3">
+            <Monogram initials={t.initials} filled={ti === 0} size="sm" />
+            <span className="min-w-0">
+              <span className="block truncate">{r.text}</span>
+              <span className="block truncate text-small text-ink-3">
+                {t.name} · {r.meta.split(" · ")[0]}
+              </span>
+            </span>
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
+  );
+}
+
+/** Square typographic monogram. Filled (ink) for the first person, outlined for the rest. */
+export function Monogram({ initials, filled, size = "sm" }: { initials: string; filled?: boolean; size?: "sm" | "lg" }) {
+  const dims = size === "lg" ? "size-24 text-[2.5rem] tracking-[-0.04em]" : "size-9 text-[0.9375rem]";
+  return (
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center font-display font-semibold ${dims} ${
+        filled ? "bg-ink text-paper" : "border border-ink bg-paper text-ink"
+      }`}
+    >
+      {initials}
+    </span>
   );
 }

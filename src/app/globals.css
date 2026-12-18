@@ -15,6 +15,9 @@
   /* Colour */
   --color-paper: #ffffff;
   --color-hover: #fafaf8; /* row hover */
+  --color-warm: #fafaf8; /* secondary panels */
+  --color-ok: #1f7a4d; /* sync dot only */
+  --color-signal-on-ink: #ff5a63; /* red label on the ink panel, AA on black */
   --color-wash: #f4f4f2; /* active nav, pressed */
   --color-ink: #0a0a0a; /* primary text, strong rules */
   --color-ink-2: #3d3d3d; /* secondary text */
@@ -57,7 +60,8 @@
 
   /* Layout */
   --spacing-rail: 14.5rem; /* desktop side rail */
-  --spacing-tabbar: 4rem; /* mobile bottom bar, excluding safe area */
+  --spacing-tabbar: 4rem;
+  --spacing-topbar: 4rem; /* mobile bottom bar, excluding safe area */
 }
 
 @layer base {
@@ -99,4 +103,44 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 600;
+}
+
+@utility micro {
+  /* 11px uppercase label, 0.14em tracking, muted */
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--color-ink-3);
+}
+
+@utility row-mark {
+  /* Hover: tint plus a 2px red marker that grows in from the left edge */
+  position: relative;
+  transition: background-color var(--duration-quick) var(--ease-out);
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.875rem;
+    bottom: 0.875rem;
+    width: 2px;
+    background: var(--color-signal);
+    transform: scaleY(0);
+    transition: transform 180ms var(--ease-out);
+  }
+  &:hover {
+    background-color: var(--color-hover);
+  }
+  &:hover::before,
+  &:focus-visible::before {
+    transform: scaleY(1);
+  }
+}
+
+@layer base {
+  body {
+    font-feature-settings: "tnum" 1, "cv11", "ss01";
+  }
 }

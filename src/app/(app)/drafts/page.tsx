@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Drafts" };
 
 export default function DraftsPage() {
   return (
-    <Page title="Drafts">
+    <Page index={3} section="Drafts" title="Drafts">
       <Empty>Drafts in progress will live here.</Empty>
     </Page>
   );

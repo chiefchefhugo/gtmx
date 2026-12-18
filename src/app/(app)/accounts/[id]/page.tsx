@@ -31,10 +31,13 @@ export default async function AccountPage({ params }: Props) {
   const countries = [...new Set(a.locations.map((l) => l.country))];
 
   return (
-    <Page eyebrow={[a.industry, a.hqCountry].filter(Boolean).join(" · ") || "Account"} title={a.name}>
-      <Link href="/accounts" className="-mt-4 text-small text-ink-3 hover:text-ink">
-        ← Accounts
-      </Link>
+    <Page index={2} section="Accounts · Dossier" meta={[a.industry, a.hqCountry].filter(Boolean).join(" · ") || undefined}>
+      <header className="flex flex-col gap-4">
+        <Link href="/accounts" className="micro self-start hover:text-ink">
+          ← Accounts
+        </Link>
+        <h1 className="max-w-5xl font-display text-[3rem] leading-[0.92] font-semibold tracking-[-0.045em] sm:text-[5.5rem]">{a.name}</h1>
+      </header>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-rule pb-6 sm:grid-cols-4">
         <Fact label="Owner" hint="Account owner on your team" value={a.owner?.name ?? "Unassigned"} />
@@ -50,7 +53,7 @@ export default async function AccountPage({ params }: Props) {
               <ul>
                 {a.keyDates.map((k) => (
                   <li key={k.id} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-3">
-                    <span className="text-small font-semibold uppercase tracking-[0.04em]">{asDate(k.date)}</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.1em]">{asDate(k.date)}</span>
                     <span>{k.reason}</span>
                   </li>
                 ))}
@@ -76,7 +79,7 @@ export default async function AccountPage({ params }: Props) {
                     className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-4"
                   >
                     <span className="flex flex-col">
-                      <span className="text-small font-semibold uppercase tracking-[0.04em]">{CHANNEL[t.channel] ?? t.channel}</span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em]">{CHANNEL[t.channel] ?? t.channel}</span>
                       <span className="text-small text-ink-3">{asDate(t.occurredAt)}</span>
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">
@@ -131,7 +134,7 @@ export default async function AccountPage({ params }: Props) {
 }
 
 function Fact({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  const dt = <dt className="eyebrow text-ink-3">{label}</dt>;
+  const dt = <dt className="micro">{label}</dt>;
   return (
     <div className="flex flex-col gap-1">
       {hint ? <Hint label={hint}>{dt}</Hint> : dt}
