@@ -260,7 +260,8 @@ export class AnthropicProvider implements AiProvider {
       status: "ok",
       subject: i.channel === "email" ? v.subject.trim() : "",
       body: v.body.trim(),
-      angleUsed: v.angleUsed.trim(),
+      // A requested angle is a contract with the UI (angle picker, rotation): keep its id.
+      angleUsed: i.angle ?? v.angleUsed.trim(),
       factIds: v.factIds,
       pastInteractionsReferenced: v.pastInteractionsReferenced,
       noteForSeller: v.noteForSeller.trim(),

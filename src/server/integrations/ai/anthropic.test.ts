@@ -217,3 +217,39 @@ describe("AnthropicProvider: drafts", () => {
     expect(out.status === "ok" && out.body.startsWith("- ")).toBe(true);
   });
 });
+
+describe("draft prompt uses the full DraftInput", () => {
+  const full: DraftInput = {
+    ...draftInput,
+    angle: "mandate",
+    mandates: [{ country: "DE", countryName: "Germany", date: "2027-01-01", title: "Germany: issuing obligation", entityName: "Example GmbH" }],
+    pastInteractions: [{ id: "i1", date: "2026-10-01", channel: "email", direction: "outbound", summary: "Sent Peppol note" }],
+    avoidOpenings: ["Your four German subsidiaries fall under the 2027 B2B e-invoicing rules."],
+    retryReason: "opening repeats a sent message",
+    senderName: "Hugo",
+    variation: 2,
+    products: [{ name: "Invoicer", oneLiner: "E-invoicing for groups", proofPoints: ["Live in four weeks"] }],
+  };
+
+  it("puts every field in the user message and keeps the requested angle id", async () => {
+    const fresh = { ...okDraft, body: "Hi Aino,\n\nExample GmbH must issue e-invoices from 1 January 2027.\n\nHugo", pastInteractionsReferenced: ["i1"] };
+    const { p, calls } = provider([reply(fresh, { model: "claude-opus-5-5" })]);
+    const out = await p.draft(full);
+    const user = String(calls[0].messages[0].content);
+    for (const needle of ["requested angle: mandate", "Example GmbH", "i1 | 2026-10-01", "Openings to avoid", "opening repeats a sent message", "seller first name: Hugo", "variation: 2", "Live in four weeks"]) {
+      expect(user).toContain(needle);
+    }
+    expect(out).toMatchObject({ status: "ok", angleUsed: "mandate", pastInteractionsReferenced: ["i1"] });
+  });
+
+  it("repairs a draft that reuses an opening to avoid or cites an unknown interaction", async () => {
+    const bad = { ...okDraft, pastInteractionsReferenced: ["nope"] };
+    const good = { ...okDraft, body: "Hi Aino,\n\nExample GmbH must issue e-invoices from 2027.\n\nHugo" };
+    const { p, calls } = provider([reply(bad, { model: "claude-opus-5-5" }), reply(good, { model: "claude-opus-5-5" })]);
+    await p.draft(full);
+    expect(calls).toHaveLength(2);
+    const repair = String(calls[1].messages[2].content);
+    expect(repair).toMatch(/Openings to avoid/);
+    expect(repair).toMatch(/nope/);
+  });
+});
