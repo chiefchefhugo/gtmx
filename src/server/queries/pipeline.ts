@@ -1,0 +1,83 @@
+import { asc, desc, eq } from "drizzle-orm";
+import type { Db } from "../db/create";
+import * as S from "../db/schema";
+import { HttpError } from "../http";
+import { STAGES, type Opportunity, type Stage } from "@/lib/types";
+
+export type PipelineItem = Opportunity & { accountName: string; contactName: string | null };
+
+export async function getPipeline(db: Db): Promise<Record<Stage, PipelineItem[]>> {
+  const rows = await db
+    .select({ o: S.opportunities, accountName: S.accounts.name, contactName: S.contacts.fullName })
+    .from(S.opportunities)
+    .innerJoin(S.accounts, eq(S.accounts.id, S.opportunities.accountId))
+    .leftJoin(S.contacts, eq(S.contacts.id, S.opportunities.contactId))
+    .orderBy(asc(S.opportunities.meetingAt), desc(S.opportunities.updatedAt));
+  const out = Object.fromEntries(STAGES.map((s) => [s, [] as PipelineItem[]])) as Record<Stage, PipelineItem[]>;
+  for (const r of rows) out[r.o.stage].push({ ...r.o, accountName: r.accountName, contactName: r.contactName });
+  return out;
+}
+
+export type OpportunityInput = {
+  accountId: string;
+  contactId?: string | null;
+  ownerId?: string | null;
+  stage?: Stage;
+  meetingAt?: Date | null;
+  productId?: string | null;
+  sizeEstimate?: string | null;
+  currency?: string | null;
+  nextStep?: string | null;
+  closedReason?: string | null;
+};
+
+function cleanReason(r: string | null | undefined): string | null {
+  const s = r?.replace(/\s+/g, " ").trim();
+  return s ? s : null;
+}
+
+/** Keeps the account status in step with the pipeline. */
+async function syncAccountStatus(db: Db, accountId: string, stage: Stage) {
+  const [a] = await db.select({ status: S.accounts.status }).from(S.accounts).where(eq(S.accounts.id, accountId));
+  if (!a) return;
+  if (stage === "won") {
+    if (a.status !== "customer") await db.update(S.accounts).set({ status: "customer" }).where(eq(S.accounts.id, accountId));
+  } else if (stage !== "lost" && a.status === "prospect") {
+    await db.update(S.accounts).set({ status: "engaged" }).where(eq(S.accounts.id, accountId));
+  }
+}
+
+function checkClosed(stage: Stage | undefined, reason: string | null) {
+  if ((stage === "won" || stage === "lost") && !reason) throw new HttpError(400, "closedReason is required when moving to won or lost");
+  if (reason && reason.length > 300) throw new HttpError(400, "closedReason must be one line (max 300 characters)");
+}
+
+export async function createOpportunity(db: Db, input: OpportunityInput) {
+  const stage = input.stage ?? "booked";
+  const closedReason = cleanReason(input.closedReason);
+  checkClosed(stage, closedReason);
+  const [row] = await db
+    .insert(S.opportunities)
+    .values({ ...input, stage, closedReason: stage === "won" || stage === "lost" ? closedReason : null })
+    .returning();
+  await syncAccountStatus(db, row.accountId, stage);
+  return row;
+}
+
+export type OpportunityPatch = Partial<Omit<OpportunityInput, "accountId">>;
+
+export async function updateOpportunity(db: Db, id: string, patch: OpportunityPatch) {
+  const [cur] = await db.select().from(S.opportunities).where(eq(S.opportunities.id, id));
+  if (!cur) return null;
+  const set: Record<string, unknown> = { ...patch };
+  if (patch.stage !== undefined || patch.closedReason !== undefined) {
+    const stage = patch.stage ?? cur.stage;
+    const reason = patch.closedReason !== undefined ? cleanReason(patch.closedReason) : cur.closedReason;
+    checkClosed(stage, reason);
+    set.closedReason = stage === "won" || stage === "lost" ? reason : null;
+  }
+  if (Object.keys(set).length === 0) throw new HttpError(400, "Nothing to update");
+  const [row] = await db.update(S.opportunities).set(set).where(eq(S.opportunities.id, id)).returning();
+  if (patch.stage) await syncAccountStatus(db, row.accountId, patch.stage);
+  return row;
+}
