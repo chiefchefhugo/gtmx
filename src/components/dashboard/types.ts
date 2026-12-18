@@ -20,7 +20,13 @@ export type Suggestion = {
   org: string;
   who: string;
   why: string;
+  // people stream: set when the move comes from the scoring (contactId may be null for old rows).
+  contactId?: string | null;
+  channel?: "email" | "linkedin" | "call";
+  angle?: string;
 };
+
+export type Weekly = { touches: number; goal: number; meetings: number; replies: number; streak: number };
 
 export type TeamRequest = {
   id: string;

@@ -13,7 +13,7 @@ export function Suggestions({ items }: { items: Suggestion[] }) {
             href={`/accounts/${r.accountId}`}
             className="row-mark grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-start gap-3.5 border-b border-rule px-3 py-3.5"
           >
-            <span className="pt-0.5 text-[11px] text-ink-3 tabular">{String(i + 1).padStart(2, "0")}</span>
+            <span className="pt-0.5 text-[11px] text-ink-3 tabular">{String(i + 4).padStart(2, "0")}</span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="font-semibold">
                 {r.org} {r.who && <span className="font-normal text-ink-3">· {r.who.split(",")[0]}</span>}

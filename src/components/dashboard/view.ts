@@ -178,6 +178,9 @@ export function toTodayView(d: Dashboard, now = new Date(), ownerName?: string):
       org: s.accountName,
       who: [s.contactName, s.contactTitle].filter(Boolean).join(", "),
       why: s.reason,
+      contactId: s.contactId,
+      channel: s.channel,
+      angle: s.angle,
     })),
     team: d.teamRequests.map((g) => ({
       id: g.teammate.id,
