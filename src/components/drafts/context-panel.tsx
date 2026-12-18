@@ -53,6 +53,23 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
         </section>
       )}
 
+      {/* library stream: playbook for the latest objection */}
+      {ctx.objection && (
+        <section className="flex flex-col gap-2 border-t border-ink pt-3">
+          <span className="micro">Objection · {ctx.objection.type.replace(/_/g, " ")}</span>
+          {ctx.objection.answers.length === 0 ? (
+            <span className="text-small text-ink-3">No answer for this in your product library yet.</span>
+          ) : (
+            ctx.objection.answers.map((a, i) => (
+              <div key={i} className="flex flex-col gap-0.5 border-b border-rule pb-2 text-small">
+                <span className="text-ink-3">{a.productName}: {a.objection}</span>
+                <span className="text-ink">{a.answer}</span>
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
       <section className="flex flex-col border-t border-ink pt-3">
         <span className="micro pb-1">Last touches</span>
         {ctx.interactions.length === 0 ? (

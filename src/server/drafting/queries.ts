@@ -2,6 +2,7 @@
  * Read side of the Drafts studio: the grouped list and the compose context
  * (who, what we know with sources, what happened, which mandate, which colleagues).
  */
+import { getObjectionAnswers } from "../library/objections";
 import { and, asc, desc, eq, gt, gte, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
@@ -103,7 +104,22 @@ export type ComposeContext = {
   /** Profile (Settings) first, voice profile as fallback: time zone and the default follow-up offset. */
   sender: Pick<SenderSettings, "name" | "timeZone" | "followUpDays" | "language">;
   blocked: string | null;
+  /** library stream: set when the latest inbound was an objection; answers come from the product library. */
+  objection?: { type: string; answers: { productName: string; objection: string; answer: string }[] } | null;
 };
+
+async function loadObjection(db: Db, accountId: string): Promise<ComposeContext["objection"]> {
+  const [last] = await db
+    .select({ direction: S.interactions.direction, category: S.interactions.category, objectionType: S.interactions.objectionType })
+    .from(S.interactions)
+    .where(and(eq(S.interactions.accountId, accountId), eq(S.interactions.direction, "inbound")))
+    .orderBy(desc(S.interactions.occurredAt))
+    .limit(1);
+  if (!last || (last.category !== "objection" && !last.objectionType)) return null;
+  const type = last.objectionType ?? "other";
+  const answers = await getObjectionAnswers(db, type, accountId, 3);
+  return { type, answers: answers.map((h) => ({ productName: h.productName, objection: h.objection, answer: h.answer })) };
+}
 
 export async function loadComposeContext(db: Db, contactId: string, now = new Date()): Promise<ComposeContext | null> {
   const [c] = await db.select().from(S.contacts).where(eq(S.contacts.id, contactId));
@@ -142,6 +158,7 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
     getSenderSettings(db),
   ]);
   if (!a) return null;
+  const objection = await loadObjection(db, accountId);
   const me = team.find((t) => t.isMe) ?? null;
   const seen = new Set<string>();
   const colleagues = team
@@ -161,6 +178,7 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
     colleagues,
     me: me ? { name: sender.name || me.name, email: me.email } : null,
     sender: { name: sender.name, timeZone: sender.timeZone, followUpDays: sender.followUpDays, language: sender.language },
+    objection,
     blocked: c.doNotContact ? "This person asked not to be contacted." : c.status !== "active" ? (c.status === "left" ? "This person has left the company." : "This address bounced.") : null,
   };
 }
