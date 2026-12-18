@@ -99,3 +99,12 @@ Pages: Today shows "No reply" (Write follow-up → `/drafts/new?contactId=…&an
 - `GET /api/addin/lookup?email=…&others=a@x,b@y` — add-in bearer token (or session). Returns `{known:false, addUrl, alsoOn}` or the dossier (`account`, `contact`, `driver`, `touches`, `tasks`, `keyDates`, `links`). Matches the contact email first, then the account domain (free-mail domains never match by domain).
 - `POST /api/addin/pair` `{code,label?}` — public, one-time code, 8 tries per 10 minutes per client. Returns `{token}` once.
 - `POST /api/settings/addin/pairing` (session) new code; `GET /api/settings/addin/devices`; `DELETE /api/settings/addin/devices/:id` revoke.
+
+<!-- mcp stream -->
+## Claude connector (mcp stream)
+- `POST /api/mcp` — remote MCP server (Streamable HTTP, stateless). `Authorization: Bearer <access token>` only. Tools: `find_people`, `next_moves`, `get_writing_brief`, `check_draft`, `save_draft`, `log_touch` (scope `gtmx:log`); prompt `write_outreach`. No token: 401 with `WWW-Authenticate: Bearer resource_metadata=…, scope=…`; missing scope: 403 `insufficient_scope`; connector off: 403.
+- `GET /.well-known/oauth-protected-resource[/api/mcp]` (RFC 9728), `GET /.well-known/oauth-authorization-server` (RFC 8414).
+- `POST /api/oauth/register` (RFC 7591, JSON; public clients; redirect URIs from the allow-list), `POST /api/oauth/token` (form: `authorization_code` + PKCE, `refresh_token`), `POST /api/oauth/revoke` (RFC 7009).
+- `GET /oauth/authorize` — consent page (session). `POST /api/oauth/authorize` — its form (session + same-origin), 303 to the client with `code`, `state`, `iss`.
+- `GET /api/settings/connector` → `{enabled, clients}`; `PATCH` `{enabled, revokeAll?}`; `DELETE /api/settings/connector/clients/:id` (session).
+<!-- end mcp stream -->

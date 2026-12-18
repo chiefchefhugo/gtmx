@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "../db/client";
 import { authEnabled } from "./config";
 import { csrfOk } from "./csrf";
-import { isApiPath, isPublicPath } from "./routes";
+import { isApiPath, isBearerApiPath, isPublicPath } from "./routes";
 import { readSessionCookie, sessionCookie, validateSession } from "./session";
 import { publicTokenLimit } from "./public-limit";
 import { hostedConfigProblems, isHosted } from "../deploy/env";
@@ -28,7 +28,8 @@ export async function gate(req: NextRequest): Promise<NextResponse> {
     const problems = hostedConfigProblems();
     if (problems.length) return notConfigured(problems);
   }
-  if (isApiPath(pathname) && !csrfOk(req)) {
+  // mcp stream: bearer-token endpoints of the Claude connector carry no cookies, so no CSRF origin check.
+  if (isApiPath(pathname) && !isBearerApiPath(pathname) && !csrfOk(req)) {
     return NextResponse.json({ error: "Cross-site request blocked" }, { status: 403 });
   }
   const limited = publicTokenLimit(req, pathname);

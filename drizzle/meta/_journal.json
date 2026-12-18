@@ -43,6 +43,13 @@
       "when": 1797593130360,
       "tag": "0005_inbound_addin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797597305111,
+      "tag": "0006_brave_wrecking_crew",
+      "breakpoints": true
     }
   ]
 }

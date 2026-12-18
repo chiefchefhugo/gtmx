@@ -13,6 +13,10 @@ import { DataSection, FollowUpsForm, M365Actions, ProfileForm, SecuritySection, 
 import { getNoReplyDays } from "@/server/followups/noreply";
 import { AddinSection } from "@/components/addin/settings-section";
 import { listAddinDevices } from "@/server/addin/tokens";
+import { headers } from "next/headers";
+import { ConnectorSection } from "@/components/connector/settings-section";
+import { connectorEnabled, listConnections } from "@/server/mcp/oauth";
+import { publicOrigin, resourceUrl } from "@/server/mcp/config";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -35,6 +39,7 @@ const SECTIONS = [
   ["data", "Data"],
   ["security", "Security"],
   ["outlook", "Outlook add-in"],
+  ["connector", "Claude connector"],
 ] as const;
 
 function Block({ id, n, title, lead, children }: { id: string; n: number; title: string; lead?: string; children: React.ReactNode }) {
@@ -65,7 +70,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const db = await getDb();
-  const [profile, m365, sessions, hasPassphrase, usage, [voice], noReplyDays, addinDevices] = await Promise.all([
+  const h = await headers();
+  const connectorUrl = resourceUrl(publicOrigin({ url: `http://${h.get("host") ?? "localhost:3000"}/`, headers: h }));
+  const [profile, m365, sessions, hasPassphrase, usage, [voice], noReplyDays, addinDevices, mcpEnabled, mcpClients] = await Promise.all([
     getProfile(db),
     m365Status(db),
     countSessions(db),
@@ -74,6 +81,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     db.select({ updatedAt: S.voiceProfiles.styleCardUpdatedAt, card: S.voiceProfiles.styleCard }).from(S.voiceProfiles).limit(1),
     getNoReplyDays(db),
     listAddinDevices(db),
+    connectorEnabled(db),
+    listConnections(db),
   ]);
   const aiMode = process.env.GTMX_AI_MODE ?? "stub";
   const usd = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -142,7 +151,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <M365Actions mode={m365.mode} configured={m365.configured} connected={m365.connected} />
         </Block>
 
-        <Block id="ai" n={4} title="AI" lead="Drafts and classification. Every call is logged with a hash, never the content.">
+        <Block id="ai" n={4} title="AI" lead="In-app drafts and classification use your own API key. Every call is logged with a hash, never the content.">
           <dl>
             <Fact label="Mode">{aiMode === "stub" ? "Off — offline placeholder drafts" : aiMode}</Fact>
             <Fact label="This month">
@@ -179,7 +188,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </p>
             <StyleCardButton />
           </div>
-          <p className="text-small text-ink-3">Set with GTMX_AI_MODE and GTMX_AI_MONTHLY_BUDGET_USD (default $20) on the machine that runs GTMx.</p>
+          <p className="text-small text-ink-3">Set with GTMX_AI_MODE, your own ANTHROPIC_API_KEY and GTMX_AI_MONTHLY_BUDGET_USD (default $20) where GTMx runs. Prefer your Claude subscription? Use the <a href="#connector" className="underline underline-offset-4">Claude connector</a>.</p>
         </Block>
 
         <Block id="data" n={5} title="Data" lead="Everything lives in one database on this machine. Take it with you or erase it.">
@@ -195,8 +204,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Block>
 
         {/* outlook stream */}
-        <Block id="outlook" n={6} title="Outlook add-in" lead="See the account dossier beside the open email, in Outlook on desktop, web and iPhone.">
+        <Block id="outlook" n={7} title="Outlook add-in" lead="See the account dossier beside the open email, in Outlook on desktop, web and iPhone.">
           <AddinSection initial={addinDevices} />
+        </Block>
+
+        {/* mcp stream */}
+        <Block id="connector" n={8} title="Claude connector" lead="Write with your own Claude. GTMx supplies the knowledge and the rules; Claude writes; the draft lands here.">
+          <ConnectorSection url={connectorUrl} initialEnabled={mcpEnabled} initialClients={mcpClients} />
         </Block>
       </div>
     </Page>

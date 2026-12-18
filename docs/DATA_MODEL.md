@@ -43,3 +43,12 @@ Presets live in `src/server/drivers/presets/` (registry in `index.ts`). "EU e-in
 - `accounts.no_reply_days`: per-account "No reply" gap in business days (null = `app_settings` key `followups.noReplyDays`, default 5).
 - `followup_reminders`: per thread (`thread_key` = Graph conversationId, or `c:<contactId>`), `snoozed_until` and `stopped_at`. No reply items themselves are computed from interactions (`src/server/followups/noreply.ts`), so a reply clears them without bookkeeping. Auto follow-up tasks that mail sync creates for a sent email are no longer listed in Due back; No reply replaces them.
 <!-- end stream: inbound -->
+
+<!-- mcp stream -->
+## Claude connector
+- `mcp_clients`: OAuth clients (DCR registrations and cached Client ID Metadata Documents) with their redirect URIs.
+- `mcp_grants`: one row per approved connection (client, scopes, resource, last use, revoked). Revoking revokes all its tokens.
+- `mcp_auth_codes`, `mcp_tokens`: SHA-256 hashes only; codes single-use, refresh tokens rotated (`used_at`).
+- `mcp_audit`: event, tool, ids, outcome; never content.
+- `drafts.source`: `app` or `connector` (saved by the user's own Claude). Settings flag `app_settings.mcp_connector_enabled`.
+<!-- end mcp stream -->

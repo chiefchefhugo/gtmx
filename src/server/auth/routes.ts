@@ -2,6 +2,15 @@
  * Which paths are reachable without signing in. Everything else is private.
  * Kept as plain functions so the matcher is unit tested (src/server/auth/auth.test.ts).
  */
+/**
+ * mcp stream: API paths that take OAuth bearer tokens or public-client OAuth requests from Claude's servers.
+ * They carry no cookies, so the browser CSRF origin check does not apply (and would wrongly block browser-based MCP clients).
+ * The consent endpoint (/api/oauth/authorize) is NOT here: it needs the session and keeps the CSRF check.
+ */
+export const MCP_BEARER_PATHS = ["/api/mcp", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke"];
+
+export const isBearerApiPath = (pathname: string) => MCP_BEARER_PATHS.includes(pathname.replace(/\/$/, ""));
+
 const PUBLIC_EXACT = new Set([
   "/api/health",
   "/signin",
@@ -18,6 +27,12 @@ const PUBLIC_EXACT = new Set([
   "/addin/taskpane",
   "/sw.js",
   "/offline.html",
+  // mcp stream: the Claude connector. These authenticate with OAuth bearer tokens (or are public discovery
+  // documents and the public-client token endpoint); none of them reads the session cookie.
+  ...MCP_BEARER_PATHS,
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/oauth-protected-resource/api/mcp",
+  "/.well-known/oauth-authorization-server",
 ]);
 
 const PUBLIC_PATTERNS: RegExp[] = [

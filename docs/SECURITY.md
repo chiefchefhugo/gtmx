@@ -111,6 +111,21 @@ Backups: back up `.data/` as a whole. If `gtmx.key` is lost, the owner simply re
 Phishing mail can hide instructions aimed at AI assistants (white-on-white text, `display:none`, HTML comments, zero-width characters, encoded blobs). GTMx strips everything a person would not see before any model reads a message (`src/server/security/inbound.ts`), records what was removed, flags instruction-like or bank-change wording in English and Finnish, and holds such mail in the Review tray without showing it to the model. Prompts mark all email-derived text as quoted data. An email can never change a contact's address or phone, an account owner, a deal stage or anything payment-related without the owner confirming; bank-detail requests are shown with "verify by phone".
 <!-- end stream: inbound -->
 
+<!-- mcp stream -->
+## Claude connector (remote MCP server, optional)
+The owner can add GTMx to their own Claude app as a custom connector (`docs/CONNECTOR.md`). GTMx then acts as an OAuth 2.1 authorization server and resource server for one resource, `/api/mcp`:
+
+| Question | Answer |
+| --- | --- |
+| Who can connect? | Only someone who signs in to GTMx and approves the consent screen. Each connection is listed in Settings with its last use and can be revoked; a switch turns the connector off entirely. |
+| What can it do? | Read accounts, people, drivers, past touch summaries and the style card (`gtmx:read`), save drafts (`gtmx:drafts`), optionally log touches (`gtmx:log`). There is no tool that sends mail or messages, edits contacts, or deletes anything. |
+| Tokens | Access 1 hour, refresh 30 days with rotation and reuse detection, single-use 10-minute codes; SHA-256 hashes only; audience-bound to the `/api/mcp` URL; bearer header only (never cookies, never the query string). |
+| Clients | Public clients with PKCE S256. Dynamic registration and Client ID Metadata Documents (from claude.ai/claude.com only) are accepted only with Claude's callback `https://claude.ai/api/mcp/auth_callback` or a loopback callback (Claude Code); configurable with `GTMX_MCP_REDIRECT_URIS` / `GTMX_MCP_CIMD_ORIGINS`. The consent screen shows where the code goes and warns for loopback callbacks. |
+| Gate and headers | `/api/mcp`, `/api/oauth/{register,token,revoke}` and the `.well-known` documents are reachable without a session and skip the browser CSRF origin check (no cookies are involved). The consent page and its POST require the session and keep the same-origin check. The consent page's CSP `form-action` additionally allows the Claude callback origins (browsers apply it to the redirect). |
+| Prompt injection | Mail text in briefs is the sanitised version (hidden text removed), wrapped as quoted data; mail held in the Review tray is never included. |
+| Rate limits and audit | Per connection 120 MCP requests a minute; registration and token endpoints limited per client address. `mcp_audit` records event, tool, ids and outcome, never content. |
+<!-- end mcp stream -->
+
 ## Configuration reference
 
 | Variable | Default | Meaning |
@@ -121,6 +136,8 @@ Phishing mail can hide instructions aimed at AI assistants (white-on-white text,
 | `GTMX_M365_MODE` | `stub` | `graph` enables Microsoft 365 |
 | `GTMX_M365_TENANT_ID`, `GTMX_M365_CLIENT_ID`, `GTMX_M365_CLIENT_SECRET`, `GTMX_M365_REDIRECT_URI` | unset | App registration |
 | `GTMX_AI_MODE` | `stub` | AI provider (off by default) |
+| `GTMX_MCP_REDIRECT_URIS` | Claude's callback + loopback | OAuth redirect URIs the Claude connector may use |
+| `GTMX_MCP_CIMD_ORIGINS` | `https://claude.ai,https://claude.com` | Trusted origins for client metadata documents (`off` to disable) |
 
 ## Outlook add-in (optional)
 A read-only task pane (`/addin/taskpane`) shows the account dossier for the open email's sender. It is the only page GTMx lets Outlook frame (`frame-ancestors` lists Outlook web hosts; everywhere else stays `'none'`) and the only page that loads a third-party script (Office.js from `appsforoffice.microsoft.com`). It authenticates with a one-time-paired, revocable, read-only bearer token (hashed in the database, scope `addin:read`, 180 days), never the session cookie. Outlook permission requested: `ReadItem`. Deployment steps for IT: `outlook-addin/README.md`.

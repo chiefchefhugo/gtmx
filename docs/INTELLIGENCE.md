@@ -5,6 +5,10 @@ GTMx drafts and classifies with Claude through one boundary, `getAi(db)` in
 (rule-based classifier, marked `[STUB DRAFT]` drafts) runs unless you turn the
 real provider on. A human sends every message; nothing here sends mail.
 
+Prefer your Claude subscription over an API key? Use the Claude connector instead: your own Claude writes
+with GTMx's brief and rules and saves drafts here (`docs/CONNECTOR.md`). The writing rules both paths use live
+in `src/server/integrations/ai/writing-rules.ts`.
+
 ## Turn it on
 
 ```bash

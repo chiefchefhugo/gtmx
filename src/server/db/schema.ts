@@ -479,6 +479,8 @@ export const drafts = pgTable(
     // drafts stream: latest quality gate result, and when the user approved it as ready to send.
     quality: jsonb("quality").$type<DraftQuality>(),
     readyAt: timestamp("ready_at", { withTimezone: true }),
+    /** mcp stream: where the draft came from: "app" (GTMx's drafter or a hand-written letter) or "connector" (the user's own Claude). */
+    source: text("source").notNull().default("app"),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -796,3 +798,83 @@ export const addinTokens = pgTable(
   },
 );
 // ---------- end outlook stream ----------
+
+// ---------- mcp stream: Claude connector (remote MCP server + OAuth 2.1 authorization server) ----------
+/** OAuth clients that may ask for access: registered dynamically (DCR) or identified by a Client ID Metadata Document URL (CIMD, cached). */
+export const mcpClients = pgTable("mcp_clients", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** The OAuth client_id: a random id for DCR, the metadata document URL for CIMD. */
+  clientId: text("client_id").notNull().unique(),
+  kind: text("kind").notNull(), // dcr | cimd
+  clientName: text("client_name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull().default(sql`'{}'::text[]`),
+  createdAt: created(),
+  /** CIMD: when the metadata document was last fetched (refreshed after a day). */
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+});
+
+/** One connection the owner approved on the consent screen ("Connected clients" in Settings). Revoking it kills every token. */
+export const mcpGrants = pgTable("mcp_grants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientId: text("client_id").notNull(),
+  clientName: text("client_name").notNull(),
+  /** Host of the redirect URI the owner approved (shown in Settings). */
+  redirectHost: text("redirect_host").notNull(),
+  scope: text("scope").notNull(),
+  resource: text("resource").notNull(),
+  createdAt: created(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+/** Single-use authorization codes (10 minutes). Only the SHA-256 is stored; PKCE S256 challenge kept for the token exchange. */
+export const mcpAuthCodes = pgTable("mcp_auth_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  codeHash: text("code_hash").notNull().unique(),
+  grantId: uuid("grant_id")
+    .notNull()
+    .references(() => mcpGrants.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  codeChallenge: text("code_challenge").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: created(),
+});
+
+/** Access (1 hour) and refresh (30 days, rotated on every use) tokens. Only SHA-256 hashes are stored. */
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    grantId: uuid("grant_id")
+      .notNull()
+      .references(() => mcpGrants.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // access | refresh
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Refresh tokens: set when rotated (a second use means theft or a race). */
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [index("mcp_tokens_grant_idx").on(t.grantId)],
+);
+
+/** Connector audit trail: who did what, when. Tool names, ids and outcomes only, never message content. */
+export const mcpAudit = pgTable(
+  "mcp_audit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    grantId: uuid("grant_id").references(() => mcpGrants.id, { onDelete: "set null" }),
+    clientName: text("client_name"),
+    /** register | authorize | deny | token | refresh | revoke | tool:<name> | refresh_reuse | disabled */
+    event: text("event").notNull(),
+    status: text("status").notNull(), // ok | denied | error
+    /** Ids or a short reason, never content. */
+    detail: text("detail"),
+  },
+  (t) => [index("mcp_audit_at_idx").on(t.at)],
+);
+// ---------- end mcp stream ----------

@@ -52,6 +52,14 @@ does not receive later updates from this repo):
 - Settings (`/settings`, avatar menu): profile, Microsoft 365, AI, data export / erase, passphrase, sign out everywhere.
 - For IT: [`docs/SECURITY.md`](docs/SECURITY.md) (threat model, Azure app registration, data flows).
 
+## Write with your own Claude (mcp stream)
+
+GTMx is also a remote MCP server: add it to your own Claude app as a custom connector (Claude: Customize, Connectors,
+Add custom connector, paste the address from GTMx Settings, Claude connector) and say "Use GTMx to write a follow-up
+to Juha at Vesi". Claude gets GTMx's brief and rules, writes, checks the draft with GTMx and saves it here as a draft.
+Nothing is sent; each person connects their own Claude. **Guide: [`docs/CONNECTOR.md`](docs/CONNECTOR.md).**
+In-app AI drafts remain available with your own API key (`docs/INTELLIGENCE.md`).
+
 ## Layout
 
 | Path | Owner | What |
