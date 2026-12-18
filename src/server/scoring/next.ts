@@ -103,12 +103,17 @@ export type Excluded = { contactId: string; why: string };
 
 export function businessDaysBetween(from: Date, to: Date): number {
   if (to <= from) return 0;
-  let n = 0;
-  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
+  // review: closed form (was a day-by-day loop, ~1,000 steps for a contact last touched years ago, per contact).
+  // Weekdays in (fromDay, toDay]: whole weeks give 5 each, then walk the remaining 0-6 days.
+  const start = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
   const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
-  while (d.getTime() < end) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    const wd = d.getUTCDay();
+  const days = Math.round((end - start) / DAY);
+  if (days <= 0) return 0;
+  const weeks = Math.floor(days / 7);
+  let n = weeks * 5;
+  const wd0 = new Date(start).getUTCDay();
+  for (let i = weeks * 7 + 1; i <= days; i++) {
+    const wd = (wd0 + i) % 7;
     if (wd !== 0 && wd !== 6) n++;
   }
   return n;
@@ -129,7 +134,11 @@ export function countryName(code: string) {
 
 
 const relDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : n < 60 ? `in ${n} days` : `in ${Math.round(n / 30)} months`);
-const monthName = (d: Date) => new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(d);
+// review: one formatter and one collator for the module. Building an Intl object per contact made ranking
+// 10,000 candidates take ~350 ms (Today at 3,000 accounts).
+const MONTH_SHORT = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const monthName = (d: Date) => MONTH_SHORT.format(d);
+const byText = new Intl.Collator().compare;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Features a "not relevant" answer teaches the score about. */
@@ -335,7 +344,7 @@ export function rankSuggestions(candidates: ContactSignals[], now: Date, cfg: Sc
     if ("score" in r) ranked.push(r);
     else excluded.push(r);
   }
-  ranked.sort((a, b) => b.score - a.score || a.accountName.localeCompare(b.accountName) || a.contactName.localeCompare(b.contactName));
+  ranked.sort((a, b) => b.score - a.score || byText(a.accountName, b.accountName) || byText(a.contactName, b.contactName));
   const seen = new Set<string>();
   const items: Suggestion[] = [];
   for (const s of ranked) {

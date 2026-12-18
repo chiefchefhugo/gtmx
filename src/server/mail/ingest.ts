@@ -198,7 +198,13 @@ export async function ingestMessage(
   if (!accountId) {
     if (direction === "inbound" && (REVIEWABLE.has(cls.category) || suspicious)) {
       const reviewReason = suspicious ? `Possible instructions to an AI: ${security!.reasons.join("; ")}` : "No matching account";
-      const [row] = await db.insert(S.interactions).values({ ...base, needsReview: true, reviewReason }).returning({ id: S.interactions.id });
+      // review: a concurrent sync may have logged the same message meanwhile (unique source_message_id).
+      const [row] = await db
+        .insert(S.interactions)
+        .values({ ...base, needsReview: true, reviewReason })
+        .onConflictDoNothing({ target: S.interactions.sourceMessageId })
+        .returning({ id: S.interactions.id });
+      if (!row) return { status: "duplicate" };
       return { status: "review", interactionId: row.id };
     }
     return { status: "dropped", reason: "No matching account" };
@@ -243,7 +249,10 @@ export async function ingestMessage(
   const [row] = await db
     .insert(S.interactions)
     .values({ ...base, inboundSecurity: security, accountId, needsReview, reviewReason: needsReview ? reviewReasons.join(" · ") : null })
+    .onConflictDoNothing({ target: S.interactions.sourceMessageId })
     .returning({ id: S.interactions.id });
+  // review: a concurrent sync logged this message first; nothing more to do.
+  if (!row) return { status: "duplicate" };
   if (contactIds.length) {
     await db
       .insert(S.interactionContacts)

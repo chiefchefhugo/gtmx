@@ -6,14 +6,20 @@ import { getNoReply } from "../followups/noreply";
 import { listReview } from "../mail/review";
 import { hadHiddenText } from "../security/inbound";
 import { STAGES, type Dashboard, type Stage } from "@/lib/types";
+import { addDaysYmd, dayIn, midnightOf, startOfDayIn } from "../lib/day";
 
 const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Everything the Today screen needs, in one round of parallel queries. */
-export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard> {
-  const endOfToday = new Date(now);
-  endOfToday.setUTCHours(23, 59, 59, 999);
+/**
+ * Everything the Today screen needs, in one round of parallel queries.
+ * review: `suggestions: false` skips the ranked "who to contact" list (it scores every contact, about 0.5 s at
+ * 3,000 accounts); the app shell only needs the badge counts on every navigation.
+ */
+export async function getDashboard(db: Db, now = new Date(), opts: { suggestions?: boolean } = {}): Promise<Dashboard> {
+  // review: "today" is the owner's London day, not the server's UTC day.
+  const startOfToday = startOfDayIn(now);
+  const endOfToday = new Date(midnightOf(addDaysYmd(dayIn(now), 1)).getTime() - 1);
   const weekAhead = new Date(now.getTime() + 7 * DAY);
 
   const ref = {
@@ -79,7 +85,7 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
       .select({ stage: S.opportunities.stage, n: sql<number>`count(*)::int` })
       .from(S.opportunities)
       .groupBy(S.opportunities.stage),
-    suggestContacts(db, now, 6),
+    opts.suggestions === false ? Promise.resolve([] as Dashboard["suggested"]) : suggestContacts(db, now, 6),
     getNoReply(db, now, { limit: 20 }),
     listReview(db, 20),
   ]);
@@ -94,8 +100,6 @@ export async function getDashboard(db: Db, now = new Date()): Promise<Dashboard>
     groups.set(r.tmId, g);
   }
 
-  const startOfToday = new Date(now);
-  startOfToday.setUTCHours(0, 0, 0, 0);
 
   return {
     keyDates: keyDates.map((r) => ({ ...r.kd, accountId: r.accountId, accountName: r.accountName, contactName: r.contactName, contactTitle: r.contactTitle })),

@@ -3,41 +3,42 @@ import { gte, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { weeklyGoal } from "../scoring/feedback";
+import { getProfile } from "../auth/profile";
+import { OWNER_TZ, addDaysYmd, dayIn, midnightOf, weekdayOf } from "../lib/day";
 
 const DAY = 86_400_000;
 
 export type Weekly = { touches: number; goal: number; meetings: number; replies: number; streak: number; weekStart: string };
 
-/** Monday 00:00 UTC of the week containing `now`. */
-export function weekStart(now: Date) {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d;
+/** Monday 00:00 (owner's zone, London by default) of the week containing `now`. review: was UTC. */
+export function weekStart(now: Date, tz: string = OWNER_TZ) {
+  const today = dayIn(now, tz);
+  return midnightOf(addDaysYmd(today, -((weekdayOf(today) + 6) % 7)), tz);
 }
 
-/** Consecutive working days, ending today or the last working day, with at least one outbound touch. Pure. */
-export function streakOf(touchDays: Set<string>, now: Date): number {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const key = (x: Date) => x.toISOString().slice(0, 10);
-  const isWork = (x: Date) => x.getUTCDay() !== 0 && x.getUTCDay() !== 6;
+/** Consecutive working days, ending today or the last working day, with at least one outbound touch. Pure. Days are local "YYYY-MM-DD". */
+export function streakOf(touchDays: Set<string>, now: Date, tz: string = OWNER_TZ): number {
+  let d = dayIn(now, tz);
+  const isWork = (x: string) => weekdayOf(x) !== 0 && weekdayOf(x) !== 6;
   // Today does not break a streak until it is over.
-  while (!isWork(d)) d.setUTCDate(d.getUTCDate() - 1);
-  if (!touchDays.has(key(d))) d.setUTCDate(d.getUTCDate() - 1);
+  while (!isWork(d)) d = addDaysYmd(d, -1);
+  if (!touchDays.has(d)) d = addDaysYmd(d, -1);
   let n = 0;
   for (let i = 0; i < 400; i++) {
     if (!isWork(d)) {
-      d.setUTCDate(d.getUTCDate() - 1);
+      d = addDaysYmd(d, -1);
       continue;
     }
-    if (!touchDays.has(key(d))) break;
+    if (!touchDays.has(d)) break;
     n++;
-    d.setUTCDate(d.getUTCDate() - 1);
+    d = addDaysYmd(d, -1);
   }
   return n;
 }
 
 export async function getWeekly(db: Db, now = new Date()): Promise<Weekly> {
-  const start = weekStart(now);
+  const tz = (await getProfile(db)).timeZone || OWNER_TZ;
+  const start = weekStart(now, tz);
   const since = new Date(now.getTime() - 60 * DAY);
   const [goal, rows, booked] = await Promise.all([
     weeklyGoal(db),
@@ -55,10 +56,10 @@ export async function getWeekly(db: Db, now = new Date()): Promise<Weekly> {
   const days = new Set<string>();
   for (const r of rows) {
     const outbound = r.direction === "outbound" && r.channel !== "note";
-    if (outbound) days.add(r.at.toISOString().slice(0, 10));
+    if (outbound) days.add(dayIn(r.at, tz));
     if (r.at < start) continue;
     if (outbound) touches++;
     else if (r.direction === "inbound") replies++;
   }
-  return { touches, goal, meetings: booked[0]?.n ?? 0, replies, streak: streakOf(days, now), weekStart: start.toISOString().slice(0, 10) };
+  return { touches, goal, meetings: booked[0]?.n ?? 0, replies, streak: streakOf(days, now, tz), weekStart: dayIn(start, tz) };
 }

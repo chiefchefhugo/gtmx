@@ -5,6 +5,8 @@
  * `next dev` and tests so local development needs no sign-in.
  */
 export function authEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  // review: a hosted deploy is on the public internet; GTMX_AUTH=off there would publish every account.
+  if (env.VERCEL === "1" || env.GTMX_HOSTED === "1") return true;
   const v = env.GTMX_AUTH?.toLowerCase();
   if (v === "off" || v === "0" || v === "false") return false;
   if (v === "on" || v === "1" || v === "true") return true;

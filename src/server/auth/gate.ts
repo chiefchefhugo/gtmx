@@ -12,6 +12,7 @@ import { isApiPath, isBearerApiPath, isPublicPath } from "./routes";
 import { readSessionCookie, sessionCookie, validateSession } from "./session";
 import { publicTokenLimit } from "./public-limit";
 import { hostedConfigProblems, isHosted } from "../deploy/env";
+import { logError } from "../http";
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -45,7 +46,7 @@ export async function gate(req: NextRequest): Promise<NextResponse> {
   try {
     session = await validateSession(await getDb(), readSessionCookie(req.cookies));
   } catch (e) {
-    console.error("[auth] session check failed", e);
+    console.error("[auth] session check failed", logError(e));
   }
   if (!session) {
     if (isApiPath(pathname)) return NextResponse.json({ error: "Sign in required" }, { status: 401 });

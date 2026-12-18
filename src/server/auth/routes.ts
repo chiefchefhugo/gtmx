@@ -54,5 +54,15 @@ export const isApiPath = (pathname: string) => pathname === "/api" || pathname.s
 /** Only same-site relative paths are allowed as post-sign-in destinations (no open redirect). */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.startsWith("/signin")) return "/";
+  // review: browsers drop tab/CR/LF inside URLs and read "\\" as "/", so "/\t/evil.example" becomes "//evil.example".
+  // Refuse control characters and backslashes outright, then make sure the URL really stays on this origin.
+  if (/[\u0000-\u001f\u007f\\]/.test(next)) return "/";
+  try {
+    const base = "http://gtmx.invalid";
+    const u = new URL(next, base);
+    if (u.origin !== base) return "/";
+  } catch {
+    return "/";
+  }
   return next;
 }

@@ -24,7 +24,21 @@ export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[
   const [people, perContact, perAccount, driverRows, triggerRows, keyDateRows, requestRows, holds] = await Promise.all([
     db
       .select({
-        c: S.contacts,
+        // review: only the columns the score reads (was every contact column, 12,000 rows at 3,000 accounts).
+        c: {
+          id: S.contacts.id,
+          accountId: S.contacts.accountId,
+          fullName: S.contacts.fullName,
+          title: S.contacts.title,
+          function: S.contacts.function,
+          seniority: S.contacts.seniority,
+          status: S.contacts.status,
+          doNotContact: S.contacts.doNotContact,
+          email: S.contacts.email,
+          phone: S.contacts.phone,
+          linkedinUrl: S.contacts.linkedinUrl,
+          lastTouchAt: S.contacts.lastTouchAt,
+        },
         accountName: S.accounts.name,
         starred: S.accounts.starred,
         accountStatus: S.accounts.status,

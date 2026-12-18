@@ -7,7 +7,7 @@
  */
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { HttpError } from "../http";
+import { HttpError, logError } from "../http";
 import { TOOL_SCOPES, type Scope } from "./config";
 import { renderBrief } from "./brief";
 import { audit, type Principal } from "./oauth";
@@ -78,7 +78,7 @@ export function buildMcpServer(deps: ServerDeps): McpServer {
       return r;
     } catch (e) {
       const msg = e instanceof HttpError ? e.message : e instanceof z.ZodError ? `Invalid input: ${e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` : "GTMx could not complete this. Try again.";
-      if (!(e instanceof HttpError) && !(e instanceof z.ZodError)) console.error(`[mcp] ${name} failed`, e);
+      if (!(e instanceof HttpError) && !(e instanceof z.ZodError)) console.error(`[mcp] ${name} failed`, logError(e));
       await audit(deps.db, { event: `tool:${name}`, status: "error", grantId: principal.grantId, clientName: principal.clientName, detail: detail(args) });
       return fail(msg);
     }

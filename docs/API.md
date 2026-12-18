@@ -5,7 +5,7 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 
 | Method | Path | What |
 | --- | --- | --- |
-| GET | `/api/health` | DB kind and account count |
+| GET | `/api/health` | DB kind (and the account count while sign-in is off) |
 | GET | `/api/dashboard` | Today: keyDates, due (with `overdue`), teamRequests by teammate, suggested (with `signal`), meetings, pipeline counts |
 | GET | `/api/accounts?q&country&driverId&ownerId&status&starred&sort=name\|recent\|driver&cursor&limit` | Keyset-paged list `{ items, nextCursor }` |
 | POST | `/api/accounts` | Create (409 if the domain exists) |

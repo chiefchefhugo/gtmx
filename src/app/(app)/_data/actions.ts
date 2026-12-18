@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/server/db/client";
+// review: Server Functions are reachable by a direct POST to any page (public ones too), so each one checks the session.
+import { requireSession } from "@/server/auth/request";
 import { updateKeyDate } from "@/server/queries/keyDates";
 import { updateTask } from "@/server/queries/tasks";
 import { eq } from "drizzle-orm";
@@ -21,6 +23,7 @@ function parse(itemId: string): { kind: "t" | "kd"; id: string } {
 export type DueUndo = { itemId: string; date?: string };
 
 export async function markDone(itemId: string): Promise<{ ok: boolean; undo?: DueUndo }> {
+  await requireSession();
   const { kind, id } = parse(itemId);
   const db = await getDb();
   const row = kind === "t" ? await updateTask(db, id, { status: "done" }) : await updateKeyDate(db, id, { status: "done" });
@@ -29,6 +32,7 @@ export async function markDone(itemId: string): Promise<{ ok: boolean; undo?: Du
 }
 
 export async function snooze(itemId: string, days: number): Promise<{ ok: boolean; undo?: DueUndo }> {
+  await requireSession();
   const { kind, id } = parse(itemId);
   const d = Math.min(Math.max(Math.round(days), 1), 365);
   const until = new Date(Date.now() + d * 86_400_000);
@@ -49,6 +53,7 @@ export async function snooze(itemId: string, days: number): Promise<{ ok: boolea
 
 /** quality stream: Undo for done / snooze. Reopens the item and, for a snoozed key date, restores its date. */
 export async function undoDue(u: DueUndo): Promise<{ ok: boolean }> {
+  await requireSession();
   const { kind, id } = parse(u.itemId);
   if (u.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(u.date)) throw new Error("Bad date");
   const db = await getDb();

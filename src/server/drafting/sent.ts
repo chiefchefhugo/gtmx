@@ -3,7 +3,7 @@
  * records it. Logs an outbound interaction, fingerprints it for anti-repetition,
  * appends account memory, bumps last-touch dates and optionally sets a follow-up key date.
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { HttpError } from "../http";
@@ -39,6 +39,14 @@ export async function markSent(db: Db, id: string, o: MarkSentOptions = {}) {
   const summary = `${channelLabel} to ${who}${d.angle ? ` (${d.angle.replace(/_/g, " ")})` : ""}: ${subject ?? fp.phrases[0]?.slice(0, 80) ?? ""}`.slice(0, 200);
 
   return db.transaction(async (tx) => {
+    // review: claim the draft first so a double tap (or two devices) cannot log the same message twice.
+    // A concurrent second call waits on this row lock, then finds no "draft" row and gets 409 (rolled back).
+    const [claimed] = await tx
+      .update(S.drafts)
+      .set({ status: "sent" })
+      .where(and(eq(S.drafts.id, id), eq(S.drafts.status, "draft")))
+      .returning({ id: S.drafts.id });
+    if (!claimed) throw new HttpError(409, "Already marked as sent");
     const [interaction] = await tx
       .insert(S.interactions)
       .values({
