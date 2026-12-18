@@ -19,7 +19,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 /** deploy: a plain page that says what the hosted deploy is missing (no data, no secrets). */
 function notConfigured(problems: string[]): NextResponse {
   const items = problems.map((p) => `<li>${esc(p)}</li>`).join("");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>GTMx · almost there</title><style>body{font:16px/1.55 system-ui,sans-serif;color:#0a0a0a;max-width:36rem;margin:0 auto;padding:3rem 1.25rem}h1{font-size:2rem;letter-spacing:-.02em;margin:0 0 1rem}li{margin:.5rem 0}p{color:#444}</style></head><body><h1>GTMx is deployed. One step left.</h1><ul>${items}</ul><p>Then open Deployments, pick the latest one and choose Redeploy. Step-by-step: docs/DEPLOY.md in the repository.</p></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>GTMx · almost there</title><style>body{font:16px/1.55 system-ui,sans-serif;color:#0a0a0a;max-width:36rem;margin:0 auto;padding:calc(3rem + env(safe-area-inset-top)) 1.25rem 3rem}h1{font-size:2rem;letter-spacing:-.02em;margin:0 0 1rem}li{margin:.5rem 0}p{color:#444}</style></head><body><h1>GTMx is deployed. One step left.</h1><ul>${items}</ul><p>Then open Deployments, pick the latest one and choose Redeploy. Step-by-step: docs/DEPLOY.md in the repository.</p></body></html>`;
   return new NextResponse(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 

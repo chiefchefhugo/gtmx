@@ -15,7 +15,7 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 
 function Frame({ step, children }: { step: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-6 pb-10 sm:px-8 lg:px-10 lg:pt-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 sm:px-8 lg:px-10 lg:pt-10">
       <div className="micro flex justify-between border-b border-ink pb-2.5">
         <span>00 — {step}</span>
         <span className="max-sm:hidden">Claude connector · drafts only</span>

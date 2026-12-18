@@ -182,7 +182,7 @@ export function Welcome({ profile, goal, presets, replay }: WelcomeProps) {
 
   return (
     <div ref={root} role="dialog" aria-modal="true" aria-label="Welcome to GTMx" className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-paper">
-      <div className="mx-auto flex w-full max-w-[85rem] flex-1 flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-8">
+      <div className="mx-auto flex w-full max-w-[85rem] flex-1 flex-col px-5 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <span aria-hidden className="size-3.5 bg-signal" />

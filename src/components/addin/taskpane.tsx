@@ -153,7 +153,7 @@ export function Taskpane({ allowMock }: { allowMock: boolean }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[28rem] flex-col gap-5 bg-paper px-4 pt-4 pb-8 text-ink [overflow-wrap:anywhere]" aria-live="polite">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[28rem] flex-col gap-5 bg-paper px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-8 text-ink [overflow-wrap:anywhere]" aria-live="polite">
       <header className="flex items-center justify-between border-b border-ink pb-3">
         <span className="font-display text-[1.125rem] font-bold tracking-[-0.03em]">GTMx</span>
         <span className="micro">Read only</span>
