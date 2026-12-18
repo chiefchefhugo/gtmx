@@ -54,10 +54,10 @@ export function Hint({
       aria-describedby={open ? id : undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && openAfter(300)}
       onPointerLeave={(e) => e.pointerType === "mouse" && close()}
-      onPointerDown={(e) => e.pointerType !== "mouse" && openAfter(450)}
+      onPointerDown={(e) => (e.pointerType === "mouse" ? close() : openAfter(450))}
       onPointerUp={(e) => e.pointerType !== "mouse" && close()}
       onPointerCancel={close}
-      onFocus={() => setOpen(true)}
+      onFocus={(e) => (e.target as HTMLElement).matches(":focus-visible") && setOpen(true)}
       onBlur={close}
       onContextMenu={(e) => open && e.preventDefault()}
     >
