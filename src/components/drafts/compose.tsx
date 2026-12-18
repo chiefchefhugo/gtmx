@@ -69,7 +69,7 @@ function Kbd({ children }: { children: ReactNode }) {
 }
 
 /** Quiet gate line: "Quality: unique · grounded · 112 words". Failing checks get the red square. */
-function QualityLine({ q, words, chars, channel }: { q: DraftQuality | null; words: number; chars: number; channel: string }) {
+function QualityLine({ q, words, chars, channel, simulated }: { q: DraftQuality | null; words: number; chars: number; channel: string; simulated?: boolean }) {
   const bad = (t: string) => (
     <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
       <span aria-hidden className="size-1.5 bg-signal" />
@@ -97,6 +97,11 @@ function QualityLine({ q, words, chars, channel }: { q: DraftQuality | null; wor
         </span>
       ))}
       {q?.retried && <span className="text-[11px]">(second attempt)</span>}
+      {simulated && (
+        <Hint label="Written offline from your stored facts, not by an AI model">
+          <span className="text-[11px] uppercase tracking-wide">Simulated</span>
+        </Hint>
+      )}
     </p>
   );
 }
@@ -554,7 +559,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
 
               {draft && !ctx.blocked && (
                 <footer className="mt-8 flex flex-col gap-1 border-t border-rule pt-4">
-                  <QualityLine q={quality} words={words} chars={chars} channel={channel} />
+                  <QualityLine q={quality} words={words} chars={chars} channel={channel} simulated={draft?.model === "simulated" || /\[STUB[^\]]*\]/.test(body)} />
                   {note && <p className="text-[11px] text-ink-3">{note}</p>}
                 </footer>
               )}

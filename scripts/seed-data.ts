@@ -4,6 +4,7 @@
  */
 import { faker } from "@faker-js/faker";
 import type * as S from "../src/server/db/schema";
+import { makeClaim } from "../src/server/integrations/ai/stub/facts";
 
 type Ins<T extends { $inferInsert: unknown }> = T["$inferInsert"];
 
@@ -515,6 +516,74 @@ export function generateSeed(opts: SeedOpts) {
     const t = pick(ACCOUNT_TRIGGERS);
     triggers.push({ id: uuid(), type: t.type, accountId: acc.id, date: addDays(now, -int(1, 40)).toISOString().slice(0, 10), title: t.title, description: null, sourceUrl: null });
   }
+
+
+  // --- voice stream: richer invented context (generated last, own random stream, so everything above stays the same) ---
+  faker.seed((opts.seed ?? 20260101) + 7919);
+  const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const CITIES = ["Tallinn", "Gothenburg", "Warsaw", "Hamburg", "Riga", "Tampere", "Oulu", "Turku", "Vilnius"];
+  const NEW_FACTS: { key: string; category: string; source: "registry" | "web" | "import"; path: string; params: () => Record<string, string> }[] = [
+    { key: "ssc", category: "news", source: "web", path: "news", params: () => ({ city: pick(CITIES), k: String(int(3, 9)) }) },
+    { key: "erp_migration", category: "erp", source: "web", path: "investors", params: () => ({ old: pick(["SAP ECC", "Oracle E-Business Suite", "Visma", "Infor M3"]), new: pick(["SAP S/4HANA", "Microsoft Dynamics 365", "Oracle Fusion"]), q: pick(["Q2", "Q3", "Q4"]), year: pick(["2027", "2028"]) }) },
+    { key: "new_cfo", category: "news", source: "web", path: "about", params: () => ({}) },
+    { key: "new_ssc_head", category: "news", source: "web", path: "about", params: () => ({}) },
+    { key: "hiring_ap", category: "erp", source: "web", path: "careers", params: () => ({ k: String(int(2, 6)), city: pick(CITIES) }) },
+    { key: "growth", category: "news", source: "web", path: "investors", params: () => ({ pct: String(int(6, 31)) }) },
+    { key: "countries_invoiced", category: "driver", source: "import", path: "", params: () => ({ k: String(int(4, 12)) }) },
+    { key: "peppol_terms", category: "driver", source: "web", path: "suppliers", params: () => ({}) },
+    { key: "expansion", category: "news", source: "web", path: "news", params: () => ({ kind: pick(["distribution centre", "factory", "office"]), city: pick(CITIES) }) },
+    { key: "funding", category: "news", source: "web", path: "news", params: () => ({ m: String(int(5, 60)) }) },
+    { key: "invoice_volume", category: "registry", source: "import", path: "", params: () => ({ k: String(int(2, 40)) }) },
+  ];
+  const outlets = ["https://finance-news.example", "https://nordic-business.example", "https://trade-press.example"];
+  const factAccountIds = [...new Set(accountFacts.map((f) => f.accountId))];
+  for (const accountId of factAccountIds) {
+    const acc = accounts.find((a) => a.id === accountId)!;
+    for (const def of faker.helpers.shuffle(NEW_FACTS).slice(0, int(1, 3))) {
+      const foundAt = fakeTime(120);
+      const when = addDays(foundAt, -int(10, 200));
+      const params = { month: MONTHS_EN[when.getUTCMonth()], year: String(when.getUTCFullYear()), ...def.params() };
+      accountFacts.push({
+        id: uuid(), accountId, claim: makeClaim(def.key, params), category: def.category, source: def.source,
+        sourceUrl: def.source === "web" ? (chance(0.35) ? `${pick(outlets)}/${fold(acc.name)}-${int(100, 999)}` : `https://www.${domainOf.get(accountId)}/${def.path}/${int(1, 999)}`) : null,
+        confidence: Math.round(faker.number.float({ min: 0.55, max: 0.97 }) * 100) / 100, foundAt, expiresAt: addDays(now, int(30, 300)),
+      });
+    }
+  }
+
+  // Memory lines and prior threads with a reply, on accounts that already have history.
+  const THREADS: { kind: "positive" | "objection" | "not_now"; en: [string, string]; fi: [string, string]; memory: (m: string) => string }[] = [
+    { kind: "positive", en: ["Thanks for the note. This is timely. Could you send two slots next week?", "Re: {subject}"], fi: ["Kiitos viestistä, aihe on ajankohtainen. Voisitko ehdottaa kahta aikaa ensi viikolle?", "Vs: {subject}"], memory: () => "Replied positively and asked for slots. Prefers a short call." },
+    { kind: "objection", en: ["We already have a provider for this. What would you add on top of it?", "Re: {subject}"], fi: ["Meillä on tähän jo toimittaja. Mitä te toisitte sen päälle?", "Vs: {subject}"], memory: () => "Objection: already has a provider. Ask which countries it covers before pitching again." },
+    { kind: "not_now", en: ["Not now, we are in the middle of the budget round. Please come back in {month}.", "Re: {subject}"], fi: ["Ei nyt, budjettikierros on kesken. Otetaan yhteyttä uudelleen {monthFi}.", "Vs: {subject}"], memory: (m) => `Asked to come back in ${m} after the budget round.` },
+  ];
+  const MONTHS_FI_INE = ["tammikuussa", "helmikuussa", "maaliskuussa", "huhtikuussa", "toukokuussa", "kesäkuussa", "heinäkuussa", "elokuussa", "syyskuussa", "lokakuussa", "marraskuussa", "joulukuussa"];
+  const threadAccs = faker.helpers.shuffle(withInteractions).slice(0, Math.min(48, withInteractions.length));
+  threadAccs.forEach((i, idx) => {
+    const acc = accounts[i];
+    const cl = contactsByAccount.get(acc.id!)!.filter((c) => c.status === "active" && !c.doNotContact);
+    if (!cl.length) return;
+    const contact = pick(cl);
+    const lang = contact.language === "fi" ? "fi" : "en";
+    const th = THREADS[idx % THREADS.length];
+    const sentAt = addDays(now, -int(25, 80));
+    const replyAt = addDays(sentAt, int(1, 4));
+    const conv = `conv-${uuid()}`;
+    const short = acc.name.replace(/ (Oy|Oyj|Ab)$/, "");
+    const subject = lang === "fi" ? `Verkkolaskutus yhtiölle ${short}` : `Invoice process at ${short}`;
+    const outId = uuid(), inId = uuid();
+    const backMonth = new Date(now.getTime() + int(30, 120) * DAY).getUTCMonth();
+    const tpl = lang === "fi" ? th.fi : th.en;
+    const text = tpl[0].replace("{month}", MONTHS_EN[backMonth]).replace("{monthFi}", MONTHS_FI_INE[backMonth]);
+    interactions.push({ id: outId, accountId: acc.id!, occurredAt: sentAt, loggedById: meId, tags: [], channel: "email", direction: "outbound", subject, body: lang === "fi" ? `Hei ${contact.firstName},\n\nYhtiönne tytäryhtiön verkkolaskuvelvoite lähestyy. Voisimmeko jutella 20 minuuttia?\n\nYstävällisin terveisin,\nHugo` : `Hi ${contact.firstName},\n\nAn e-invoicing deadline is approaching for one of your subsidiaries. Could we take 20 minutes?\n\nBest,\nHugo`, language: lang, summary: `Sent note about invoice process at ${short}.`, sourceMessageId: `<seed-${uuid()}@gtmx.example>`, conversationId: conv });
+    interactionContacts.push({ interactionId: outId, contactId: contact.id!, role: "to" });
+    const summary = th.kind === "not_now" ? `${contact.fullName} replied: not now, asked to come back in ${MONTHS_EN[backMonth]}.` : th.kind === "objection" ? `${contact.fullName} replied: objection, already has a provider.` : `${contact.fullName} replied: positive, asked for slots.`;
+    interactions.push({ id: inId, accountId: acc.id!, occurredAt: replyAt, loggedById: meId, tags: [], channel: "email", direction: "inbound", subject: tpl[1].replace("{subject}", subject), body: `${lang === "fi" ? "Hei" : "Hi"},\n\n${text}\n\n${contact.firstName}`, language: lang, summary, category: th.kind === "positive" ? "reply positive" : th.kind === "objection" ? "objection" : "not now", outcome: th.kind === "positive" ? "interested" : th.kind === "not_now" ? "defer" : null, confidence: 0.9, objectionType: th.kind === "objection" ? "incumbent" : null, sourceMessageId: `<seed-${uuid()}@gtmx.example>`, conversationId: conv });
+    interactionContacts.push({ interactionId: inId, contactId: contact.id!, role: "from" });
+    accountMemory.push({ id: uuid(), accountId: acc.id!, entry: th.memory(MONTHS_EN[backMonth]), sourceInteractionId: inId, createdAt: replyAt });
+    if (lang === "fi" && idx % 2 === 0) accountMemory.push({ id: uuid(), accountId: acc.id!, entry: "Writes in Finnish, formal register (Te). Keep it short.", sourceInteractionId: inId, createdAt: replyAt });
+    if (replyAt > (acc.lastTouchAt ?? new Date(0))) acc.lastTouchAt = replyAt;
+  });
 
   return { teammates, products, triggers, accounts, accountLocations: locations, contacts, interactions, interactionContacts, accountMemory, accountFacts, keyDates, tasks, opportunities, voiceProfiles };
 }

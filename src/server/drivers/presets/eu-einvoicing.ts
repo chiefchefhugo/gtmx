@@ -137,6 +137,24 @@ export const MANDATES: CountryMandate[] = [
 /** Named systems read better than "e-invoicing": "Poland KSeF in 14 days". Peppol is a network, not a mandate name. */
 const SYSTEM = /\b(KSeF|ViDA|eRa\u010dun|SDI|e-Factura|Crea y Crece|myDATA|VeriFactu)\b/;
 
+/** Finnish names (voice stream): "Poland KSeF" -> "Puolan KSeF-velvoite". */
+const GEN_FI: Record<string, string> = {
+  FI: "Suomen", BE: "Belgian", PL: "Puolan", FR: "Ranskan", DE: "Saksan", ES: "Espanjan", HR: "Kroatian", GR: "Kreikan", RO: "Romanian",
+  IT: "Italian", EE: "Viron", LV: "Latvian", LT: "Liettuan", DK: "Tanskan", SE: "Ruotsin", NO: "Norjan",
+};
+const TERM_FI: Record<string, string> = {
+  KSeF: "KSeF-velvoite", ViDA: "ViDA-velvoite", "eRa\u010dun": "eRa\u010dun-velvoite", SDI: "SDI-velvoite", "e-Factura": "e-Factura-velvoite",
+  "Crea y Crece": "Crea y Crece -velvoite", myDATA: "myDATA-velvoite", VeriFactu: "VeriFactu-velvoite",
+  "e-invoicing": "verkkolaskuvelvoite", "e-reporting": "sähköinen raportointivelvoite",
+};
+const NOTE_FI: Record<string, string> = {
+  RO: "Romanian B2B-verkkolaskuvelvoite on ollut voimassa 1.1.2024 alkaen; uutta kansallista vaihetta ei ole.",
+  IT: "SDI on ollut käytössä vuodesta 2019; uutta kansallista vaihetta ei ole.",
+  SE: "Lähteiden mukaan kansallista B2B-verkkolaskupäivää ei ole; näytetään EU:n ViDA-päivä.",
+  DK: "Lähteiden mukaan kansallista B2B-verkkolaskupäivää ei ole; näytetään EU:n ViDA-päivä.",
+  LT: "Kansallista B2B-vaihetta ei löytynyt; näytetään EU:n ViDA-päivä.",
+};
+
 /** One driver per phase, named "<Country> <system or kind>", e.g. "Germany e-invoicing". */
 export function mandateDrivers(table: CountryMandate[] = MANDATES): DriverSeed[] {
   return table.flatMap((m) =>
@@ -145,6 +163,8 @@ export function mandateDrivers(table: CountryMandate[] = MANDATES): DriverSeed[]
       category: "regulation" as const,
       categoryLabel: "E-invoicing mandate",
       description: m.note ?? null,
+      nameFi: `${GEN_FI[m.code] ?? m.name} ${TERM_FI[p.label.match(SYSTEM)?.[1] ?? p.kind] ?? ""}`.trim(),
+      descriptionFi: NOTE_FI[m.code] ?? null,
       countries: [m.code],
       industries: [],
       sizeBands: [],
