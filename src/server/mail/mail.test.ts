@@ -5,7 +5,7 @@ import * as S from "../db/schema";
 import { stubM365, stubMailbox } from "../integrations/m365/stub";
 import type { MailMessage } from "../integrations/m365/types";
 import { findReturnDates } from "../integrations/ai/stub";
-import { syncMail } from "./ingest";
+import { ingestMessage, normalizeSubject, syncMail } from "./ingest";
 import { findSlots, zonedTime } from "./slots";
 
 let db: Db;
@@ -93,6 +93,48 @@ describe("mail sync (stub mailbox)", () => {
     await syncMail(db, stubM365);
     const [c] = await db.select().from(S.contacts).where(eq(S.contacts.email, "mikko.virtanen@kallio.example"));
     expect(c.doNotContact).toBe(true);
+  });
+});
+
+describe("mark as sent + Outlook sync dedupe", () => {
+  it("normalises reply and forward prefixes", () => {
+    expect(normalizeSubject("Re: VS: Fw:  Peppol  for Groups")).toBe("peppol for groups");
+    expect(normalizeSubject("SV: AW: Fwd: x")).toBe("x");
+  });
+
+  it("attaches the message id to the interaction Mark as sent logged instead of inserting a duplicate", async () => {
+    const me = { email: ME, tenantDomains: ["gtmx.example"] };
+    const [acc] = await db.insert(S.accounts).values({ name: "Satama Oy", nameKey: "satama", domains: ["satama.example"] }).returning();
+    const [c] = await db.insert(S.contacts).values({ accountId: acc.id, fullName: "Liisa Satama", email: "liisa@satama.example" }).returning();
+    const [logged] = await db
+      .insert(S.interactions)
+      .values({ accountId: acc.id, channel: "email", direction: "outbound", occurredAt: new Date("2026-12-10T10:00:00Z"), subject: "Peppol for Satama", body: "Hi Liisa", tags: ["gtmx-draft"] })
+      .returning();
+    await db.insert(S.interactionContacts).values({ interactionId: logged.id, contactId: c.id, role: "to" });
+
+    const out = await ingestMessage(
+      db,
+      msg({ from: { address: ME }, toRecipients: [{ address: "liisa@satama.example" }], subject: "VS: Peppol for Satama", sentDateTime: "2026-12-10T09:58:00Z", conversationId: "sat1" }),
+      me,
+    );
+    expect(out).toEqual({ status: "attached", interactionId: logged.id, accountId: acc.id });
+    const rows = await db.select().from(S.interactions).where(eq(S.interactions.accountId, acc.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sourceMessageId).toMatch(/@test\.example>$/);
+    expect(rows[0].conversationId).toBe("sat1");
+
+    // Already attached: a second sync of the same message is a duplicate, not a new row.
+    const again = await ingestMessage(db, { ...msg({ from: { address: ME }, toRecipients: [{ address: "liisa@satama.example" }] }), internetMessageId: rows[0].sourceMessageId! }, me);
+    expect(again.status).toBe("duplicate");
+
+    // Same subject but more than 3 days later is a new message.
+    const later = await ingestMessage(
+      db,
+      msg({ from: { address: ME }, toRecipients: [{ address: "liisa@satama.example" }], subject: "Peppol for Satama", sentDateTime: "2026-12-15T09:00:00Z" }),
+      me,
+    );
+    expect(later.status).toBe("logged");
+    expect(await db.select().from(S.interactions).where(eq(S.interactions.accountId, acc.id))).toHaveLength(2);
   });
 });
 

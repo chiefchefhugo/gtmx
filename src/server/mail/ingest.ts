@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, eq, inArray, sql } from "drizzle-orm";
+import { and, arrayOverlaps, between, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { FREEMAIL, normalizeEmail, splitName } from "../lib/normalize";
@@ -12,6 +12,8 @@ const REVIEWABLE = new Set(["reply_positive", "reply_neutral", "objection", "ref
 
 export type IngestOutcome =
   | { status: "duplicate" }
+  /** Outbound mail already logged by "Mark as sent": the message id was attached to that interaction. */
+  | { status: "attached"; interactionId: string; accountId: string }
   | { status: "internal" }
   | { status: "dropped"; reason: string }
   | { status: "review"; interactionId: string }
@@ -44,6 +46,43 @@ export async function syncMail(db: Db, m365: M365Provider, now = new Date()): Pr
     reports.push(r);
   }
   return reports;
+}
+
+/** Subject for matching: strips any run of reply/forward prefixes (Re:, Fw:, Fwd:, VS:, VL:, SV:, AW:, WG:, TR:) and spacing. */
+export function normalizeSubject(subject: string | null | undefined): string {
+  let s = (subject ?? "").normalize("NFC").trim();
+  const prefix = /^(?:re|fw|fwd|vs|vl|sv|aw|wg|tr|r)\s*(?:\[\d+\])?\s*:\s*/i;
+  while (prefix.test(s)) s = s.replace(prefix, "");
+  return s.replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * "Mark as sent" logs an outbound interaction without a message id. When the same
+ * email later arrives from Sent Items, find that interaction (same account, a
+ * matching contact when it has any, same normalised subject, within 3 days).
+ */
+async function findMarkedSent(db: Db, accountId: string, contactIds: string[], subject: string, at: Date): Promise<string | null> {
+  const key = normalizeSubject(subject);
+  const rows = await db
+    .select({ id: S.interactions.id, subject: S.interactions.subject, occurredAt: S.interactions.occurredAt })
+    .from(S.interactions)
+    .where(
+      and(
+        eq(S.interactions.accountId, accountId),
+        eq(S.interactions.direction, "outbound"),
+        eq(S.interactions.channel, "email"),
+        isNull(S.interactions.sourceMessageId),
+        between(S.interactions.occurredAt, new Date(at.getTime() - 3 * DAY), new Date(at.getTime() + 3 * DAY)),
+      ),
+    );
+  const candidates = rows
+    .filter((r) => normalizeSubject(r.subject) === key)
+    .sort((a, b) => Math.abs(a.occurredAt.getTime() - at.getTime()) - Math.abs(b.occurredAt.getTime() - at.getTime()));
+  for (const c of candidates) {
+    const linked = await db.select({ contactId: S.interactionContacts.contactId }).from(S.interactionContacts).where(eq(S.interactionContacts.interactionId, c.id));
+    if (linked.length === 0 || linked.some((l) => contactIds.includes(l.contactId))) return c.id;
+  }
+  return null;
 }
 
 export async function ingestMessage(
@@ -93,6 +132,18 @@ export async function ingestMessage(
       .where(and(eq(S.interactions.conversationId, msg.conversationId), sql`${S.interactions.accountId} is not null`))
       .limit(1);
     accountId = prev?.accountId ?? null;
+  }
+
+  // 4. Already logged by "Mark as sent": attach the message id instead of a second row (and skip the AI call).
+  if (accountId && direction === "outbound") {
+    const existingId = await findMarkedSent(db, accountId, known.map((c) => c.id), msg.subject, new Date(msg.sentDateTime));
+    if (existingId) {
+      await db
+        .update(S.interactions)
+        .set({ sourceMessageId: msg.internetMessageId, conversationId: msg.conversationId, inReplyTo: msg.inReplyTo ?? null })
+        .where(eq(S.interactions.id, existingId));
+      return { status: "attached", interactionId: existingId, accountId };
+    }
   }
 
   const prevSummaries = accountId
