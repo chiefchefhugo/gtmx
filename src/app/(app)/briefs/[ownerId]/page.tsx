@@ -8,6 +8,7 @@ import { BriefSheet } from "@/components/briefs/sheet";
 import { getDb } from "@/server/db/client";
 import { isUuid } from "@/server/http";
 import { getOwnerBrief, resolvePeriod } from "@/server/queries/briefs";
+import { getSenderSettings } from "@/server/drafting/sender";
 
 export const metadata: Metadata = { title: "Brief" };
 
@@ -16,8 +17,10 @@ type Props = { params: Promise<{ ownerId: string }>; searchParams: Promise<{ per
 export default async function OwnerBriefPage({ params, searchParams }: Props) {
   const [{ ownerId }, sp] = await Promise.all([params, searchParams]);
   if (!isUuid(ownerId)) notFound();
-  const brief = await getOwnerBrief(await getDb(), ownerId, resolvePeriod(sp.period, sp.from, sp.to));
+  const db = await getDb();
+  const [brief, sender] = await Promise.all([getOwnerBrief(db, ownerId, resolvePeriod(sp.period, sp.from, sp.to)), getSenderSettings(db)]);
   if (!brief) notFound();
+  const by = sender.firstName ?? "GTMx";
   return (
     <main className="mx-auto flex w-full max-w-[85rem] flex-col gap-6 px-5 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-10 print:p-0">
       <div className="flex flex-col gap-5 print:hidden">
@@ -25,9 +28,9 @@ export default async function OwnerBriefPage({ params, searchParams }: Props) {
           Briefs
         </Link>
         <PeriodSwitch base={`/briefs/${ownerId}`} kind={brief.period.kind} from={sp.from} to={sp.to} />
-        <BriefActions text={briefToText(brief)} markdown={briefToMarkdown(brief)} filename={briefFilename(brief)} />
+        <BriefActions text={briefToText(brief, by)} markdown={briefToMarkdown(brief, by)} filename={briefFilename(brief)} />
       </div>
-      <BriefSheet brief={brief} />
+      <BriefSheet brief={brief} preparedBy={by} />
     </main>
   );
 }

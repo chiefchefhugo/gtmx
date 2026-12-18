@@ -8,7 +8,7 @@ type Priority = (typeof PRIORITIES)[number];
 const field = "h-11 w-full border border-line bg-paper px-3 text-[1rem] text-ink placeholder:text-ink-3 focus:border-ink focus:outline-none";
 
 /** Letterhead form. Posts to /api/requests/[token]. */
-export function RequestForm({ token, name }: { token: string; name: string }) {
+export function RequestForm({ token, name, owner }: { token: string; name: string; owner: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [priority, setPriority] = useState<Priority>("Normal");
@@ -46,7 +46,7 @@ export function RequestForm({ token, name }: { token: string; name: string }) {
       <div role="status" className="flex w-full max-w-md flex-col gap-5">
         <span aria-hidden className="h-0.5 w-10 bg-signal" />
         <h2 className="font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em]">Thank you, {name}.</h2>
-        <p className="text-[1rem] text-ink-2">Hugo has your request and will pick it up from his list.</p>
+        <p className="text-[1rem] text-ink-2">{owner} has your request and will pick it up from the list.</p>
         <button
           type="button"
           onClick={() => setState("idle")}

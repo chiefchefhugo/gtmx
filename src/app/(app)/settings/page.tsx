@@ -13,6 +13,7 @@ import { DataSection, M365Actions, ProfileForm, SecuritySection, StyleCardButton
 
 export const metadata: Metadata = { title: "Settings" };
 
+const monthName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long" });
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const M365_MESSAGES: Record<string, string> = {
@@ -68,7 +69,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     db.select({ updatedAt: S.voiceProfiles.styleCardUpdatedAt, card: S.voiceProfiles.styleCard }).from(S.voiceProfiles).limit(1),
   ]);
   const aiMode = process.env.GTMX_AI_MODE ?? "stub";
-  const usd = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const usd = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   const usedPct = usage.budgetUsd > 0 ? Math.min(100, (usage.spendUsd / usage.budgetUsd) * 100) : usage.spendUsd > 0 ? 100 : 0;
   const notice = typeof sp.m365 === "string" ? M365_MESSAGES[sp.m365] : undefined;
 
@@ -147,7 +148,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 ? "Budget well past its limit: AI calls are paused until next month; mail sorting uses the offline rules."
                 : usage.overBudget
                   ? "Budget spent: background work (style learning, research briefs) waits until next month. Drafts you ask for still run."
-                  : `${usd(usage.remainingUsd)} left in ${usage.month}.`}
+                  : `${usd(usage.remainingUsd)} left this month (${monthName.format(new Date(`${usage.month}-01T00:00:00Z`))}, UTC).`}
             </p>
           </div>
           <div className="flex flex-col gap-3 border-t border-rule pt-4">
