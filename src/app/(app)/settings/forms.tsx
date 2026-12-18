@@ -50,7 +50,7 @@ export function ProfileForm({ initial }: { initial: { name: string; emailSignatu
     setBusy(true);
     const res = await send("/api/settings/profile", "PUT", p);
     setBusy(false);
-    setR(res.ok ? { ok: true, message: "Saved." } : { ok: false, message: res.error ?? "Could not save." });
+    setR(res.ok ? { ok: true, message: "Saved" } : { ok: false, message: res.error ?? "Could not save" });
   }
 
   return (
@@ -86,10 +86,10 @@ export function ProfileForm({ initial }: { initial: { name: string; emailSignatu
         </div>
       </fieldset>
       {/* onboarding stream */}
-      <Field label="What you sell, in one line" hint="Drafts, briefs and the Claude connector use your words. For example: payroll software for recruitment agencies.">
+      <Field label="What you sell">
         <input className={input} value={p.sells ?? ""} maxLength={240} onChange={(e) => setP({ ...p, sells: e.target.value })} />
       </Field>
-      <Field label="Email signature" hint="Added under drafts. Plain text.">
+      <Field label="Email signature">
         <textarea
           className={`${input} h-auto min-h-28 py-2.5 leading-relaxed`}
           value={p.emailSignature}
@@ -111,10 +111,10 @@ export function M365Actions({ mode, configured, connected }: { mode: "stub" | "g
   const [r, setR] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
   if (mode === "stub") {
-    return <p className="text-small text-ink-3">Turned off. When IT approves, set GTMX_M365_MODE=graph with the app registration details, then connect here.</p>;
+    return <p className="text-small text-ink-3">Off. Set GTMX_M365_MODE=graph to connect.</p>;
   }
   if (!configured) {
-    return <p className="text-small text-ink-3">Add GTMX_M365_TENANT_ID and GTMX_M365_CLIENT_ID from IT&rsquo;s app registration, then restart GTMx.</p>;
+    return <p className="text-small text-ink-3">Set GTMX_M365_TENANT_ID and GTMX_M365_CLIENT_ID.</p>;
   }
   async function disconnect() {
     setBusy(true);
@@ -151,9 +151,9 @@ export function StyleCardButton() {
     setBusy(false);
     if (!res.ok) return setR({ ok: false, message: res.error ?? "Could not rebuild the style card." });
     const d = res.data as { sampleSize?: number; source?: string; stored?: boolean };
-    if (!d.stored) return setR({ ok: false, message: "No voice profile to store it on yet." });
+    if (!d.stored) return setR({ ok: false, message: "No voice profile" });
     router.refresh();
-    setR({ ok: true, message: `Rebuilt from ${d.sampleSize ?? 0} sent emails${d.source === "model" ? "" : " (offline rules)"}.` });
+    setR({ ok: true, message: `Rebuilt from ${d.sampleSize ?? 0} emails${d.source === "model" ? "" : " (offline)"}` });
   }
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -177,14 +177,13 @@ export function DataSection({ confirmation }: { confirmation: string }) {
     setBusy(false);
     if (res.ok) {
       setTyped("");
-      setR({ ok: true, message: "All data deleted. Your passphrase is kept so the workspace stays locked." });
+      setR({ ok: true, message: "Deleted" });
     } else setR({ ok: false, message: res.error ?? "Could not delete." });
   }
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <p className="text-ink-2">One JSON file with every account, contact, note, draft and setting. Passwords and Microsoft tokens are left out.</p>
         <div>
           <a
             href="/api/settings/export"
@@ -197,10 +196,7 @@ export function DataSection({ confirmation }: { confirmation: string }) {
       </div>
       <form onSubmit={erase} className="flex flex-col gap-3 border-t border-rule pt-6">
         <span className="micro">Delete everything</span>
-        <p className="text-ink-2">
-          Erases accounts, contacts, history, drafts, settings and the Microsoft connection, and signs out other devices. This cannot be undone. Export first if
-          you might need it.
-        </p>
+        <p className="font-semibold">Erases everything. Cannot be undone.</p>
         <Field label={`Type ${confirmation} to confirm`}>
           <input className={`${input} sm:max-w-sm`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
         </Field>
@@ -229,7 +225,7 @@ export function SecuritySection({ hasPassphrase, authOn }: { hasPassphrase: bool
     if (res.ok) {
       setCur("");
       setNext("");
-      setR({ ok: true, message: "Passphrase changed. Other devices were signed out." });
+      setR({ ok: true, message: "Changed. Other devices signed out." });
     } else setR({ ok: false, message: res.error ?? "Could not change the passphrase." });
   }
 
@@ -253,7 +249,7 @@ export function SecuritySection({ hasPassphrase, authOn }: { hasPassphrase: bool
               <input type="password" className={input} autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
             </Field>
           )}
-          <Field label="New" hint="At least 12 characters.">
+          <Field label="New (12+ characters)">
             <input type="password" className={input} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
           </Field>
         </div>
@@ -288,11 +284,11 @@ export function FollowUpsForm({ initial }: { initial: number }) {
     setBusy(true);
     const res = await send("/api/settings/followups", "PUT", { noReplyDays: days });
     setBusy(false);
-    setR(res.ok ? { ok: true, message: "Saved." } : { ok: false, message: res.error ?? "Could not save." });
+    setR(res.ok ? { ok: true, message: "Saved" } : { ok: false, message: res.error ?? "Could not save" });
   }
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
-      <Field label="Remind me after" hint="Working days (Monday to Friday, London) with no reply to your email. An account can set its own.">
+      <Field label="Remind me after">
         <span className="flex items-center gap-3">
           <input
             className={`${input} w-24 tabular`}

@@ -8,8 +8,8 @@ const SRC: Record<string, string> = { web: "Web", registry: "Registry", email: "
 
 function until(iso: string) {
   const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
-  if (days < 45) return `in ${Math.max(days, 0)} days`;
-  return `in ${Math.round(days / 30)} months`;
+  if (days < 45) return `in ${Math.max(days, 0)}d`;
+  return `in ${Math.round(days / 30)}mo`;
 }
 
 function host(url: string) {
@@ -26,9 +26,8 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-1">
-        <span className="micro">To</span>
-        <h2 className="font-display text-[1.625rem] leading-[1.05] font-semibold tracking-[-0.03em]">{ctx.contact.fullName}</h2>
-        <span className="text-ink-2">{ctx.contact.title ?? "Role unknown"}</span>
+                <h2 className="font-display text-[1.625rem] leading-[1.05] font-semibold tracking-[-0.03em]">{ctx.contact.fullName}</h2>
+        <span className="text-ink-2">{ctx.contact.title ?? "–"}</span>
         <Link href={`/accounts/${ctx.account.id}`} className="self-start font-medium underline decoration-rule underline-offset-4 hover:decoration-ink">
           {ctx.account.name}
         </Link>
@@ -39,16 +38,16 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
 
       {m && (
         <section className="flex flex-col gap-1.5 border-t border-ink pt-3">
-          <span className="micro">Why now · {m.label}</span>
+          <span className="micro">{m.label}</span>
           <span className="font-display text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] tabular">
             {m.name}
             {m.date && <span className="block text-[1.0625rem]">{long.format(new Date(m.date))}</span>}
           </span>
           <span className="text-small text-ink-2">
-            {[m.phase, m.entityName, m.date ? (m.kind === "trigger" && m.daysTo !== null && m.daysTo < 0 ? `${-m.daysTo} days ago` : until(m.date)) : "Ongoing"].filter(Boolean).join(". ")}.
-            {!m.confirmed && <span className="text-ink-3"> To confirm.</span>}
+            {[m.phase, m.entityName, m.date ? (m.kind === "trigger" && m.daysTo !== null && m.daysTo < 0 ? `${-m.daysTo}d ago` : until(m.date)) : null].filter(Boolean).join(" · ")}
+            {!m.confirmed && <span className="text-ink-3"> · unconfirmed</span>}
           </span>
-          {ctx.drivers.length > 1 && <span className="text-small text-ink-3">Also {ctx.drivers.slice(1, 4).map((x) => x.whyNow).join("; ")}</span>}
+          {ctx.drivers.length > 1 && <span className="text-small text-ink-3">+{ctx.drivers.length - 1}</span>}
         </section>
       )}
 
@@ -57,7 +56,7 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
         <section className="flex flex-col gap-2 border-t border-ink pt-3">
           <span className="micro">Objection · {ctx.objection.type.replace(/_/g, " ")}</span>
           {ctx.objection.answers.length === 0 ? (
-            <span className="text-small text-ink-3">No answer for this in your product library yet.</span>
+            <span className="text-small text-ink-3">No answer</span>
           ) : (
             ctx.objection.answers.map((a, i) => (
               <div key={i} className="flex flex-col gap-0.5 border-b border-rule pb-2 text-small">
@@ -70,9 +69,9 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
       )}
 
       <section className="flex flex-col border-t border-ink pt-3">
-        <span className="micro pb-1">Last touches</span>
+        <span className="micro pb-1">Touches</span>
         {ctx.interactions.length === 0 ? (
-          <span className="py-2 text-small text-ink-3">First contact. Nothing logged yet.</span>
+          <span className="py-2 text-small text-ink-3">None</span>
         ) : (
           <ol>
             {ctx.interactions.map((i) => (
@@ -92,9 +91,9 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
       </section>
 
       <section className="flex flex-col border-t border-ink pt-3">
-        <span className="micro pb-1">What we know</span>
+        <span className="micro pb-1">Facts</span>
         {ctx.facts.length === 0 ? (
-          <span className="py-2 text-small text-ink-3">No stored facts yet. Drafts lean on the business drivers only.</span>
+          <span className="py-2 text-small text-ink-3">None</span>
         ) : (
           <ul>
             {ctx.facts.map((f) => (
@@ -120,7 +119,7 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
 
       {ctx.keyDates.length > 0 && (
         <section className="flex flex-col border-t border-ink pt-3">
-          <span className="micro pb-1">Coming up</span>
+          <span className="micro pb-1">Dates</span>
           {ctx.keyDates.map((k) => (
             <span key={k.id} className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-2 border-b border-rule py-2 text-small">
               <span className="text-ink-3 tabular">{short.format(new Date(k.date))}</span>

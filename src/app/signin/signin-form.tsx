@@ -26,7 +26,7 @@ export function SignInForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (mode === "setup" && pw !== pw2) return setError("The two passphrases do not match.");
+    if (mode === "setup" && pw !== pw2) return setError("Passphrases differ.");
     setBusy(true);
     try {
       const res = await fetch(mode === "setup" ? "/api/auth/setup" : "/api/auth/signin", {
@@ -39,7 +39,7 @@ export function SignInForm({
         return;
       }
       const j = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(j.error ?? "Something went wrong. Try again.");
+      setError(j.error ?? "Failed. Try again.");
     } finally {
       setBusy(false);
     }
@@ -50,7 +50,7 @@ export function SignInForm({
       {/* Password managers want a username next to the password; this one is the fixed owner. */}
       <input type="text" name="username" autoComplete="username" defaultValue="GTMx owner" tabIndex={-1} aria-hidden className="sr-only" />
       <label className="flex flex-col gap-2">
-        <span className="micro">Passphrase</span>
+        <span className="micro">{mode === "setup" ? "Passphrase (12+ characters)" : "Passphrase"}</span>
         <span className="relative block">
           <input
             type={show ? "text" : "password"}
@@ -76,7 +76,6 @@ export function SignInForm({
             {show ? "Hide" : "Show"}
           </button>
         </span>
-        {mode === "setup" && <span className="text-small text-ink-3">At least 12 characters. A short sentence is easy to remember.</span>}
       </label>
       {mode === "setup" && (
         <label className="flex flex-col gap-2">
@@ -88,7 +87,7 @@ export function SignInForm({
         {error}
       </p>
       <Button type="submit" variant="primary" disabled={busy || !pw}>
-        {busy ? "Checking…" : mode === "setup" ? "Set passphrase and continue" : "Sign in"}
+        {busy ? "Checking…" : mode === "setup" ? "Continue" : "Sign in"}
       </Button>
       {microsoft && mode === "signin" && (
         <>

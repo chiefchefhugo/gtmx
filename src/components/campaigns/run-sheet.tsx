@@ -184,7 +184,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
 
   async function rewrite() {
     if (!item || item.state !== "drafted" || busy || status !== "active") {
-      if (status !== "active") flash(status === "paused" ? "Paused. Resume to rewrite." : "This campaign is done.");
+      if (status !== "active") flash(status === "paused" ? "Paused" : "Done");
       return;
     }
     await saveNow();
@@ -211,10 +211,10 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
           delete n[item.id];
           return n;
         });
-        flash("Back in the queue");
+        flash("Restored");
       } else {
         const next = nextTodo(items, item.id);
-        flash(next ? `Skipped. Next: ${next.accountName}` : "Skipped. That was the last one.");
+        flash(next ? `Skipped. Next: ${next.accountName}` : "Skipped. Last one.");
         if (next) select(next.id);
       }
     } catch (e) {
@@ -225,7 +225,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
   async function include(row: RunItemDTO, on: boolean) {
     try {
       await post(row.id, on ? "include" : "exclude");
-      flash(on ? `${row.accountName} is in the queue` : `${row.accountName} left out`);
+      flash(on ? `${row.accountName} in` : `${row.accountName} left out`);
     } catch (e) {
       flash(e instanceof Error ? e.message : "Could not change the queue");
     }
@@ -235,9 +235,9 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
     if (!draft) return;
     try {
       await navigator.clipboard.writeText(body);
-      flash("Body copied. The subject is above it.");
+      flash("Copied");
     } catch {
-      flash("Copy failed. Select the text instead.");
+      flash("Copy failed");
     }
   }, [draft, body, flash]);
 
@@ -246,7 +246,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
     if (!mailto) return;
     void saveNow();
     window.location.href = mailto;
-    flash("Opened in your mail app. Press S once it has gone.");
+    flash("Opened. Press S once sent.");
   }, [mailto, saveNow, flash]);
 
   async function confirmSent(followUp: string | null) {
@@ -266,7 +266,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
     setResults((r) => ({ ...r, sent: r.sent + 1 }));
     setSentOpen(false);
     const next = nextTodo(items, item.id);
-    flash(next ? `Logged${followUp ? `, follow-up ${prettyDate(followUp)}` : ""}. Next: ${next.accountName}` : "Logged. That was the last one.");
+    flash(next ? `Logged${followUp ? `, follow-up ${prettyDate(followUp)}` : ""}. Next: ${next.accountName}` : "Logged. Last one.");
     if (next) select(next.id);
   }
 
@@ -274,7 +274,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
     const res = await fetch(`/api/campaigns/${campaignId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: s }) });
     if (!res.ok) return flash("Could not change the campaign");
     setStatus(s);
-    flash(s === "paused" ? "Paused. Nothing new is written until you resume." : s === "done" ? "Marked done" : "Running again");
+    flash(s === "paused" ? "Paused" : s === "done" ? "Marked done" : "Running again");
   }
 
   async function refreshResults() {
@@ -394,7 +394,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
     <nav aria-label="Queue" className="flex min-w-0 flex-col">
       <div className="flex items-baseline justify-between border-b border-ink pb-2.5">
         <span className="micro">Queue · {queue.length}</span>
-        <span className="text-[11px] text-ink-3 max-lg:hidden">J K to move</span>
+        
       </div>
       <ol ref={queueRef} className="lg:max-h-[calc(100dvh-22rem)] lg:overflow-y-auto">
         {queue.map((r) => {
@@ -495,16 +495,15 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
 
         {current?.missing ? (
           <div className="flex flex-col gap-4 py-6">
-            <h2 className="font-display text-[1.5rem] leading-tight font-semibold tracking-[-0.02em]">Not enough to write from yet.</h2>
+            <h2 className="font-display text-[1.5rem] leading-tight font-semibold tracking-[-0.02em]">Missing facts</h2>
             <ul className="flex flex-col gap-1 text-ink-2">
               {current.missing.map((m) => (
                 <li key={m}>{m}</li>
               ))}
             </ul>
-            <p className="text-small text-ink-3">GTMx only writes from facts it can cite. Add a fact on the account, or skip this one (X).</p>
           </div>
         ) : !item.included ? (
-          placeholder("Not in the queue.")
+          placeholder("Left out")
         ) : draft ? (
           <div className={`transition-opacity duration-(--duration-base) ${writing ? "opacity-35" : "opacity-100"}`}>
             <textarea
@@ -529,18 +528,18 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
             />
           </div>
         ) : item.state === "queued" && status === "paused" ? (
-          placeholder("Paused. Resume the campaign to write this one.", <Button variant="secondary" onClick={() => setCampaignStatus("active")}>Resume</Button>)
+          placeholder("Paused", <Button variant="secondary" onClick={() => setCampaignStatus("active")}>Resume</Button>)
         ) : item.state === "queued" && status === "done" ? (
-          placeholder("This campaign is done.", <Button variant="secondary" onClick={() => setCampaignStatus("active")}>Resume</Button>)
+          placeholder("Done", <Button variant="secondary" onClick={() => setCampaignStatus("active")}>Resume</Button>)
         ) : item.state === "skipped" && !item.draftId ? (
-          placeholder("Skipped before a draft was written.", <Button variant="secondary" onClick={skipOrRestore}>Back in the queue</Button>)
+          placeholder("Skipped", <Button variant="secondary" onClick={skipOrRestore}>Back in the queue</Button>)
         ) : (
           <div className="flex flex-col gap-4 py-4" aria-label="Writing the draft">
             <div className="h-7 w-2/3 animate-pulse bg-wash" />
             {[92, 100, 84, 96, 60, 0, 88, 70].map((w, i) => (
               <div key={i} className="h-3.5 animate-pulse bg-wash" style={{ width: `${w}%`, animationDelay: `${i * 60}ms`, opacity: w ? undefined : 0 }} />
             ))}
-            <span className="micro pt-2">{error ?? "Writing this one…"}</span>
+            <span className="micro pt-2">{error ?? "Writing…"}</span>
             {error && (
               <Button
                 variant="secondary"
@@ -560,20 +559,13 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
         {draft && item.included && (
           <footer className="mt-8 flex flex-col gap-1 border-t border-rule pt-4 text-small text-ink-3">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1" aria-live="polite">
-              <Hint label="Unlike sent mail and this campaign">
-                <span className="font-semibold text-ink-2">Quality</span>
-              </Hint>
-              {quality && (quality.unique ? <span>unique</span> : <Flag>repeats a sent opening</Flag>)}
-              {quality && <span aria-hidden>·</span>}
-              {quality && (quality.grounded ? <span>grounded</span> : <Flag>no fact up top</Flag>)}
-              <span aria-hidden>·</span>
-              {variety && !variety.ok ? <Flag>{variety.reasons[0]}</Flag> : <span>varied in this campaign</span>}
-              <span aria-hidden>·</span>
-              <span>
+              {quality && !quality.unique && <Flag>Repeat opening</Flag>}
+              {quality && !quality.grounded && <Flag>No fact up top</Flag>}
+              {variety && !variety.ok && <Flag>{variety.reasons[0]}</Flag>}
+              <span className="tabular">
                 {words} words · {readingTime(words)}
               </span>
             </p>
-            {variety && variety.rewrites > 0 && variety.ok && <p className="text-[11px]">Rewritten once so it opens differently from the others.</p>}
             {current?.note && <p className="text-[11px]">{current.note}</p>}
           </footer>
         )}
@@ -583,7 +575,7 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
       {item.included && draft && item.state === "drafted" && (
         <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
           {mailto && (
-            <Hint label="Opens a new message · O">
+            <Hint label="O">
               <Button variant="primary" onClick={openOutlook}>
                 Open in Outlook <Kbd>O</Kbd>
               </Button>
@@ -592,9 +584,9 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
           <Button variant="secondary" onClick={copy}>
             Copy <Kbd>C</Kbd>
           </Button>
-          <Hint label="You sent it; log it · S">
+          <Hint label="S">
             <Button variant="secondary" onClick={() => setSentOpen(true)}>
-              Mark as sent <Kbd>S</Kbd>
+              Sent <Kbd>S</Kbd>
             </Button>
           </Hint>
           <Button variant="quiet" onClick={rewrite} disabled={writing || status !== "active"}>
@@ -614,18 +606,18 @@ export function RunSheet({ initial }: { initial: SheetDTO }) {
         </div>
       )}
       {item.state === "sent" && (
-        <p className="text-small text-ink-2">Logged on the timeline. This opening is now off-limits for later drafts.</p>
+        <p className="text-small text-ink-2">Logged</p>
       )}
-      <p className="text-[11px] text-ink-3 max-lg:hidden">J K move · R rewrite · C copy · O Outlook · S sent · X skip · E edit</p>
+      
     </div>
   ) : (
-    placeholder("Nothing in the queue.")
+    placeholder("Empty")
   );
 
   return (
     <main className="min-h-[calc(100dvh-var(--spacing-topbar))]">
       <div className="mx-auto flex w-full max-w-[85rem] flex-col gap-8 px-5 pt-6 pb-40 sm:px-8 lg:gap-10 lg:px-10 lg:pt-10 lg:pb-16">
-        <IndexLine index={3} section="Campaigns · Run sheet" meta={`${progress.total} in the queue · one draft at a time, when you open it`} />
+        <IndexLine index={3} section="Campaigns · Run sheet" meta={`${progress.total} in queue`} />
         <div className={phoneLetter && view === "run" ? "max-lg:hidden" : ""}>{header}</div>
 
         {view === "results" ? (

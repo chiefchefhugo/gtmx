@@ -57,13 +57,13 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
     e?.preventDefault();
     if (!sel || busy) return;
     const body = fromForm(form);
-    if (!body.name || !body.oneLiner) return setMsg({ ok: false, text: "A name and a one-liner are needed." });
+    if (!body.name || !body.oneLiner) return setMsg({ ok: false, text: "Name and one-liner required" });
     setBusy(true);
     const r = await fetch(sel === "new" ? "/api/products" : `/api/products/${sel}`, { method: sel === "new" ? "POST" : "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
     setBusy(false);
-    if (!r.ok) return setMsg({ ok: false, text: data.error ?? "Could not save." });
-    setMsg({ ok: true, text: "Saved." });
+    if (!r.ok) return setMsg({ ok: false, text: data.error ?? "Could not save" });
+    setMsg({ ok: true, text: "Saved" });
     setSel(data.id);
     await reload();
   }
@@ -71,7 +71,7 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
   async function remove() {
     if (!sel || sel === "new" || !confirm("Delete this product?")) return;
     const r = await fetch(`/api/products/${sel}`, { method: "DELETE" });
-    if (!r.ok) return setMsg({ ok: false, text: "Could not delete." });
+    if (!r.ok) return setMsg({ ok: false, text: "Could not delete" });
     setSel(null);
     await reload();
   }
@@ -124,11 +124,6 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
             </Button>
           </span>
         </div>
-        {isExample && (
-          <p className="border-b border-rule py-3 text-small text-ink-2">
-            These three are examples so you can see the shape. They never reach a draft, and disappear when you save your first product.
-          </p>
-        )}
         <ul role="listbox" aria-label="Products" className="flex flex-col">
           {items.map((p, i) => {
             const c = completeness(p);
@@ -146,15 +141,15 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
                   </span>
                   <span className="line-clamp-2 text-ink-2">{p.oneLiner}</span>
                   {p.isExample ? (
-                    <span className="micro">Example — replace with yours</span>
+                    <span className="micro">Example</span>
                   ) : (
-                    <span className="text-small text-ink-3">{[p.industries.slice(0, 3).join(", "), p.countries.join(" ")].filter(Boolean).join(" · ") || "Not yet described"}</span>
+                    <span className="text-small text-ink-3">{[p.industries.slice(0, 3).join(", "), p.countries.join(" ")].filter(Boolean).join(" · ") || "—"}</span>
                   )}
                 </button>
               </li>
             );
           })}
-          {items.length === 0 && <li className="py-6 text-ink-3">No products yet. Press N to add one, or I to import.</li>}
+          {items.length === 0 && <li className="py-6 text-ink-3">No products. N to add, I to import.</li>}
         </ul>
       </section>
 
@@ -170,10 +165,6 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
         )}
         {!importing && !showEditor && (
           <div className="hidden flex-col gap-3 border-t border-ink pt-4 text-ink-2 lg:flex">
-            <span className="micro">How this works</span>
-            <p className="max-w-md">
-              Every draft is matched to one or two of these products by industry, company size, the business drivers it answers, and the pains in your notes. The better described, the sharper the draft.
-            </p>
             <p className="micro tabular">N new · J/K move · E edit · I import · ⌘S save · Esc close</p>
           </div>
         )}
@@ -188,12 +179,12 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
             <Field label="Name">
               <input ref={nameRef} className={one} value={form.name} maxLength={200} onChange={set("name")} required />
             </Field>
-            <Field label="One-liner" hint="What it does, in one sentence a CFO would repeat.">
+            <Field label="One-liner">
               <input className={one} value={form.oneLiner} maxLength={500} onChange={set("oneLiner")} required />
             </Field>
             <fieldset className="flex flex-col gap-4 border-t border-rule pt-4">
               <legend className="micro pb-2">Who it is for</legend>
-              <Field label="Industries" hint="Comma separated: Logistics, Retail">
+              <Field label="Industries (comma separated)">
                 <input className={one} value={form.industries} onChange={set("industries")} />
               </Field>
               <div className="flex flex-col gap-1.5">
@@ -215,14 +206,14 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
                   })}
                 </div>
               </div>
-              <Field label="Countries it works in" hint="Two-letter codes: FI, DE, FR. A business driver in these countries raises the fit.">
+              <Field label="Countries (FI, DE)">
                 <input className={one} value={form.countries} onChange={set("countries")} />
               </Field>
               <div className="flex flex-col gap-1.5">
                 <span className="micro">Drivers it answers</span>
                 {chips.length === 0 ? (
                   <span className="text-small text-ink-3">
-                    No business drivers yet. <a href="/settings/drivers" className="font-semibold text-ink underline decoration-rule underline-offset-4">Add them in Settings</a>.
+                    No drivers. <a href="/settings/drivers" className="font-semibold text-ink underline decoration-rule underline-offset-4">Add</a>
                   </span>
                 ) : (
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Drivers it answers">
@@ -245,26 +236,25 @@ export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; driv
                     })}
                   </div>
                 )}
-                <span className="text-small text-ink-3">An account where a picked driver applies ranks this product first.</span>
               </div>
-              <Field label="Who it fits, in words" hint="Optional. Titles, situations.">
+              <Field label="Fits (titles, situations)">
                 <input className={one} value={form.whoItFits} onChange={set("whoItFits")} />
               </Field>
             </fieldset>
-            <Field label="Pains it removes" hint="One per line. Matched against what you know about the account.">
+            <Field label="Pains (one per line)">
               <textarea className={many} rows={3} value={form.pains} onChange={set("pains")} />
             </Field>
-            <Field label="Proof points" hint='One per line, with a number: "Finnish logistics group cut AP keying 70%".'>
+            <Field label="Proof points (one per line)">
               <textarea className={many} rows={3} value={form.proofPoints} onChange={set("proofPoints")} />
             </Field>
-            <Field label="Objections and answers" hint="One per line: Objection => Answer. Used when a reply pushes back.">
+            <Field label="Objections (Objection => Answer)">
               <textarea className={many} rows={4} value={form.objections} onChange={set("objections")} />
-              {bad.length > 0 && <span role="alert" className="text-small font-medium text-signal">{bad.length} line{bad.length > 1 ? "s" : ""} without =&gt; will be dropped.</span>}
+              {bad.length > 0 && <span role="alert" className="text-small font-medium text-signal">{bad.length} line{bad.length > 1 ? "s" : ""} without =&gt; dropped</span>}
             </Field>
-            <Field label="Links" hint="One per line.">
+            <Field label="Links (one per line)">
               <textarea className={many} rows={2} value={form.links} onChange={set("links")} />
             </Field>
-            <Field label="Pricing notes" hint="For you only. Never put in a draft.">
+            <Field label="Pricing notes (never in drafts)">
               <input className={one} value={form.pricingNotes} onChange={set("pricingNotes")} />
             </Field>
             <div className="flex flex-wrap items-center gap-3 border-t border-ink pt-4">

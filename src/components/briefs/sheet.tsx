@@ -30,9 +30,9 @@ function AccountPage({ a, n, total, owner }: { a: BriefAccount; n: number; total
       <h2 className="font-display text-[2.25rem] leading-none font-semibold tracking-[-0.03em]">{a.name}</h2>
 
       <div className="mt-8 flex flex-col gap-6">
-        <Block title="What happened">
+        <Block title="Activity">
           {a.interactions.length === 0 ? (
-            <p className="text-ink-3">No logged contact in this period.</p>
+            <p className="text-ink-3">None</p>
           ) : (
             <ul className="flex flex-col">
               {a.interactions.map((i) => (
@@ -40,29 +40,29 @@ function AccountPage({ a, n, total, owner }: { a: BriefAccount; n: number; total
                   <span className="tabular text-ink-3">{fmtShort(i.at)}</span>
                   <span>
                     <span className="font-semibold">{channelLabel(i.channel)}</span>
-                    {i.direction === "inbound" ? " from them" : i.direction === "outbound" ? " from us" : ""}
+                    {i.direction === "inbound" ? " in" : i.direction === "outbound" ? " out" : ""}
                     {": "}
                     {i.summary || i.subject || "(no subject)"}
                   </span>
                 </li>
               ))}
               {a.interactionCount > a.interactions.length && (
-                <li className="py-1.5 text-ink-3">and {a.interactionCount - a.interactions.length} more</li>
+                <li className="py-1.5 text-ink-3">+{a.interactionCount - a.interactions.length}</li>
               )}
             </ul>
           )}
         </Block>
 
         {a.opportunities.length > 0 && (
-          <Block title="Meetings and opportunities">
+          <Block title="Meetings">
             <ul className="flex flex-col">
               {a.opportunities.map((o) => (
                 <li key={o.id} className="brief-item flex flex-wrap justify-between gap-x-4 border-b border-rule py-1.5">
                   <span className="font-semibold">{stageLabel(o.stage)}</span>
                   <span className="text-ink-2">
-                    {o.meetingAt && `Meeting ${fmtShort(o.meetingAt)}`}
+                    {o.meetingAt && `${fmtShort(o.meetingAt)}`}
                     {o.meetingAt && o.changedInPeriod && " · "}
-                    {o.changedInPeriod && `Moved ${fmtShort(o.updatedAt)}`}
+                    {o.changedInPeriod && `moved ${fmtShort(o.updatedAt)}`}
                   </span>
                 </li>
               ))}
@@ -71,14 +71,14 @@ function AccountPage({ a, n, total, owner }: { a: BriefAccount; n: number; total
         )}
 
         {a.requests.length > 0 && (
-          <Block title="Your requests">
+          <Block title="Requests">
             <ul className="flex flex-col">
               {a.requests.map((r) => (
                 <li key={r.id} className="brief-item flex flex-wrap justify-between gap-x-4 border-b border-rule py-1.5">
                   <span>{r.title}</span>
                   <span className="text-ink-2">
                     {requestStatus(r.status)}
-                    {r.dueAt && ` · due ${fmtShort(r.dueAt)}`}
+                    {r.dueAt && ` · ${fmtShort(r.dueAt)}`}
                   </span>
                 </li>
               ))}
@@ -88,7 +88,7 @@ function AccountPage({ a, n, total, owner }: { a: BriefAccount; n: number; total
 
         <Block title="Next steps">
           {a.nextSteps.length === 0 ? (
-            <p className="text-ink-3">None scheduled.</p>
+            <p className="text-ink-3">None</p>
           ) : (
             <ul className="flex flex-col">
               {a.nextSteps.map((s, i) => (
@@ -112,7 +112,7 @@ export function BriefSheet({ brief, preparedBy = "Hugo" }: { brief: OwnerBrief; 
     <div className="brief-sheet">
       <section className="brief-page brief-cover" aria-label="Cover">
         <div className="brief-band" aria-hidden />
-        <p className="micro">Account update brief</p>
+        <p className="micro">Brief</p>
         <h1 className="mt-6 font-display text-[3.25rem] leading-[0.92] font-semibold tracking-[-0.045em] sm:text-[4.75rem]">{brief.owner.name}</h1>
         <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-ink pt-3 sm:grid-cols-3">
           <div>
@@ -120,19 +120,19 @@ export function BriefSheet({ brief, preparedBy = "Hugo" }: { brief: OwnerBrief; 
             <dd className="tabular mt-1 font-semibold">{periodLabel(brief)}</dd>
           </div>
           <div>
-            <dt className="micro">Prepared by</dt>
+            <dt className="micro">By</dt>
             <dd className="mt-1 font-semibold">{preparedBy}</dd>
           </div>
           <div>
-            <dt className="micro">Accounts</dt>
+            <dt className="micro">Active</dt>
             <dd className="tabular mt-1 font-semibold">
-              {brief.totalAccounts === 0 ? "None owned" : `${total} of ${brief.totalAccounts} with news`}
+              {brief.totalAccounts === 0 ? "None" : `${total} / ${brief.totalAccounts}`}
             </dd>
           </div>
         </dl>
-        <h2 className="micro mt-12 border-b border-ink pb-2">In this brief</h2>
+        <h2 className="micro mt-12 border-b border-ink pb-2">Accounts</h2>
         {total === 0 ? (
-          <p className="py-4 text-ink-3">No activity on these accounts in this period.</p>
+          <p className="py-4 text-ink-3">No activity</p>
         ) : (
           <ol className="flex flex-col">
             {brief.accounts.slice(0, COVER_MAX).map((a, i) => (
@@ -142,14 +142,14 @@ export function BriefSheet({ brief, preparedBy = "Hugo" }: { brief: OwnerBrief; 
                   <span className="font-semibold">{a.name}</span>
                 </span>
                 <span className="text-ink-3">
-                  {a.interactionCount} {a.interactionCount === 1 ? "touch" : "touches"}
+                  {a.interactionCount}
                 </span>
               </li>
             ))}
-            {total > COVER_MAX && <li className="py-2 text-ink-3">and {total - COVER_MAX} more, one page each</li>}
+            {total > COVER_MAX && <li className="py-2 text-ink-3">+{total - COVER_MAX}</li>}
           </ol>
         )}
-        <p className="brief-foot micro mt-auto pt-10">Generated {fmtDay(new Date().toISOString())}</p>
+        <p className="brief-foot micro mt-auto pt-10">{fmtDay(new Date().toISOString())}</p>
       </section>
       {brief.accounts.map((a, i) => (
         <AccountPage key={a.id} a={a} n={i + 1} total={total} owner={brief.owner.name} />

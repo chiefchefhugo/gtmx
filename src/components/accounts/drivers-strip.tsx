@@ -15,7 +15,8 @@ const host = (u: string) => {
     return u;
   }
 };
-const away = (d: number) => (d === 0 ? "Today" : d < 60 ? `${d} days` : d < 730 ? `${Math.round(d / 30.4)} months` : `${(d / 365.25).toFixed(1)} years`);
+const away = (d: number) => (d === 0 ? "today" : d < 60 ? `${d}d` : d < 730 ? `${Math.round(d / 30.4)}mo` : `${(d / 365.25).toFixed(1)}y`);
+const short = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
 
 /**
  * "What's driving decisions": a typographic bar chart of business drivers, ordered by the next
@@ -29,11 +30,11 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
 
   if (rows.length === 0) {
     return (
-      <Section id="drivers" title="What's driving decisions">
+      <Section id="drivers" title="Drivers">
         <p className="py-4 text-small text-ink-3">
-          No business drivers match your accounts yet.{" "}
+          No drivers.{" "}
           <Link href="/settings/drivers" className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink">
-            Add one in Settings
+            Add driver
           </Link>
         </p>
       </Section>
@@ -53,7 +54,7 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
   };
 
   return (
-    <Section id="drivers" title="What's driving decisions" aside={<span className="max-sm:hidden">Accounts by next driver date</span>}>
+    <Section id="drivers" title="Drivers">
       <ol>
         {shown.map((r, i) => {
           const near = i === firstDated;
@@ -72,7 +73,6 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
                   className={`row-mark grid min-h-11 w-full grid-cols-1 items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_3.5rem_12rem_minmax(0,1.3fr)] md:gap-y-0.5 ${sel ? "bg-wash" : ""}`}
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="micro truncate">{r.label}</span>
                     <span className="truncate font-display text-[1.1875rem] leading-tight font-semibold tracking-[-0.02em] md:text-[1.3125rem]">{r.name}</span>
                   </span>
                   <span aria-hidden className="block h-3 max-md:h-2 md:h-4">
@@ -83,12 +83,12 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
                   </span>
                   <span className="tabular whitespace-nowrap text-small font-semibold md:text-body">
                     {r.date ? date.format(new Date(r.date)) : "Ongoing"}
-                    {r.daysAway !== null && <span className="ml-2 font-normal text-ink-3">{away(r.daysAway)}</span>}
+                    {r.daysAway !== null && <span className="font-normal text-ink-3"> · {away(r.daysAway)}</span>}
                     {/* polish stream: on a phone the count joins this line, so the right edge holds only Reach. */}
-                    <span className="font-normal text-ink-3 md:hidden"> · {r.accounts.toLocaleString("en-GB")} accounts</span>
+                    <span className="font-normal text-ink-3 md:hidden"> · {r.accounts.toLocaleString("en-GB")}</span>
                   </span>
                   <span className="truncate text-small text-ink-3">
-                    {r.phase ?? r.description ?? ""}
+                    {r.phase ?? ""}
                     {r.confidence === "to_confirm" && (
                       <span className="ml-1.5 border border-line px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ink-2">To confirm</span>
                     )}
@@ -100,7 +100,7 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
                 href={`/campaigns/new?driver=${r.id}`}
                 className="flex min-h-11 shrink-0 items-center px-3 text-small font-semibold text-ink-3 transition-colors duration-(--duration-quick) hover:bg-hover hover:text-ink"
               >
-                Reach<span className="sr-only"> every account {r.name} affects</span> →
+                Reach<span className="sr-only"> accounts affected by {r.name}</span> →
               </Link>
             </li>
           );
@@ -108,14 +108,14 @@ export function DriversStrip({ rows, active }: { rows: StripRow[]; active: strin
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-small text-ink-3">
         <span>
-          {checked ? `Sources last checked ${checked}. ` : ""}Click a driver to filter.{" "}
+          {checked ? `Checked ${short.format(new Date(checked))} · ` : ""}
           <Link href="/settings/drivers" className="font-semibold text-ink-2 underline decoration-rule underline-offset-4 hover:text-ink hover:decoration-ink">
-            Edit drivers
+            Edit
           </Link>
         </span>
         {rows.length > 8 && (
           <button type="button" onClick={() => setAll((v) => !v)} className="flex h-11 items-center font-semibold text-ink hover:underline">
-            {all ? "Show fewer" : `Show all ${rows.length}`}
+            {all ? "Fewer" : `All ${rows.length}`}
           </button>
         )}
       </div>

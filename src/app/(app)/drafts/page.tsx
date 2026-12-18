@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { DraftLedger } from "@/components/drafts/draft-list";
 import { toDTO, type DraftGroups } from "@/components/drafts/types";
 import { Page } from "@/components/shell/page";
+import { Tags } from "@/components/ui/owner";
 import { ButtonLink } from "@/components/ui/button";
 import { Empty, EmptyLink, Section } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
@@ -23,8 +24,8 @@ export default async function DraftsPage() {
   return (
     <Page
       index={3}
-      section="Drafts · Studio"
-      meta={`${open} in progress · ${groups.sent.length} sent this week`}
+      section="Drafts"
+      meta={`${open} open · ${groups.sent.length} sent`}
       title="Drafts"
       actions={
         <ButtonLink href="/drafts/new" variant="primary">
@@ -35,31 +36,30 @@ export default async function DraftsPage() {
       <div className="flex flex-wrap gap-10 lg:gap-14">
         <div className="flex min-w-0 flex-[2_1_36rem] flex-col gap-12">
           {nothing ? (
-            <section aria-labelledby="empty" className="flex flex-col gap-4 border-t border-ink pt-6">
-              <h2 id="empty" className="max-w-xl font-display text-[2rem] leading-[1.05] font-semibold tracking-[-0.03em]">
-                Nothing in progress. Here is who is worth a message today.
+            <section aria-labelledby="empty" className="flex flex-col gap-2 border-t border-ink pt-4">
+              <h2 id="empty" className="micro">
+                No drafts
               </h2>
-              <p className="max-w-xl text-ink-2">Pick a person and GTMx writes a first draft from what it knows about the account. You review it and send it yourself.</p>
             </section>
           ) : (
             <>
               <Section id="review" title="Needs review" aside={groups.needsReview.length || undefined}>
-                {groups.needsReview.length ? <DraftLedger rows={groups.needsReview} now={now} /> : <Empty action={<EmptyLink href="/drafts/new">Start a draft</EmptyLink>}>Nothing waiting for review. New drafts land here until you approve them.</Empty>}
+                {groups.needsReview.length ? <DraftLedger rows={groups.needsReview} now={now} /> : <Empty action={<EmptyLink href="/drafts/new">Start a draft</EmptyLink>}>None</Empty>}
               </Section>
-              <Section id="ready" title="Ready" aside={groups.ready.length || "Approved, not sent"}>
-                {groups.ready.length ? <DraftLedger rows={groups.ready} now={now} /> : <Empty>Nothing ready. Press R on a draft when you are happy with it.</Empty>}
+              <Section id="ready" title="Ready" aside={groups.ready.length || undefined}>
+                {groups.ready.length ? <DraftLedger rows={groups.ready} now={now} /> : <Empty>None</Empty>}
               </Section>
-              <Section id="sent" title="Sent this week" aside={groups.sent.length || undefined}>
-                {groups.sent.length ? <DraftLedger rows={groups.sent} now={now} sent /> : <Empty action={<EmptyLink href="/">Open Today</EmptyLink>}>Nothing sent in the last seven days. Mark a draft as sent after you send it from Outlook.</Empty>}
+              <Section id="sent" title="Sent" aside={groups.sent.length || undefined}>
+                {groups.sent.length ? <DraftLedger rows={groups.sent} now={now} sent /> : <Empty action={<EmptyLink href="/">Open Today</EmptyLink>}>None</Empty>}
               </Section>
             </>
           )}
         </div>
 
         <aside className={`flex min-w-0 flex-col gap-4 ${nothing ? "flex-[2_1_36rem]" : "flex-[1_1_18rem]"}`}>
-          <Section id="write-to" title="Write to" size={nothing ? "title" : "micro"} aside="Most pressing first">
+          <Section id="write-to" title="Write to" size={nothing ? "title" : "micro"}>
             {writeTo.length === 0 ? (
-              <Empty action={<EmptyLink href="/accounts">Browse accounts</EmptyLink>}>No one stands out right now. Pick someone from an account page.</Empty>
+              <Empty action={<EmptyLink href="/accounts">Browse accounts</EmptyLink>}>No one</Empty>
             ) : (
               <ul className="stagger">
                 {writeTo.map((s, i) => (
@@ -73,9 +73,9 @@ export default async function DraftsPage() {
                         <span className="font-semibold">
                           {s.contactName} <span className="font-normal text-ink-3">· {s.accountName}</span>
                         </span>
-                        <span className="text-small text-ink-2">{s.reason}</span>
+                        <Tags text={s.reason} max={2} />
                       </span>
-                      <span className="pt-0.5 text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase">Draft →</span>
+                      <span className="pt-0.5 text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase">Draft</span>
                     </Link>
                   </li>
                 ))}

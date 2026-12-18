@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Dashboard } from "@/lib/types";
+import { Tags } from "../ui/owner";
 import { Empty, EmptyLink, Section } from "../ui/section";
 
 type Hit = { kind: string; id: string; title: string; subtitle: string | null };
@@ -36,7 +37,7 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
   return (
     <div className="flex max-w-3xl flex-col gap-10">
       <label className="flex flex-col gap-2">
-        <span className="micro">Search people</span>
+        <span className="micro">Search</span>
         <input
           autoFocus
           value={q}
@@ -51,7 +52,7 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
       {searching ? (
         <Section id="results" title="People" size="micro">
           {hits.length === 0 ? (
-            <Empty action={<EmptyLink href="/import">Import people</EmptyLink>}>No one matches. Try a surname or the start of an email address.</Empty>
+            <Empty action={<EmptyLink href="/import">Import people</EmptyLink>}>No match</Empty>
           ) : (
             <ul className="stagger">
               {hits.map((h, i) => (
@@ -60,7 +61,7 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
                     <span className="min-w-0">
                       <span className="font-semibold">{h.title}</span> <span className="text-ink-3">{h.subtitle}</span>
                     </span>
-                    <span className="micro shrink-0">Draft →</span>
+                    <span className="micro shrink-0">Draft</span>
                   </Link>
                 </li>
               ))}
@@ -68,9 +69,9 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
           )}
         </Section>
       ) : (
-        <Section id="suggested" title="Worth a message today" aside="Most pressing first">
+        <Section id="suggested" title="Write to">
           {suggested.length === 0 ? (
-            <Empty action={<EmptyLink href="/settings/drivers">Add a business driver</EmptyLink>}>No one stands out right now. Search above, or add a reason to write.</Empty>
+            <Empty action={<EmptyLink href="/settings/drivers">Add driver</EmptyLink>}>No one</Empty>
           ) : (
             <ul className="stagger">
               {suggested.map((s, i) => (
@@ -81,9 +82,9 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
                       <span className="font-semibold">
                         {s.contactName} <span className="font-normal text-ink-3">· {s.contactTitle}, {s.accountName}</span>
                       </span>
-                      <span className="text-ink-2">{s.reason}</span>
+                      <Tags text={s.reason} max={2} />
                     </span>
-                    <span className="micro pt-0.5">Draft →</span>
+                    <span className="micro pt-0.5">Draft</span>
                   </Link>
                 </li>
               ))}

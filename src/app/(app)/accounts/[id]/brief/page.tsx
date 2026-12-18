@@ -47,7 +47,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
         <h1 className="font-display text-[2.5rem] leading-[0.95] font-semibold tracking-[-0.04em] sm:text-[4rem]">{b.account.name}</h1>
         <div className="flex flex-wrap gap-3">
           <LogCallButton accountId={b.account.id} accountName={b.account.name} contactId={b.who?.contactId} className="bg-ink text-paper hover:bg-ink-2">
-            Log this call
+            Log call
           </LogCallButton>
           {b.who?.phone && (
             <a href={`tel:${b.who.phone.replace(/[^+\d]/g, "")}`} className="inline-flex h-11 items-center border border-ink px-4 font-semibold hover:bg-ink hover:text-paper">
@@ -67,7 +67,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
           {b.who ? (
             <>
               <p className="font-display text-[1.5rem] leading-tight font-semibold tracking-[-0.02em]">{b.who.name}</p>
-              <p className="text-ink-2">{b.who.title ?? "Role not recorded"}</p>
+              <p className="text-ink-2">{b.who.title ?? "No role"}</p>
               <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-y-1 text-small">
                 <dt className="text-ink-3">Language</dt>
                 <dd className="font-semibold">{b.who.language ? { en: "English", fi: "Finnish", sv: "Swedish", other: "Other" }[b.who.language] : "Unknown"}</dd>
@@ -80,12 +80,12 @@ export default async function BriefPage({ params, searchParams }: Props) {
               </dl>
               {b.who.othersCount > 0 && (
                 <Link href={`/accounts/${b.account.id}#people`} className="flex h-11 items-center text-small font-semibold text-ink-2 hover:text-ink">
-                  {b.who.othersCount} other {b.who.othersCount === 1 ? "person" : "people"} here →
+                  +{b.who.othersCount} more →
                 </Link>
               )}
             </>
           ) : (
-            <p className="text-ink-3">No contact on file. Add one from the account page.</p>
+            <p className="text-ink-3">No contact</p>
           )}
         </Card>
 
@@ -94,7 +94,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
             <>
               <p className="flex items-baseline gap-3">
                 <span className="font-display text-[2.25rem] leading-none font-semibold tracking-[-0.03em] tabular">{isoFmt.format(new Date(`${m.date}T00:00:00Z`))}</span>
-                <span className="text-small text-ink-3 tabular">{m.daysAway <= 0 ? "in force" : `${m.daysAway} days`}</span>
+                <span className="text-small text-ink-3 tabular">{m.daysAway <= 0 ? "in force" : `${m.daysAway}d`}</span>
               </p>
               <p>
                 <span className="micro mr-2">{m.label}</span>
@@ -104,7 +104,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
               </p>
             </>
           ) : (
-            <p className="text-ink-3">No upcoming business driver for this account. Add one in Settings → Business drivers.</p>
+            <p className="text-ink-3">No driver</p>
           )}
           {b.whyNow.otherDrivers.map((line) => (
             <p key={line} className="border-t border-rule pt-2 text-ink-2">
@@ -124,9 +124,9 @@ export default async function BriefPage({ params, searchParams }: Props) {
           ))}
         </Card>
 
-        <Card label="Last three touches">
+        <Card label="Last touches">
           {b.touches.length === 0 ? (
-            <p className="text-ink-3">Nothing logged yet. This is a first call.</p>
+            <p className="text-ink-3">No touches</p>
           ) : (
             <ol>
               {b.touches.map((t) => (
@@ -147,7 +147,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
 
         <Card label="Open questions">
           {b.open.length === 0 ? (
-            <p className="text-ink-3">No open questions or objections on record.</p>
+            <p className="text-ink-3">None</p>
           ) : (
             <ul>
               {b.open.map((o) => (
@@ -159,7 +159,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
           )}
         </Card>
 
-        <Card label="Meeting and deal" className="md:col-span-2">
+        <Card label="Deal" className="md:col-span-2">
           {b.opportunity ? (
             <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
               <div className="flex flex-col gap-1">
@@ -177,7 +177,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
               <StageTrail history={b.history} />
             </div>
           ) : (
-            <p className="text-ink-3">No open meeting or opportunity. A booked meeting from the call note creates one.</p>
+            <p className="text-ink-3">No deal</p>
           )}
         </Card>
       </div>

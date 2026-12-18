@@ -7,6 +7,7 @@ import { loadAccounts } from "@/app/(app)/accounts/actions";
 import type { AccountListItem, Page } from "@/lib/types";
 import { Hint } from "../ui/hint";
 import { Icon } from "../ui/icon";
+import { OwnerBadge } from "../ui/owner";
 import { Empty, EmptyButton, EmptyLink } from "../ui/section";
 
 const SORTS = [
@@ -17,9 +18,9 @@ const SORTS = [
 const STATUSES = ["prospect", "engaged", "customer", "paused", "disqualified"] as const;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const VIEWS_KEY = "gtmx.accounts.views";
-const GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_5rem]";
+const GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_2.5rem]";
 
-type Team = { id: string; name: string }[];
+type Team = { id: string; name: string; isMe?: boolean }[];
 type Filters = { owner: string; status: string; starred: boolean; country: string; driver: string; driverName?: string };
 type View = { name: string; qs: string };
 
@@ -183,7 +184,7 @@ export function AccountList({
             : a,
         ),
       );
-      setNotice(`${ids.length.toLocaleString("en-GB")} accounts ${done}.`);
+      setNotice(`${ids.length.toLocaleString("en-GB")} ${done}`);
       setSelected(new Set());
     } catch (e) {
       setNotice((e as Error).message);
@@ -211,7 +212,7 @@ export function AccountList({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Name, domain or business ID"
+            placeholder="Search"
             aria-label="Search accounts"
             className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-3"
           />
@@ -339,10 +340,10 @@ export function AccountList({
         />
         <span className={`grid gap-4 ${GRID}`}>
           <span>Account</span>
-          <span>Owner</span>
           <span>Operates in</span>
           <span>Industry</span>
           <span className="text-right">Touched</span>
+          <span className="text-right">Owner</span>
         </span>
       </div>
 
@@ -350,13 +351,13 @@ export function AccountList({
         <Empty
           action={
             q || hasFilter ? (
-              <EmptyButton onClick={() => setParams({ q: null, owner: null, status: null, starred: null, country: null, driver: null })}>Clear search and filters</EmptyButton>
+              <EmptyButton onClick={() => setParams({ q: null, owner: null, status: null, starred: null, country: null, driver: null })}>Clear filters</EmptyButton>
             ) : (
               <EmptyLink href="/import">Import accounts</EmptyLink>
             )
           }
         >
-          {q || hasFilter ? "No accounts match. Loosen a filter or check the spelling." : "No accounts yet. A spreadsheet from your CRM is the fastest start."}
+          {q || hasFilter ? "No matches" : "No accounts yet"}
         </Empty>
       ) : (
         <ul>
@@ -388,12 +389,14 @@ export function AccountList({
                     </span>
                     <span className="truncate text-small text-ink-3">{a.domain ?? `${a.contactCount} contacts`}</span>
                   </span>
-                  <span className="truncate text-ink-2 max-md:hidden">{a.ownerName ?? "Unassigned"}</span>
                   <span className="truncate tabular text-ink-2 max-md:col-start-1 max-md:text-small max-md:text-ink-3">
                     {(a.countries.length ? a.countries : [a.hqCountry]).filter(Boolean).join(" · ")}
                   </span>
                   <span className="truncate text-ink-2 max-md:hidden">{a.industry ?? ""}</span>
                   <span className="text-right text-small tabular text-ink-3 max-md:col-start-2 max-md:row-start-1">{ago(a.lastTouchAt)}</span>
+                  <span className="flex justify-end max-md:col-start-2 max-md:row-start-2">
+                    <OwnerBadge name={a.ownerName} me={!!a.ownerName && team.some((t) => t.isMe && t.name === a.ownerName)} />
+                  </span>
                 </Link>
               </li>
             );
@@ -401,8 +404,7 @@ export function AccountList({
         </ul>
       )}
       <div ref={sentinel} aria-hidden className="h-px" />
-      {loading && <p className="py-4 text-small text-ink-3">Loading more…</p>}
-      {!cursor && items.length > 0 && <p className="py-6 text-small text-ink-3">End of list · {items.length.toLocaleString("en-GB")} shown</p>}
+      {loading && <p className="py-4 text-small text-ink-3">Loading…</p>}
       <p role="status" className="sr-only">{notice}</p>
 
       {(selected.size > 0 || notice) && (

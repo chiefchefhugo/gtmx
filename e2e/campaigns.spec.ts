@@ -25,7 +25,7 @@ test("campaign: audience, run sheet, mark sent, results", async ({ page }) => {
 
   if (isPhone(page)) {
     await page.locator("label").filter({ hasText: /^Finland/ }).first().click();
-    await page.getByRole("button", { name: "Preview the audience" }).click();
+    await page.getByRole("button", { name: "Preview" }).click();
     await expect(page).toHaveURL(/country=FI/);
   } else {
     await page.getByRole("link", { name: /Reach →/ }).first().click();
@@ -33,7 +33,7 @@ test("campaign: audience, run sheet, mark sent, results", async ({ page }) => {
   }
 
   // Audience ledger: counts and the start button.
-  await expect(page.getByText(/people to write to|person to write to/)).toBeVisible();
+  await expect(page.getByText(/^(people|person)$/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "In the campaign" })).toBeVisible();
   await axe(page, "audience");
   const start = page.getByRole("button", { name: /^Start with \d+/ });
@@ -54,9 +54,9 @@ test("campaign: audience, run sheet, mark sent, results", async ({ page }) => {
     await axe(page, "run sheet");
     await page.keyboard.press("s");
   }
-  const dialog = page.getByRole("dialog", { name: /Follow up when/ });
+  const dialog = page.getByRole("dialog", { name: /Follow up/ });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Mark as sent" }).click();
+  await dialog.getByRole("button", { name: "Sent", exact: true }).click();
   await expect(dialog).toBeHidden();
   if (isPhone(page)) await page.getByRole("button", { name: /← Queue · 1 of/ }).click();
   await expect(progress).toContainText(/^1 of \d+ sent/);

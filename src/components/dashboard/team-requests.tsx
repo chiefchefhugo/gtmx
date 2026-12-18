@@ -8,7 +8,7 @@ export function TeamRequests({ team, max = 3 }: { team: Teammate[]; max?: number
   const rows: { t: Teammate; ti: number; r: Teammate["requests"][number] }[] = [];
   for (let k = 0; rows.length < max && team.some((t) => t.requests[k]); k++)
     team.forEach((t, ti) => t.requests[k] && rows.length < max && rows.push({ t, ti, r: t.requests[k] }));
-  if (rows.length === 0) return <Empty action={<EmptyLink href="/team">Copy a request link</EmptyLink>}>No open requests. Colleagues can ask you for a contact without an account, using their own link.</Empty>;
+  if (rows.length === 0) return <Empty action={<EmptyLink href="/team">Request link</EmptyLink>}>None open</Empty>;
   return (
     <ul className="flex flex-col gap-3">
       {rows.map(({ t, ti, r }) => (

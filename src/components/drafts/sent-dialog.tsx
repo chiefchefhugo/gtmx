@@ -43,7 +43,7 @@ export function SentDialog({
     if (open) ref.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, [open]);
 
-  const verb = channel === "call" ? "Log the call" : channel === "linkedin" ? "Mark the LinkedIn note sent" : "Mark as sent";
+  const verb = channel === "call" ? "Log call" : "Sent";
 
   return (
     <div
@@ -63,9 +63,8 @@ export function SentDialog({
         <div className="flex flex-col gap-1">
           <span className="micro">{verb}</span>
           <h2 id="sent-title" className="font-display text-[1.625rem] leading-tight font-semibold tracking-[-0.025em]">
-            Logged to {who}. Follow up when?
+            Follow up
           </h2>
-          <p className="text-small text-ink-3">GTMx records it on the timeline and avoids repeating this opening next time. You send it yourself.</p>
         </div>
         <div role="radiogroup" aria-label="Follow up" className="grid grid-cols-3 gap-px border border-ink bg-ink">
           {FOLLOW_UP_PRESETS.map((p, i) => (
@@ -83,20 +82,20 @@ export function SentDialog({
           ))}
         </div>
         <label className="flex flex-col gap-1.5">
-          <span className="micro">Or a date</span>
+          <span className="micro">Date</span>
           <input
             value={custom}
             onChange={(e) => {
               setCustom(e.target.value);
               setChoice(e.target.value ? "custom" : (preset ?? "1w"));
             }}
-            placeholder="Jan 2027, 15 March, 3 weeks"
+            placeholder="15 March, 3 weeks"
             className="h-11 border border-line px-3 outline-none placeholder:text-ink-3 focus:border-ink"
           />
         </label>
         <div className="flex items-center justify-between gap-3 text-small">
           <span className="text-ink-2 tabular" aria-live="polite">
-            {!open ? "" : choice === "none" ? "No follow-up" : date ? `Follow-up on ${prettyDate(date)}` : custom ? "Not a future date" : ""}
+            {!open ? "" : choice === "none" ? "No follow-up" : date ? prettyDate(date) : custom ? "Not a future date" : ""}
           </span>
           <button type="button" onClick={() => {
               if (choice !== "none") return setChoice("none");
@@ -123,7 +122,7 @@ export function SentDialog({
               }
             }}
           >
-            {busy ? "Logging…" : verb}
+            {busy ? "Saving" : verb}
           </Button>
         </div>
       </div>

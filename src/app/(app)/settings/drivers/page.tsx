@@ -13,7 +13,7 @@ export default async function DriversPage() {
   const db = await getDb();
   const [items, presets] = await Promise.all([listDrivers(db), presetStatus(db)]);
   return (
-    <Page index={7} section="Settings · Business drivers" meta="What makes an account likely to buy now" back={{ href: "/settings", label: "Settings" }} title="Drivers">
+    <Page index={7} section="Settings · Business drivers" back={{ href: "/settings", label: "Settings" }} title="Drivers">
       <DriversSettings initial={JSON.parse(JSON.stringify(items)) as DriverDTO[]} presets={presets} />
     </Page>
   );

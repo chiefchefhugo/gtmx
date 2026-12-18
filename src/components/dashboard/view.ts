@@ -30,7 +30,7 @@ const hourParts = fmt({ hour: "numeric", minute: "numeric", hourCycle: "h23" });
 function whenLabel(date: Date, now: Date): { when: string; overdue: boolean; big: string; unit: string } {
   const diff = daysBetween(now, date);
   if (diff < 0)
-    return { when: diff === -1 ? "1 day late" : `${-diff} days late`, overdue: true, big: String(-diff), unit: diff === -1 ? "day late" : "days late" };
+    return { when: diff === -1 ? "1 day late" : `${-diff} days late`, overdue: true, big: String(-diff), unit: "late" };
   const big = dayOnly.format(date);
   if (diff === 0) return { when: "Today", overdue: false, big, unit: "Today" };
   if (diff === 1) return { when: "Tomorrow", overdue: false, big, unit: "Tomorrow" };
@@ -45,6 +45,13 @@ function londonHour(d: Date) {
 }
 
 const NUMBERS = ["No one", "One person", "Two people", "Three people", "Four people", "Five people", "Six people", "Seven people", "Eight people", "Nine people"];
+
+/** "Follow up with Acme Oy" → "Follow up" when the row already shows Acme Oy. */
+export function stripOrg(text: string, org?: string | null) {
+  if (!org) return text;
+  const esc = org.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(`\\s+(?:with|at|for)\\s+${esc}\\b`, "i"), "").trim() || text;
+}
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -74,7 +81,7 @@ export function toTodayView(d: Dashboard, now = new Date(), ownerName?: string):
       unit: w.unit,
       who: k.contactName ?? k.accountName ?? "Unknown",
       org: k.contactName ? (k.accountName ?? "") : "",
-      what: k.reason,
+      what: stripOrg(k.reason, k.accountName),
       tag: w.overdue ? "Overdue" : "Warm",
       sort: date.getTime(),
     };
@@ -92,7 +99,7 @@ export function toTodayView(d: Dashboard, now = new Date(), ownerName?: string):
       unit: w.unit,
       who: t.contactName ?? t.accountName ?? t.title,
       org: t.contactName ? (t.accountName ?? "") : "",
-      what: t.title,
+      what: stripOrg(t.title, t.accountName),
       tag: t.overdue ? "Overdue" : t.type === "follow_up" ? "Promised" : "Nurture",
       sort: date.getTime(),
     };

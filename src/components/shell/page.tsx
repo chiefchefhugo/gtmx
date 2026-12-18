@@ -23,7 +23,7 @@ export function IndexLine({ index, section, meta }: { index?: number; section: s
       <span className="max-sm:hidden">{meta ?? runningDate.format(new Date())}</span>
       <span className="flex items-center gap-1.5 max-md:hidden">
         <span aria-hidden className="size-1.5 rounded-full bg-ink-3" />
-        Outlook not connected
+        Outlook off
       </span>
     </div>
   );

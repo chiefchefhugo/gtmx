@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Suggestion } from "./types";
+import { Tags, shortReason } from "../ui/owner";
 
 const CHANNEL = { email: "Email", linkedin: "LinkedIn", call: "Call" } as const;
 
@@ -39,7 +40,7 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
         setSel(0);
         router.refresh();
       } catch {
-        setError("That did not save. Try again.");
+        setError("Not saved");
       } finally {
         setBusy(false);
       }
@@ -64,7 +65,7 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
       setSel(0);
       router.refresh();
     } catch {
-      setError("That did not save. Try again.");
+      setError("Not saved");
     } finally {
       setBusy(false);
     }
@@ -90,8 +91,7 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
     return (
       <aside aria-label="Next best move" className="flex min-w-0 flex-[2_1_22rem] flex-col gap-4 bg-ink p-7 text-paper">
         <span className="micro text-signal-on-ink">Next best move</span>
-        <span className="font-display text-[1.625rem] leading-[1.15] font-semibold tracking-[-0.02em]">Nothing is pressing.</span>
-        <span className="text-[#bdbdbd]">No one stands out. Everyone due has been written to recently.</span>
+        <span className="font-display text-[1.625rem] leading-[1.15] font-semibold tracking-[-0.02em]">Nothing pressing</span>
       </aside>
     );
   }
@@ -118,7 +118,7 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
                     {m.who ? m.who.split(",")[0] : m.org}
                     <span className="font-normal text-[#bdbdbd]"> · {m.org}</span>
                   </span>
-                  <span className="text-[#bdbdbd]">{m.why}</span>
+                  {open ? <Tags text={m.why} onInk /> : <span className="truncate text-small text-[#9a9a9a]">{shortReason(m.why.split(" · ")[0])}</span>}
                 </span>
               </button>
               {open && (
@@ -139,7 +139,7 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
                         autoFocus
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="What happened on the call?"
+                        placeholder="Note"
                         aria-label="Call note"
                         maxLength={500}
                         className="h-11 w-full min-w-0 shrink-0 border border-ink-3 bg-transparent px-3 text-paper sm:w-auto sm:flex-1 placeholder:text-[#8a8a8a] focus:border-paper focus:outline-none"
@@ -159,11 +159,11 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
                       <button type="button" className={link} onClick={() => setLogging(m.id)}>
                         Log call
                       </button>
-                      <button type="button" className={link} disabled={busy || !m.contactId} onClick={() => act(m, "snooze")}>
-                        Snooze 1 week
+                      <button type="button" className={link} disabled={busy || !m.contactId} onClick={() => act(m, "snooze")} title="Snooze 1 week">
+                        Snooze
                       </button>
-                      <button type="button" className={link} disabled={busy || !m.contactId} onClick={() => act(m, "not_relevant")}>
-                        Not relevant
+                      <button type="button" className={link} disabled={busy || !m.contactId} onClick={() => act(m, "not_relevant")} title="Not relevant">
+                        Skip
                       </button>
                     </div>
                   )}
@@ -178,7 +178,11 @@ export function NextMoves({ moves }: { moves: Suggestion[] }) {
           {error}
         </p>
       )}
-      <p className="mt-auto hidden text-[11px] tracking-[0.08em] text-[#9a9a9a] uppercase sm:block">Press 1, 2 or 3. Again to draft.</p>
+      <p aria-hidden className="mt-auto hidden gap-1.5 text-[11px] text-[#9a9a9a] sm:flex" title="Press a number, again to draft">
+        {shown.map((_, i) => (
+          <kbd key={i} className="inline-flex size-5 items-center justify-center border border-[#3d3d3d] font-sans tabular">{i + 1}</kbd>
+        ))}
+      </p>
     </aside>
   );
 }

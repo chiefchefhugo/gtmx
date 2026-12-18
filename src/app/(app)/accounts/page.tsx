@@ -31,7 +31,7 @@ export default async function AccountsPage({ searchParams }: Props) {
     driverId ? getDriver(db, driverId) : null,
   ]);
   return (
-    <Page index={2} section="Accounts" meta={`${total.toLocaleString("en-GB")} accounts`}>
+    <Page index={2} section="Accounts">
       <section aria-label="Overview" className="flex flex-wrap items-end gap-x-6 gap-y-2">
         <h1 className="font-display text-[5.5rem] leading-[0.8] font-semibold tracking-[-0.05em] tabular sm:text-[9rem]">
           {total.toLocaleString("en-GB")}
@@ -39,8 +39,6 @@ export default async function AccountsPage({ searchParams }: Props) {
         <span className="flex flex-col gap-1 pb-1">
           <span className="font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.02em]">
             accounts
-            <br />
-            on the ledger
           </span>
         </span>
         <span className="ml-auto pb-1">
@@ -53,7 +51,7 @@ export default async function AccountsPage({ searchParams }: Props) {
         q={q}
         sort={sort}
         filters={{ owner: sp.owner ?? "", status: sp.status ?? "", starred: sp.starred === "1", country: sp.country?.toUpperCase() ?? "", driver: driverId ?? "", driverName: driver?.name }}
-        team={team.map((t) => ({ id: t.id, name: t.name }))}
+        team={team.map((t) => ({ id: t.id, name: t.name, isMe: t.isMe }))}
       />
     </Page>
   );

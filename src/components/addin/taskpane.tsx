@@ -99,10 +99,10 @@ export function Taskpane({ allowMock }: { allowMock: boolean }) {
         localStorage.removeItem(TOKEN_KEY);
         return setView({ s: "pair" });
       }
-      if (!res.ok) return setView({ s: "error", message: res.status === 429 ? "Too many requests. Try again in a minute." : "GTMx could not look this up." });
+      if (!res.ok) return setView({ s: "error", message: res.status === 429 ? "Too many requests" : "Lookup failed" });
       setView({ s: "ready", r: (await res.json()) as Result });
     } catch {
-      setView({ s: "error", message: "GTMx is not reachable from here." });
+      setView({ s: "error", message: "GTMx unreachable" });
     }
   }, []);
 
@@ -133,7 +133,7 @@ export function Taskpane({ allowMock }: { allowMock: boolean }) {
           }
         });
       },
-      () => !dead && setView({ s: "error", message: "Open this pane from Outlook. Office.js could not be loaded." }),
+      () => !dead && setView({ s: "error", message: "Open from Outlook" }),
     );
     return () => {
       dead = true;
@@ -144,11 +144,11 @@ export function Taskpane({ allowMock }: { allowMock: boolean }) {
     try {
       const res = await api("/api/addin/pair", null, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, label: deviceLabel() }) });
       const data = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
-      if (!res.ok || !data.token) return setView({ s: "pair", error: data.error ?? "That code did not work." });
+      if (!res.ok || !data.token) return setView({ s: "pair", error: data.error ?? "Invalid code" });
       localStorage.setItem(TOKEN_KEY, data.token);
       start();
     } catch {
-      setView({ s: "pair", error: "GTMx is not reachable from here." });
+      setView({ s: "pair", error: "GTMx unreachable" });
     }
   }
 
@@ -159,8 +159,8 @@ export function Taskpane({ allowMock }: { allowMock: boolean }) {
         <span className="micro">Read only</span>
       </header>
       {view.s === "boot" || view.s === "loading" ? <Loading /> : null}
-      {view.s === "nomail" && <Note title="Open an email" text="Select a message and GTMx shows what you know about the sender." />}
-      {view.s === "error" && <Note title="Something went wrong" text={view.message} action={<Quiet onClick={start}>Try again</Quiet>} />}
+      {view.s === "nomail" && <Note title="Open an email" text="" />}
+      {view.s === "error" && <Note title="Error" text={view.message} action={<Quiet onClick={start}>Try again</Quiet>} />}
       {view.s === "pair" && <Pair onPair={pair} error={view.error} />}
       {view.s === "ready" && <Card r={view.r} origin={origin} onPick={(e) => void lookup(e, [])} />}
     </main>
@@ -198,7 +198,7 @@ function Note({ title, text, action }: { title: string; text: string; action?: R
   return (
     <section className="flex flex-col gap-2">
       <h1 className="font-display text-[1.5rem] leading-tight font-semibold tracking-[-0.03em]">{title}</h1>
-      <p className="text-ink-2">{text}</p>
+      {text && <p className="text-ink-2">{text}</p>}
       {action}
     </section>
   );
@@ -217,7 +217,7 @@ function Pair({ onPair, error }: { onPair: (code: string) => void; error?: strin
         setBusy(false);
       }}
     >
-      <Note title="Pair with GTMx" text="Outlook cannot share your GTMx sign-in. In GTMx, open Settings, then Outlook add-in, and generate a pairing code. Enter it once here." />
+      <Note title="Pair with GTMx" text="Settings → Outlook add-in → code" />
       <label className="flex flex-col gap-1.5">
         <span className="micro">Pairing code</span>
         <input
@@ -284,7 +284,7 @@ function Card({ r, origin, onPick }: { r: Result; origin: string; onPick: (email
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-1.5">
-        <span className="micro">{r.match === "contact" ? "Known contact" : "Account matched by domain"}</span>
+        <span className="micro">{r.match === "contact" ? "Known contact" : "Domain match"}</span>
         <h1 className="font-display text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.03em]">{a.name}</h1>
         <p className="text-ink-2">{c ? `${c.name}${c.title ? `, ${c.title}` : ""}` : r.email}</p>
         {c?.doNotContact && <p className="text-small font-semibold text-signal">Do not contact</p>}
@@ -308,14 +308,14 @@ function Card({ r, origin, onPick }: { r: Result; origin: string; onPick: (email
             </p>
           </>
         ) : (
-          <p className="text-ink-2">No business driver on this account right now.</p>
+          <p className="text-ink-3">No driver</p>
         )}
       </section>
 
       <section className="flex flex-col">
         <span className="micro pb-1">Last touches</span>
         {r.touches.length === 0 ? (
-          <p className="py-2 text-ink-2">No contact logged yet.</p>
+          <p className="py-2 text-ink-2">None</p>
         ) : (
           <ul>
             {r.touches.map((t, i) => (

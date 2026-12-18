@@ -1,6 +1,6 @@
 /**
  * E2E database: a small invented seed, then a calmer Today so new follow-ups
- * are visible in "Due back" (the seed has a fixed 44 key dates and 60 tasks).
+ * are visible in "Follow-ups" (the seed has a fixed 44 key dates and 60 tasks).
  *   PGlite (default): PGLITE_DIR=.data/e2e tsx e2e/prepare-db.ts
  *   Postgres (deploy rehearsal): E2E_DATABASE_URL=postgres://.../gtmx_e2e tsx e2e/prepare-db.ts
  *     The database name must contain "e2e"; it is wiped, migrated and seeded.

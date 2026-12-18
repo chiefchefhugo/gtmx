@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/components/shell/page";
 import { Hint } from "@/components/ui/hint";
+import { OwnerBadge } from "@/components/ui/owner";
 import { Empty, EmptyLink } from "@/components/ui/section";
 import { getDb } from "@/server/db/client";
 import { getPipeline } from "@/server/queries/pipeline";
+import { listTeammates } from "@/server/queries/team";
 
 export const metadata: Metadata = { title: "Pipeline" };
 
@@ -22,7 +24,9 @@ const money = (v: string | null, cur: string | null) =>
 
 /** 05 Pipeline: a chart. Big stage numerals with proportional bars, conversion between stages, quiet board below. */
 export default async function PipelinePage() {
-  const board = await getPipeline(await getDb());
+  const db = await getDb();
+  const [board, team] = await Promise.all([getPipeline(db), listTeammates(db)]);
+  const meName = team.find((t) => t.isMe)?.name;
   const counts = COLUMNS.map((c) => board[c.key].length);
   const max = Math.max(1, ...counts);
   const open = counts.slice(0, 4).reduce((n, c) => n + c, 0);
@@ -81,11 +85,10 @@ export default async function PipelinePage() {
           <h2 id="board" className="font-display text-[1.375rem] font-semibold tracking-[-0.02em]">
             Board
           </h2>
-          <span className="text-small text-ink-3">One line per deal</span>
         </div>
         {open + board.won.length + board.lost.length === 0 && (
           <Empty action={<EmptyLink href="/">Open Today</EmptyLink>}>
-            No deals yet. Log a call with a booked meeting and the deal appears here, one line per stage.
+            No deals
           </Empty>
         )}
         <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-5 lg:overflow-visible">
@@ -105,11 +108,11 @@ export default async function PipelinePage() {
                         <span className="truncate font-semibold">{o.accountName}</span>
                         {o.sizeEstimate && <span className="shrink-0 text-small font-semibold tabular">{money(o.sizeEstimate, o.currency)}</span>}
                       </span>
-                      <span className="flex justify-between gap-3 text-small text-ink-3">
+                      <span className="flex items-center justify-between gap-3 text-small text-ink-3">
                         <span className="truncate">
                           {[o.contactName, o.meetingAt ? day.format(o.meetingAt) : null].filter(Boolean).join(" · ")}
                         </span>
-                        {o.ownerName && <span className="shrink-0">{o.ownerName.split(" ").map((p) => p[0]).join("")}</span>}
+                        <OwnerBadge name={o.ownerName} me={!!meName && o.ownerName === meName} size="xs" />
                       </span>
                     </Link>
                   </li>

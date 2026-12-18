@@ -32,8 +32,8 @@ async function openPalette(page: Page) {
 
 test("Today loads", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)/);
-  await expect(page.getByRole("heading", { name: "Due back" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/day,/);
+  await expect(page.getByRole("heading", { name: "Follow-ups" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link", { name: /Today/ })).toHaveAttribute(
     "aria-current",
     "page",
@@ -71,21 +71,21 @@ test("Draft: compose, regenerate, mark as sent, follow-up appears on Today", asy
 
   // Regenerate (tools panel on desktop, "Rewrite" in the phone action bar).
   if (isPhone(page)) await page.getByRole("button", { name: "Rewrite", exact: true }).click();
-  else await page.getByRole("button", { name: /^Regenerate/ }).click();
+  else await page.getByRole("button", { name: /^Rewrite/ }).click();
   await expect(page.getByRole("button", { name: "Version 2" })).toBeVisible({ timeout: 20_000 });
 
-  await page.getByRole("button", { name: /^(Mark as sent|Log call)/ }).first().click();
+  await page.getByRole("button", { name: /^(Sent|Log call)/ }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByRole("radio", { name: "+3 days" }).click();
-  await dialog.getByRole("button", { name: /^(Mark as sent|Log the call|Mark the LinkedIn note sent)$/ }).click();
+  await dialog.getByRole("button", { name: /^(Sent|Log call)$/ }).click();
   // The dialog itself previews "Follow-up on ..."; wait until the save finished and it closed
   // (with real Postgres the Today query can otherwise race the insert).
   await expect(dialog).toBeHidden({ timeout: 20_000 });
-  await expect(page.getByText(/Follow-up on .+\./).first()).toBeVisible();
+  await expect(page.getByText(/^Follow-up .+/).first()).toBeVisible();
 
   await page.goto("/");
-  const due = page.locator("section", { has: page.getByRole("heading", { name: "Due back" }) });
+  const due = page.locator("section", { has: page.getByRole("heading", { name: "Follow-ups" }) });
   await expect(due.getByText(contact.fullName).first()).toBeVisible();
 });
 
@@ -93,7 +93,7 @@ test("Today: done shows a toast with Undo that brings the row back", async ({ pa
   test.skip(!!isMobile, "row actions are hover controls on desktop");
   await page.goto("/");
   await page.waitForLoadState("networkidle");
-  const due = page.locator("section", { has: page.getByRole("heading", { name: "Due back" }) });
+  const due = page.locator("section", { has: page.getByRole("heading", { name: "Follow-ups" }) });
   const done = due.getByRole("button", { name: /^Mark .* done$/ }).first();
   const label = (await done.getAttribute("aria-label"))!;
   const who = label.replace(/^Mark /, "").replace(/ done$/, "");
@@ -129,10 +129,10 @@ test("Briefs print view", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Briefs" })).toBeVisible();
   await page.locator('main a[href^="/briefs/"]').filter({ hasText: /accounts/ }).first().click();
   await expect(page).toHaveURL(/\/briefs\/[0-9a-f-]{36}/);
-  await expect(page.getByRole("button", { name: "Export PDF" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "PDF" })).toBeVisible();
   await page.emulateMedia({ media: "print" });
   // Print: app chrome and actions are hidden, the brief remains.
-  await expect(page.getByRole("button", { name: "Export PDF" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "PDF" })).toBeHidden();
   await expect(page.locator("header").filter({ hasText: "GTMx" }).first()).toBeHidden();
   await expect(page.locator("main")).toBeVisible();
   await page.emulateMedia({ media: "screen" });
@@ -151,9 +151,9 @@ test("Request link: teammate submits, request appears on Team", async ({ page, b
   const what = `Intro to the finance lead ${Date.now().toString(36)}`;
   await page.goto(`/r/${token}`);
   await page.getByRole("textbox", { name: "Account" }).fill("Testikylä Oy");
-  await page.getByRole("textbox", { name: "What do you need" }).fill(what);
-  await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByRole("status")).toContainText("Thank you");
+  await page.getByRole("textbox", { name: "Request" }).fill(what);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Sent");
 
   await page.goto("/team");
   await expect(page.getByText(what)).toBeVisible();
@@ -170,7 +170,7 @@ test("Settings page", async ({ page }) => {
 
 test("Business drivers: preset on the Accounts strip, add a driver, filter the ledger", async ({ page, isMobile }) => {
   await page.goto("/accounts");
-  const strip = page.getByRole("region", { name: "What's driving decisions" });
+  const strip = page.getByRole("region", { name: "Drivers" });
   await expect(strip).toBeVisible();
   await expect(strip.getByRole("link").first()).toBeVisible();
   await strip.getByRole("link").first().click();

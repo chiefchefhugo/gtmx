@@ -44,17 +44,17 @@ export function ReviewTray({ items }: { items: ReviewRow[] }) {
             {r.suspicious && <span className="mr-2 border border-ink px-1.5 text-[10px] font-semibold tracking-[0.1em] uppercase">Held</span>}
             {r.reason}
             {r.hiddenRemoved && <span className="text-ink-3"> · Hidden text removed</span>}
-            {r.payment && <span className="font-semibold text-ink"> · Verify any bank change by phone</span>}
+            {r.payment && <span className="font-semibold text-ink"> · Bank change: verify by phone</span>}
           </span>
           <span className="flex flex-wrap items-center">
             {r.accountId && (
               <button type="button" className={`${btn} pl-0 font-semibold text-ink`} onClick={() => run(r, "Logged without changes", { accept: [] })}>
-                Log, change nothing
+                Log only
               </button>
             )}
             {r.accountId && r.safe.length > 0 && !r.suspicious && (
               <button type="button" className={btn} onClick={() => run(r, "Logged and applied", { accept: r.safe })}>
-                Apply notes and dates
+                Apply
               </button>
             )}
             {r.contactChanges.map((c) => (

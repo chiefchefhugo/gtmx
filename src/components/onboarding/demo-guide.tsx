@@ -93,7 +93,7 @@ export function DemoGuide({ demo }: { demo: DemoShell }) {
               <span className="font-semibold text-ink">
                 Demo<span className="max-sm:hidden"> workspace</span>
               </span>
-              <span className="max-sm:hidden"> · {demo.accounts.toLocaleString("en-GB")} invented accounts</span> · AI simulated
+              <span className="max-sm:hidden"> · {demo.accounts.toLocaleString("en-GB")} accounts</span> · AI simulated
             </p>
             <button
               ref={opener}
@@ -154,7 +154,6 @@ export function DemoGuide({ demo }: { demo: DemoShell }) {
                       {it.title}
                       {it.done && <span className="sr-only"> (done)</span>}
                     </span>
-                    {!it.done && <span className="text-small text-ink-3">{it.hint}</span>}
                   </div>
                   {!it.done && (
                     <Link href={it.href} onClick={() => setOpen(false)} className="flex h-11 shrink-0 items-center px-1 font-semibold underline-offset-4 hover:underline">
@@ -166,9 +165,7 @@ export function DemoGuide({ demo }: { demo: DemoShell }) {
               {!list && <li className="py-6 text-ink-3">Loading…</li>}
             </ol>
             <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-3 sm:px-6">
-              <p className="text-small text-ink-3">
-                {list && list.done === list.total ? "All six done. That is the whole loop." : "Steps tick by themselves as you do them."}
-              </p>
+              <p className="text-small text-ink-3 tabular">{list && list.done === list.total ? "All done" : ""}</p>
               <Button
                 variant="quiet"
                 onClick={async () => {

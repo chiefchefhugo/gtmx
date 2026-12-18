@@ -4,7 +4,7 @@ import { useState } from "react";
 
 /** Copies the teammate's public request link. The token is fetched on click so it never sits in page HTML. */
 export function CopyRequestLink({ teammateId }: { teammateId: string }) {
-  const [label, setLabel] = useState("Copy request link");
+  const [label, setLabel] = useState("Copy link");
   async function copy() {
     try {
       const res = await fetch("/api/team");
@@ -17,11 +17,11 @@ export function CopyRequestLink({ teammateId }: { teammateId: string }) {
       }
       if (!token) throw new Error("no token");
       await navigator.clipboard.writeText(`${window.location.origin}/r/${token}`);
-      setLabel("Link copied");
+      setLabel("Copied");
     } catch {
-      setLabel("Could not copy");
+      setLabel("Failed");
     }
-    window.setTimeout(() => setLabel("Copy request link"), 2000);
+    window.setTimeout(() => setLabel("Copy link"), 2000);
   }
   return (
     <button

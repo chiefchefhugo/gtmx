@@ -5,9 +5,8 @@ import { useMemo, useState } from "react";
 import { countryLabel, EXCLUSION_LABELS, type AudiencePreview, type AudienceRow, type AudienceSpec, type ExclusionCode } from "@/server/campaigns/constants";
 import { ANGLES } from "@/server/drafting/constants";
 import { Button } from "../ui/button";
+import { splitReasons, Tags } from "../ui/owner";
 import { useToast } from "../ui/toast";
-
-const date = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
 
 /** Effective state of one row given the seller's overrides. */
 function stateOf(r: AudienceRow, o: boolean | undefined): "in" | "out" | "added" | "removed" {
@@ -33,6 +32,8 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
   const outRows = preview.rows.filter((r) => r.exclusion);
   const count = useMemo(() => preview.rows.filter((r) => ["in", "added"].includes(stateOf(r, overrides[r.accountId]))).length, [preview.rows, overrides]);
   const changed = Object.keys(overrides).length;
+  const oneCountry = new Set(preview.rows.map((r) => r.country)).size === 1;
+  const driverName = preview.driver?.name ?? null;
   const reasons = Object.entries(preview.counts.byReason).sort((a, b) => b[1] - a[1]) as [ExclusionCode, number][];
 
   const toggle = (id: string, v: boolean | undefined) =>
@@ -70,19 +71,13 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
               {count}
             </span>
             <span className="flex flex-col gap-1 pb-1">
-              <span className="font-display text-[1.5rem] leading-none font-semibold tracking-[-0.02em]">{count === 1 ? "person to write to" : "people to write to"}</span>
+              <span className="font-display text-[1.5rem] leading-none font-semibold tracking-[-0.02em]">{count === 1 ? "person" : "people"}</span>
               <span className="text-small text-ink-3 tabular">
-                {preview.counts.accounts} accounts · {preview.counts.people} people on file · {preview.counts.excluded} left out
-                {changed > 0 && ` · ${changed} changed by you`}
+                {preview.counts.accounts} accounts · {preview.counts.people} on file · {preview.counts.excluded} out
+                {changed > 0 && ` · ${changed} changed`}
               </span>
             </span>
           </div>
-          {preview.driver && (
-            <p className="max-w-2xl text-ink-2">
-              {preview.driver.label}. {preview.driver.name}
-              {preview.driver.date ? ` on ${date.format(new Date(preview.driver.date))}${preview.driver.daysAway !== null ? `, ${preview.driver.daysAway} days away` : ""}.` : ", ongoing."} One message each, written when you open it.
-            </p>
-          )}
           {reasons.length > 0 && (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink-3">
               <span className="font-semibold text-ink-2">Left out</span>
@@ -93,7 +88,7 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
               ))}
             </p>
           )}
-          {preview.capped && <p className="text-small text-ink-2">The audience is cut at 500 accounts. Narrow it to reach the rest in a second campaign.</p>}
+          {preview.capped && <p className="text-small text-ink-2">Capped at 500 accounts.</p>}
         </section>
 
         <section aria-labelledby="in-list" className="flex flex-col">
@@ -101,14 +96,13 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
             <h2 id="in-list" className="font-display text-[1.375rem] font-semibold tracking-[-0.02em]">
               In the campaign
             </h2>
-            <span className="text-small text-ink-3">Best person by score · why now</span>
           </div>
           {inRows.length === 0 ? (
-            <p className="py-4 text-small text-ink-3">Nobody here can be written to right now. Include a row below or widen the audience.</p>
+            <p className="py-4 text-small text-ink-3">Nobody to write to.</p>
           ) : (
             <ol>
               {inRows.map((r, i) => (
-                <Row key={r.accountId} r={r} n={i + 1} state={stateOf(r, overrides[r.accountId])} onToggle={toggle} />
+                <Row key={r.accountId} r={r} n={i + 1} hideCountry={oneCountry} driverName={driverName} state={stateOf(r, overrides[r.accountId])} onToggle={toggle} />
               ))}
             </ol>
           )}
@@ -120,11 +114,10 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
               <h2 id="out-list" className="font-display text-[1.375rem] font-semibold tracking-[-0.02em]">
                 Left out
               </h2>
-              <span className="text-small text-ink-3">Include a row when you know better</span>
             </div>
             <ol>
               {outRows.map((r) => (
-                <Row key={r.accountId} r={r} state={stateOf(r, overrides[r.accountId])} onToggle={toggle} />
+                <Row key={r.accountId} r={r} hideCountry={oneCountry} driverName={driverName} state={stateOf(r, overrides[r.accountId])} onToggle={toggle} />
               ))}
             </ol>
           </section>
@@ -139,7 +132,7 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
             {ANGLES.find((a) => a.id === angle)?.label ?? "Best fit"} · {steer.trim() ? "Steered" : "No steer"}
           </span>
           <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className="h-11 shrink-0 px-2 text-small font-semibold">
-            {editing ? "Close" : "Name, angle, steer"}
+            {editing ? "Close" : "Edit"}
           </button>
         </div>
         <div className={`flex flex-col gap-5 ${editing ? "" : "max-lg:hidden"}`}>
@@ -158,21 +151,19 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
           </select>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="micro">Steer for every draft</span>
+          <span className="micro">Steer</span>
           <textarea
             value={steer}
             onChange={(e) => setSteer(e.target.value)}
             maxLength={1000}
             rows={3}
-            placeholder="Keep it under 90 words. Offer the readiness check."
             className="resize-none border border-line bg-paper px-3 py-2.5 outline-none placeholder:text-ink-3 focus:border-ink"
           />
         </label>
         </div>
-        <p className="text-small text-ink-3 max-lg:hidden">GTMx writes one draft at a time, when you open the row, so every message is different and nothing is spent ahead. You send each one yourself.</p>
         <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] max-lg:z-20 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-4 max-lg:py-2">
           <Button variant="primary" className="w-full" disabled={busy || count === 0} onClick={start}>
-            {busy ? "Starting…" : `Start with ${count} ${count === 1 ? "person" : "people"}`}
+            {busy ? "Starting…" : `Start with ${count}`}
           </Button>
         </div>
       </aside>
@@ -180,14 +171,14 @@ export function AudienceLedger({ preview, spec }: { preview: AudiencePreview; sp
   );
 }
 
-function Row({ r, n, state, onToggle }: { r: AudienceRow; n?: number; state: ReturnType<typeof stateOf>; onToggle: (id: string, v: boolean | undefined) => void }) {
+function Row({ r, n, state, onToggle, hideCountry, driverName }: { r: AudienceRow; n?: number; hideCountry: boolean; driverName: string | null; state: ReturnType<typeof stateOf>; onToggle: (id: string, v: boolean | undefined) => void }) {
   const dim = state === "removed" || state === "out";
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 border-b border-rule py-3.5 pl-3 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1.1fr)_auto]">
       <span className="pt-0.5 text-[11px] text-ink-3 tabular max-sm:hidden">{n ? String(n).padStart(2, "0") : "—"}</span>
       <span className={`flex min-w-0 flex-col gap-0.5 ${dim ? "text-ink-3 [&_*]:text-ink-3" : ""}`}>
         <span className="truncate font-semibold">
-          {r.accountName} <span className="font-normal text-ink-3">· {countryLabel(r.country)}</span>
+          {r.accountName}{!hideCountry && <span className="font-normal text-ink-3"> · {countryLabel(r.country)}</span>}
         </span>
         <span className="truncate text-small text-ink-2">
           {r.contactName ? (
@@ -199,7 +190,6 @@ function Row({ r, n, state, onToggle }: { r: AudienceRow; n?: number; state: Ret
             <span className="text-ink-3">No one on file</span>
           )}
         </span>
-        {r.contactReason && <span className="truncate text-[11px] text-ink-3">{r.contactReason}</span>}
       </span>
       <span className={`min-w-0 text-small max-sm:col-span-2 max-sm:row-start-2 ${dim ? "text-ink-3" : "text-ink-2"}`}>
         {r.exclusion ? (
@@ -207,7 +197,7 @@ function Row({ r, n, state, onToggle }: { r: AudienceRow; n?: number; state: Ret
             <span className="font-semibold text-ink">{EXCLUSION_LABELS[r.exclusion.code]}.</span> {r.exclusion.note}
           </>
         ) : (
-          r.whyNow
+          <Tags items={[...(r.contactReason ? [r.contactReason.split(" · ")[0]] : []), ...splitReasons(r.whyNow).filter((t) => !(driverName && t.startsWith(driverName)))]} max={4} />
         )}
       </span>
       <span className="flex justify-end max-sm:col-start-2 max-sm:row-start-1">

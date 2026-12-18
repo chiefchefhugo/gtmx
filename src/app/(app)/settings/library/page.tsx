@@ -14,7 +14,7 @@ export default async function LibraryPage() {
   const db = await getDb();
   const [items, drivers] = await Promise.all([listProducts(db), listDrivers(db, { activeOnly: true })]);
   return (
-    <Page index={7} section="Settings · Product library" meta="What you sell, who it fits, how you answer" back={{ href: "/settings", label: "Settings" }} title="Library">
+    <Page index={7} section="Settings · Product library" back={{ href: "/settings", label: "Settings" }} title="Library">
       <Library initial={JSON.parse(JSON.stringify(items)) as ProductDTO[]} drivers={drivers.map((d) => ({ id: d.id, name: d.name, label: categoryLabel(d) }))} />
     </Page>
   );

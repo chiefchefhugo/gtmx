@@ -23,7 +23,7 @@ const tagHint: Record<DueItem["tag"], string> = {
 };
 
 /**
- * Due back: promised dates and overdue replies.
+ * Follow-ups: promised dates and overdue replies.
  * Done is optimistic: the row slides out at once, sync happens in the background.
  */
 export function DueList({ items, compact = false }: { items: DueItem[]; compact?: boolean }) {
@@ -74,7 +74,7 @@ export function DueList({ items, compact = false }: { items: DueItem[]; compact?
   const done = (id: string, who: string) => act(id, `Done: ${who}`, () => markDone(id));
   const later = (id: string, who: string) => act(id, `Snoozed ${who} for a week`, () => snooze(id, 7));
 
-  if (visible.length === 0) return <Empty action={<EmptyLink href="/drafts/new">Write to someone new</EmptyLink>}>Nothing due. Promised dates and replies you owe will land here.</Empty>;
+  if (visible.length === 0) return <Empty action={<EmptyLink href="/drafts/new">New draft</EmptyLink>}>Nothing due</Empty>;
 
   return (
     <ul className="stagger">
@@ -96,9 +96,9 @@ export function DueList({ items, compact = false }: { items: DueItem[]; compact?
               <span className="truncate font-semibold">
                 {d.who} {d.org && <span className="font-normal text-ink-3">· {d.org}</span>}
               </span>
-              <span className="text-ink-2">{d.what}</span>
+              <span className="truncate text-small text-ink-2">{d.what}</span>
             </span>
-            {!compact && (
+            {!compact && !d.overdue && (
               <Hint label={tagHint[d.tag]} className="relative hidden sm:inline-flex">
                 <span className={`text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase ${tagStyle[d.tag]}`}>{d.tag}</span>
               </Hint>

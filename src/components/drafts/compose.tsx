@@ -78,29 +78,25 @@ function QualityLine({ q, words, chars, channel, simulated }: { q: DraftQuality 
   );
   const parts: ReactNode[] = [];
   if (q) {
-    parts.push(q.unique ? "unique" : bad(`repeats a sent opening · ${Math.round(q.similarity * 100)}%`));
-    parts.push(q.grounded ? "grounded" : bad("no fact in the first two sentences"));
-    if (!q.clean) parts.push(bad(`cliché: ${q.cliches.join(", ")}`));
+    parts.push(q.unique ? "unique" : bad(`repeat ${Math.round(q.similarity * 100)}%`));
+    parts.push(q.grounded ? "grounded" : bad("no fact"));
+    if (!q.clean) parts.push(bad(`cliché ${q.cliches.join(", ")}`));
   }
   parts.push(`${words} words`);
-  if (channel === "linkedin") parts.push(chars > LINKEDIN_LIMIT ? bad(`${chars} / ${LINKEDIN_LIMIT} characters`) : `${chars} / ${LINKEDIN_LIMIT} characters`);
+  if (channel === "linkedin") parts.push(chars > LINKEDIN_LIMIT ? bad(`${chars} / ${LINKEDIN_LIMIT}`) : `${chars} / ${LINKEDIN_LIMIT}`);
   else parts.push(readingTime(words));
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-ink-3" aria-live="polite">
-      <Hint label="Unique opening, fact up top, no clichés">
-        <span className="font-semibold text-ink-2">Quality</span>
-      </Hint>
+      <span className="font-semibold text-ink-2">Quality</span>
       {parts.map((p, i) => (
         <span key={i} className="inline-flex items-center gap-2">
           {i > 0 && <span aria-hidden>·</span>}
           {p}
         </span>
       ))}
-      {q?.retried && <span className="text-[11px]">(second attempt)</span>}
+      {q?.retried && <span className="text-[11px]">retry</span>}
       {simulated && (
-        <Hint label="Written offline from your stored facts, not by an AI model">
-          <span className="text-[11px] uppercase tracking-wide">Simulated</span>
-        </Hint>
+        <span className="text-[11px] uppercase tracking-wide">Simulated</span>
       )}
     </p>
   );
@@ -220,10 +216,10 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
         });
         const data = await res.json();
         if (res.status === 422) {
-          setMissing(data.missing ?? ["Not enough known about this account"]);
+          setMissing(data.missing ?? ["No facts"]);
           return;
         }
-        if (!res.ok) throw new Error(data.error ?? "Could not write a draft");
+        if (!res.ok) throw new Error(data.error ?? "Failed");
         const d = data.draft as DraftDTO;
         setMissing(null);
         setDraft(d);
@@ -238,7 +234,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
         setSave("idle");
         if (!draft) window.history.replaceState(null, "", `/drafts/${d.id}`);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not write a draft");
+        setError(e instanceof Error ? e.message : "Failed");
       } finally {
         setGenerating(false);
       }
@@ -279,9 +275,9 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
   const copy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(body);
-      flash(channel === "email" ? "Body copied. Subject is in the field above." : "Copied");
+      flash("Copied");
     } catch {
-      flash("Copy failed. Select the text instead.");
+      flash("Copy failed");
     }
   }, [body, channel, flash]);
 
@@ -293,7 +289,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
     if (!mailto) return;
     void saveNow();
     window.location.href = mailto;
-    flash("Opened in your mail app. Mark as sent (S) once it has gone.");
+    flash("Opened");
   }, [mailto, saveNow, flash]);
 
   async function toggleReady() {
@@ -303,7 +299,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
     if (res.ok) {
       const { draft: d } = (await res.json()) as { draft: DraftDTO };
       setDraft(d);
-      flash(d.readyAt ? "Marked ready" : "Back to needs review");
+      flash(d.readyAt ? "Marked ready" : "Unmarked");
     }
   }
 
@@ -327,7 +323,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
     });
     if (!res.ok) {
       const e = await res.json().catch(() => ({}));
-      flash(e.error ?? "Could not log it");
+      flash(e.error ?? "Failed");
       return;
     }
     setSentOpen(false);
@@ -409,7 +405,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
       className={focus ? "fixed inset-0 z-40 animate-[gtmx-fade_220ms_ease-out] overflow-y-auto bg-warm" : "min-h-[calc(100dvh-var(--spacing-topbar))] bg-warm"}
     >
       <div className={`mx-auto w-full px-4 pb-44 sm:px-8 lg:px-10 lg:pb-16 ${focus ? "max-w-[52rem] pt-10 lg:pt-16" : "max-w-[90rem] pt-5 lg:pt-8"}`}>
-        {!focus && <IndexLine index={3} section="Drafts · Letter" meta={`${ctx.contact.fullName} · ${ctx.account.name}`} />}
+        {!focus && <IndexLine index={3} section="Drafts" meta={`${ctx.contact.fullName} · ${ctx.account.name}`} />}
 
         <div className={`mt-6 grid gap-8 lg:mt-8 ${focus ? "" : "lg:grid-cols-[15rem_minmax(0,1fr)_16rem] xl:grid-cols-[17rem_minmax(0,46rem)_18rem] xl:justify-between"}`}>
           {/* Left edge: context */}
@@ -446,9 +442,8 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
 
             {resumeId && !draft && (
               <p className="text-small text-ink-2">
-                You already have a draft to {ctx.contact.firstName ?? ctx.contact.fullName} in progress.{" "}
                 <Link href={`/drafts/${resumeId}`} className="font-semibold underline underline-offset-4">
-                  Open it
+                  Open draft
                 </Link>
               </p>
             )}
@@ -476,7 +471,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
                 })}
               </div>
               <span className="micro shrink-0">
-                {generating ? "Writing…" : save === "saving" ? "Saving…" : save === "saved" ? "Saved" : draft?.readyAt ? "Ready" : ""}
+                {generating ? "Writing" : save === "saving" ? "Saving" : save === "saved" ? "Saved" : draft?.readyAt ? "Ready" : ""}
               </span>
             </div>
 
@@ -505,10 +500,9 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
                       </li>
                     ))}
                   </ul>
-                  <p className="text-small text-ink-3">GTMx only writes from facts it can cite. Add a fact or a note on the account, then try again.</p>
                   <div className="flex flex-wrap gap-3">
                     <ButtonLink href={`/accounts/${ctx.account.id}`} variant="secondary">
-                      Open the dossier
+                      Account
                     </ButtonLink>
                     <Button variant="quiet" onClick={() => void generate()}>
                       Try again
@@ -516,12 +510,12 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
                   </div>
                 </div>
               ) : !draft ? (
-                <div className="flex flex-col gap-4 py-4" aria-label="Writing the first draft">
+                <div className="flex flex-col gap-4 py-4" aria-label="Writing">
                   <div className="h-7 w-2/3 animate-pulse bg-wash" />
                   {[92, 100, 84, 96, 60, 0, 88, 70].map((w, i) => (
                     <div key={i} className="h-3.5 animate-pulse bg-wash" style={{ width: `${w}%`, animationDelay: `${i * 60}ms`, opacity: w ? undefined : 0 }} />
                   ))}
-                  <span className="micro pt-2">{error ?? `Writing from ${ctx.facts.length + ctx.drivers.length} facts…`}</span>
+                  <span className="micro pt-2">{error ?? `${ctx.facts.length + ctx.drivers.length} facts`}</span>
                   {error && (
                     <Button variant="secondary" className="self-start" onClick={() => void generate()}>
                       Try again
@@ -569,18 +563,17 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
             {sent ? (
               <div className="flex flex-col gap-4 bg-ink p-6 text-paper sm:flex-row sm:items-center sm:justify-between sm:p-8">
                 <div className="flex flex-col gap-1">
-                  <span className="text-[11px] font-semibold tracking-[0.14em] text-paper/70 uppercase">Sent · logged</span>
+                  <span className="text-[11px] font-semibold tracking-[0.14em] text-paper/70 uppercase">Sent</span>
                   <span className="font-display text-[1.5rem] leading-tight font-semibold tracking-[-0.02em]">
-                    {sent.followUp ? `Follow-up on ${prettyDate(sent.followUp)}.` : `Logged ${sentFmt.format(new Date(sent.at))}.`}
+                    {sent.followUp ? `Follow-up ${prettyDate(sent.followUp)}` : sentFmt.format(new Date(sent.at))}
                   </span>
-                  <span className="text-small text-paper/70">On the timeline, and this opening is now off-limits for future drafts.</span>
                 </div>
                 <div className="flex gap-3">
                   <Link href="/drafts" className="inline-flex h-11 items-center px-4 font-semibold text-paper/80 hover:text-paper">
                     All drafts
                   </Link>
                   <Link href="/drafts/new" className="inline-flex h-11 items-center bg-paper px-4 font-semibold text-ink hover:bg-wash">
-                    Write the next one →
+                    Next →
                   </Link>
                 </div>
               </div>
@@ -589,15 +582,15 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
               !ctx.blocked && (
                 <div className="flex flex-wrap items-center gap-2">
                   {channel === "email" && mailto && (
-                    <Hint label="Opens a new message · O">
+                    <Hint label="O">
                       <Button variant="primary" onClick={openOutlook}>
-                        Open in Outlook <Kbd>O</Kbd>
+                        Outlook <Kbd>O</Kbd>
                       </Button>
                     </Hint>
                   )}
                   {channel === "linkedin" && ctx.contact.linkedinUrl && (
                     <a href={ctx.contact.linkedinUrl} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center bg-ink px-4 font-semibold text-paper hover:bg-ink-2">
-                      Open LinkedIn profile ↗
+                      LinkedIn ↗
                     </a>
                   )}
                   {channel === "call" && ctx.contact.phone && (
@@ -605,29 +598,29 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
                       Call {ctx.contact.phone}
                     </a>
                   )}
-                  <Hint label="Copy the message · C">
+                  <Hint label="C">
                     <Button variant={channel === "email" && mailto ? "secondary" : channel === "linkedin" && !ctx.contact.linkedinUrl ? "primary" : "secondary"} onClick={copy}>
                       Copy <Kbd>C</Kbd>
                     </Button>
                   </Hint>
-                  <Hint label="You sent it; log it · S">
+                  <Hint label="S">
                     <Button variant="secondary" onClick={() => setSentOpen(true)}>
-                      {channel === "call" ? "Log call" : "Mark as sent"} <Kbd>S</Kbd>
+                      {channel === "call" ? "Log call" : "Sent"} <Kbd>S</Kbd>
                     </Button>
                   </Hint>
-                  <Hint label="Approve for later · R">
+                  <Hint label="R">
                     <Button variant="quiet" onClick={toggleReady} aria-pressed={!!draft.readyAt}>
-                      {draft.readyAt ? "Ready ✓" : "Mark ready"} <Kbd>R</Kbd>
+                      {draft.readyAt ? "Ready ✓" : "Ready"} <Kbd>R</Kbd>
                     </Button>
                   </Hint>
                   <span className="flex-1" />
-                  <Hint label={`Focus mode · F or ${cmd}.`}>
+                  <Hint label={`F · ${cmd}.`}>
                     <Button variant="quiet" onClick={() => setFocus((f) => !f)} aria-pressed={focus} className="max-sm:hidden">
-                      {focus ? "Exit focus" : "Focus"} <Kbd>F</Kbd>
+                      {focus ? "Exit" : "Focus"} <Kbd>F</Kbd>
                     </Button>
                   </Hint>
                   <Button variant="quiet" onClick={discard} className={confirmDiscard ? "text-ink" : "text-ink-3"}>
-                    {confirmDiscard ? "Discard? Click again" : "Discard"}
+                    {confirmDiscard ? "Sure?" : "Discard"}
                   </Button>
                 </div>
               )
@@ -635,7 +628,7 @@ export function Compose({ ctx, initial, resumeId, initialAngle, replyTo }: Props
 
             {!sent && draft && (
               <p className="text-[11px] text-ink-3 max-lg:hidden">
-                {cmd}↵ regenerate · {cmd}S save · E edit · 1 2 3 channel · F focus · Esc leave focus
+                {cmd}↵ rewrite · {cmd}S save · E edit · 1 2 3 · F focus
               </p>
             )}
           </div>

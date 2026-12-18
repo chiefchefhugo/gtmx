@@ -3,7 +3,7 @@ import { progressLine } from "@/server/campaigns/constants";
 import { campaignNudge } from "@/server/campaigns/options";
 import { getDb } from "@/server/db/client";
 
-const away = (d: number) => (d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`);
+const away = (d: number) => (d === 0 ? "today" : `${d}d`);
 
 /**
  * Today: one quiet line when a business driver is 30 days away or less. Start a campaign for it,
@@ -19,13 +19,13 @@ export async function CampaignNudge() {
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <span className="micro">Campaign</span>
         <span className="font-semibold">
-          {d.name} {away(d.daysAway ?? 0)}
+          {d.name} <span className="font-normal text-ink-3 tabular">· {away(d.daysAway ?? 0)}</span>
         </span>
         <span className="text-small text-ink-3">
-          {n.kind === "start" ? `${d.accounts} ${d.accounts === 1 ? "account" : "accounts"} it affects` : `${n.status === "paused" ? "Paused · " : ""}${progressLine(n.progress)}`}
+          {n.kind === "start" ? `${d.accounts.toLocaleString("en-GB")} ${d.accounts === 1 ? "account" : "accounts"}` : `${n.status === "paused" ? "Paused · " : ""}${progressLine(n.progress)}`}
         </span>
       </span>
-      <span className="text-small font-semibold">{n.kind === "start" ? "Reach them →" : "Carry on →"}</span>
+      <span className="text-small font-semibold">{n.kind === "start" ? "Reach →" : "Carry on →"}</span>
     </Link>
   );
 }

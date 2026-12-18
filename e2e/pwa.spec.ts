@@ -27,14 +27,14 @@ test("offline: Today read-only copy, other screens get the offline page, API nev
   });
   // A controlled load stores the Today copy.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Due back" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Follow-ups" })).toBeVisible();
   await expect.poll(() => page.evaluate(async () => !!(await caches.match("/", { cacheName: "gtmx-pages" })))).toBe(true);
   const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat());
   expect(cached.filter((p) => p.startsWith("/api/") || p === "/signin" || p.startsWith("/r/"))).toEqual([]);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Due back" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Follow-ups" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "You’re offline" })).toBeVisible();
   // Read-only: actions are disabled.
   const pe = await page.evaluate(() => {

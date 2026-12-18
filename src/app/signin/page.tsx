@@ -14,13 +14,13 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false, fo
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
-  microsoft_mismatch: "That Microsoft account is not the one linked to GTMx.",
-  microsoft_not_linked: "Microsoft sign-in works after you connect Microsoft 365 in Settings. Use your passphrase.",
-  state: "The Microsoft sign-in expired. Try again.",
-  denied: "Microsoft sign-in was cancelled.",
-  error: "Microsoft sign-in did not complete. Try again or use your passphrase.",
+  microsoft_mismatch: "Wrong Microsoft account.",
+  microsoft_not_linked: "Microsoft not linked. Use your passphrase.",
+  state: "Sign-in expired. Try again.",
+  denied: "Cancelled.",
+  error: "Sign-in failed. Try again.",
   rate: "Too many attempts. Wait a few minutes.",
-  session: "Sign in first, then connect Microsoft 365.",
+  session: "Sign in first.",
 };
 
 /** Sign-in and first-run passphrase setup. Lives outside the (app) group: no shell, no data. */
@@ -41,7 +41,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:pt-10">
       <div className="micro flex justify-between border-b border-ink pb-2.5">
         <span>00 — {setUp ? "Sign in" : "First run"}</span>
-        <span className="max-sm:hidden">One owner · one workspace</span>
       </div>
 
       <div className="grid flex-1 grid-cols-1 content-center gap-10 py-10 lg:grid-cols-12 lg:items-end lg:gap-x-10 lg:py-16">
@@ -52,17 +51,16 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             <span aria-hidden className="mb-[0.05em] ml-[0.05em] inline-block size-[0.17em] bg-signal" />
           </h1>
           <p className="max-w-lg font-display text-[1.375rem] leading-[1.2] font-medium tracking-[-0.02em] lg:text-[2rem]">
-            {setUp ? "Know who to contact today, and what to say." : "Choose a passphrase. It is the only key to your workspace."}
+            {setUp ? "Who to contact. What to say." : "Choose a passphrase."}
           </p>
         </div>
 
         <div className="signin-rise signin-rise-2 lg:col-span-4 lg:col-start-9">
           {locked ? (
             <div className="flex flex-col gap-3 border-t border-ink pt-5" role="status">
-              <p className="micro">Not configured yet</p>
-              <p className="text-[1rem] leading-relaxed text-ink-2">
-                This workspace has no owner passphrase. In Vercel, add <code>GTMX_OWNER_PASSPHRASE</code> under Settings, Environment
-                Variables, then redeploy. See docs/DEPLOY.md.
+              <p className="micro">Not configured</p>
+              <p className="text-[1rem] text-ink-2">
+                Set <code>GTMX_OWNER_PASSPHRASE</code> and redeploy.
               </p>
             </div>
           ) : (
@@ -73,7 +71,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
 
       <footer className="micro flex items-center justify-between border-t border-rule pt-3">
         <span>Private workspace</span>
-        <span className="max-sm:hidden">{isHosted() ? "Your data stays in your own database" : "Your data stays on this machine"}</span>
       </footer>
     </main>
   );

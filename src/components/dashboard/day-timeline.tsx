@@ -19,7 +19,7 @@ export function DayTimeline({ calls }: { calls: Call[] }) {
   return (
     <section aria-labelledby="day" className="flex flex-col gap-2.5">
       <h2 id="day" className="micro">
-        Your day {blocks.length === 0 && <span className="font-normal normal-case tracking-normal">· no calls booked, a clear day for drafting</span>}
+        Your day · {blocks.length} {blocks.length === 1 ? "call" : "calls"}
       </h2>
       <div className="relative grid h-16 grid-cols-10 border-y border-t-ink border-b-rule">
         {HOURS.map((h) => (
