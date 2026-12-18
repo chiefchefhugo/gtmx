@@ -6,6 +6,7 @@ import { and, asc, desc, eq, gt, gte, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { countryName } from "./constants";
+import { getSenderSettings, type SenderSettings } from "./sender";
 
 const DAY = 86_400_000;
 
@@ -99,6 +100,8 @@ export type ComposeContext = {
   /** Colleagues for the meeting-slot picker: the owner first, then teammates with calendar access. */
   colleagues: { id: string; name: string; email: string; role: string | null; isOwner: boolean }[];
   me: { name: string; email: string } | null;
+  /** Profile (Settings) first, voice profile as fallback: time zone and the default follow-up offset. */
+  sender: Pick<SenderSettings, "name" | "timeZone" | "followUpDays" | "language">;
   blocked: string | null;
 };
 
@@ -107,7 +110,7 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
   if (!c || !c.accountId) return null;
   const accountId = c.accountId;
   const today = now.toISOString().slice(0, 10);
-  const [[a], facts, inter, mandates, kds, memory, team] = await Promise.all([
+  const [[a], facts, inter, mandates, kds, memory, team, sender] = await Promise.all([
     db.select().from(S.accounts).where(eq(S.accounts.id, accountId)),
     db
       .select()
@@ -136,6 +139,7 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
       .limit(3),
     db.select({ entry: S.accountMemory.entry }).from(S.accountMemory).where(eq(S.accountMemory.accountId, accountId)).orderBy(desc(S.accountMemory.createdAt)).limit(3),
     db.select().from(S.teammates).where(or(eq(S.teammates.calendarAccess, true), eq(S.teammates.isMe, true))).orderBy(asc(S.teammates.name)),
+    getSenderSettings(db),
   ]);
   if (!a) return null;
   const me = team.find((t) => t.isMe) ?? null;
@@ -155,7 +159,8 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
     keyDates: kds,
     memory: memory.map((m) => m.entry),
     colleagues,
-    me: me ? { name: me.name, email: me.email } : null,
+    me: me ? { name: sender.name || me.name, email: me.email } : null,
+    sender: { name: sender.name, timeZone: sender.timeZone, followUpDays: sender.followUpDays, language: sender.language },
     blocked: c.doNotContact ? "This person asked not to be contacted." : c.status !== "active" ? (c.status === "left" ? "This person has left the company." : "This address bounced.") : null,
   };
 }

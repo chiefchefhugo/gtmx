@@ -20,8 +20,19 @@ type Props = {
 };
 
 const SIGNOFF = /^(best|kind regards|regards|thanks|cheers|ystävällisin terveisin|terveisin|parhain terveisin)\b/i;
-const sentFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+const fmtCache = new Map<string, { sent: Intl.DateTimeFormat; time: Intl.DateTimeFormat }>();
+/** Date formats in the seller's own time zone (Settings profile, voice profile fallback). */
+function formatsFor(timeZone: string) {
+  let f = fmtCache.get(timeZone);
+  if (!f) {
+    f = {
+      sent: new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+      time: new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }),
+    };
+    fmtCache.set(timeZone, f);
+  }
+  return f;
+}
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const typingIn = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -94,7 +105,8 @@ export function Compose({ ctx, initial, resumeId }: Props) {
   const [body, setBody] = useState(initial?.draft.finalText ?? initial?.draft.text ?? "");
   const [quality, setQuality] = useState<DraftQuality | null>(initial?.draft.quality ?? null);
   const [note, setNote] = useState<string | null>(initial?.versions.at(-1)?.noteForSeller ?? null);
-  const defaultLang: DraftLanguage = initial?.draft.language === "fi" ? "fi" : initial?.draft.language === "en" ? "en" : ctx.contact.language === "fi" ? "fi" : "en";
+  const { sent: sentFmt, time: timeFmt } = formatsFor(ctx.sender.timeZone);
+  const defaultLang: DraftLanguage = initial?.draft.language === "fi" ? "fi" : initial?.draft.language === "en" ? "en" : ctx.contact.language === "fi" ? "fi" : ctx.contact.language === "en" ? "en" : ctx.sender.language;
   const [tools, setTools] = useState<ToolsState>({
     channel: (initial?.draft.channel as DraftChannel) ?? "email",
     language: defaultLang,
@@ -661,7 +673,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
         </div>
       </div>
 
-      <SentDialog open={sentOpen} who={ctx.contact.firstName ?? ctx.contact.fullName} channel={channel} onClose={() => setSentOpen(false)} onConfirm={confirmSent} />
+      <SentDialog defaultDays={ctx.sender.followUpDays} open={sentOpen} who={ctx.contact.firstName ?? ctx.contact.fullName} channel={channel} onClose={() => setSentOpen(false)} onConfirm={confirmSent} />
 
       <div
         role="status"

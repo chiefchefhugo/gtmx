@@ -13,9 +13,27 @@ type Choice = FollowUpPreset | "custom" | "none";
  * Mark as sent: the human already sent it from Outlook, LinkedIn or the phone.
  * One step: pick when to follow up (default from the voice profile's rhythm, +1 week), confirm.
  */
-export function SentDialog({ open, who, channel, onClose, onConfirm }: { open: boolean; who: string; channel: string; onClose: () => void; onConfirm: (followUp: string | null) => Promise<void> }) {
-  const [choice, setChoice] = useState<Choice>("1w");
-  const [custom, setCustom] = useState("");
+export function SentDialog({
+  open,
+  who,
+  channel,
+  defaultDays = 7,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  who: string;
+  channel: string;
+  /** The voice profile's follow-up rhythm in days (+1 week when unknown). */
+  defaultDays?: number;
+  onClose: () => void;
+  onConfirm: (followUp: string | null) => Promise<void>;
+}) {
+  const preset = FOLLOW_UP_PRESETS.find((p) => p.days === defaultDays)?.id;
+  const defaultChoice: Choice = preset ?? "custom";
+  const defaultCustom = preset ? "" : `${defaultDays} days`;
+  const [choice, setChoice] = useState<Choice>(defaultChoice);
+  const [custom, setCustom] = useState(defaultCustom);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const parsed = choice === "custom" ? parseFollowUp(custom) : null;
@@ -55,7 +73,7 @@ export function SentDialog({ open, who, channel, onClose, onConfirm }: { open: b
               type="button"
               role="radio"
               aria-checked={choice === p.id}
-              data-autofocus={i === 1 ? true : undefined}
+              data-autofocus={(preset ? p.id === preset : i === 1) ? true : undefined}
               onClick={() => setChoice(p.id)}
               className={`h-11 text-small font-semibold ${choice === p.id ? "bg-ink text-paper" : "bg-paper text-ink-2 hover:bg-wash"}`}
             >
@@ -69,7 +87,7 @@ export function SentDialog({ open, who, channel, onClose, onConfirm }: { open: b
             value={custom}
             onChange={(e) => {
               setCustom(e.target.value);
-              setChoice(e.target.value ? "custom" : "1w");
+              setChoice(e.target.value ? "custom" : (preset ?? "1w"));
             }}
             placeholder="Jan 2027, 15 March, 3 weeks"
             className="h-11 border border-line px-3 outline-none placeholder:text-ink-3 focus:border-ink"
@@ -79,7 +97,11 @@ export function SentDialog({ open, who, channel, onClose, onConfirm }: { open: b
           <span className="text-ink-2 tabular" aria-live="polite">
             {!open ? "" : choice === "none" ? "No follow-up" : date ? `Follow-up on ${prettyDate(date)}` : custom ? "Not a future date" : ""}
           </span>
-          <button type="button" onClick={() => setChoice(choice === "none" ? "1w" : "none")} className="text-ink-3 underline underline-offset-4 hover:text-ink">
+          <button type="button" onClick={() => {
+              if (choice !== "none") return setChoice("none");
+              setChoice(defaultChoice);
+              setCustom(defaultCustom);
+            }} className="text-ink-3 underline underline-offset-4 hover:text-ink">
             {choice === "none" ? "Add follow-up" : "No follow-up"}
           </button>
         </div>

@@ -173,6 +173,8 @@ describe("markSent", () => {
     expect(ctx?.mandates[0]).toMatchObject({ country: "DE", countryName: "Germany" });
     expect(ctx?.facts[0].source).toBe("import");
     expect(ctx?.me?.email).toBe("seller@gtmx.example");
+    // No saved profile: voice profile is the fallback (follow-up rhythm, zone, name from the "me" teammate).
+    expect(ctx?.sender).toEqual({ name: "Test Seller", timeZone: "Europe/London", followUpDays: 5, language: "en" });
   });
 });
 
