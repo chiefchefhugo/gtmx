@@ -38,7 +38,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const locked = !setUp && isHosted();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:pt-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:pt-10">
       <div className="micro flex justify-between border-b border-ink pb-2.5">
         <span>00 — {setUp ? "Sign in" : "First run"}</span>
         <span className="max-sm:hidden">One owner · one workspace</span>

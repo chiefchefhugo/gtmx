@@ -19,7 +19,7 @@ export default async function RequestPage({ params }: { params: Promise<{ token:
   const first = tm.name.trim().split(/\s+/)[0];
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="flex flex-col justify-between gap-16 bg-ink px-6 py-10 text-paper sm:px-12 lg:px-16 lg:py-16">
+      <aside className="flex flex-col justify-between gap-16 bg-ink px-6 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-10 text-paper sm:px-12 lg:px-16 lg:py-16">
         <div className="flex items-center gap-2.5">
           <span aria-hidden className="size-3.5 bg-signal" />
           <span className="font-display text-xl font-bold tracking-[-0.02em]">GTMx</span>
