@@ -18,7 +18,8 @@ Source of truth: `src/server/db/schema.ts`. Migrations: `drizzle/` (`pnpm db:gen
 | `products` | Product library | triggers, proof points, objections |
 | `triggers` | Mandates and other events by country/date | Mandate dates come only from here |
 | `campaigns` | Focused list + angle (not a sequencer) | |
-| `drafts` | Generated drafts and what the user actually sent | Edits feed the voice profile |
+| `drafts` | Generated drafts and what the user actually sent | Edits feed the voice profile; `quality` = latest gate result, `ready_at` = approved by the user |
+| `draft_versions` | Every generated version, plus hand edits saved before a regenerate | Regenerate never loses text |
 | `tasks` | Follow-ups, calls, research, team requests | `source` app/voice/request_link/auto |
 | `opportunities` | Five-stage pipeline | booked, held, opportunity, proposal, won/lost (+ reason) |
 | `voice_profiles` | Readable, editable style card | default language and follow-up days |

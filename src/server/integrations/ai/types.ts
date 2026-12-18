@@ -45,9 +45,27 @@ export type DraftInput = {
   facts: { id: string; claim: string }[];
   memory: string[];
   doNotRepeat: string[];
-  products: { name: string; oneLiner: string }[];
+  products: { name: string; oneLiner: string; proofPoints?: string[] }[];
   slots?: string[];
   steer?: string;
+  // drafts stream: optional context, additive. Providers may ignore any of these.
+  /** Company name without legal suffix, e.g. "Kuljetus Virtanen". */
+  accountName?: string;
+  accountIndustry?: string | null;
+  /** Requested angle id (mandate, peer_proof, ap_pain, erp, follow_up) or undefined to let the model choose. */
+  angle?: string;
+  /** Upcoming e-invoicing mandates where the account operates (from the triggers table only). */
+  mandates?: { country: string; countryName: string; date: string; title: string; entityName?: string | null }[];
+  /** Past interactions the draft may reference by id (pastInteractionsReferenced). */
+  pastInteractions?: { id: string; date: string; channel: string; direction: string; summary: string }[];
+  /** Openings of recent sent messages the draft must not echo (quality gate retry passes the failing one first). */
+  avoidOpenings?: string[];
+  /** Why the previous attempt was rejected by the quality gate, for the retry. */
+  retryReason?: string;
+  /** Changes on every regenerate so a deterministic provider can vary its output. */
+  variation?: number;
+  /** Seller's sign-off name. */
+  senderName?: string;
 };
 
 export type DraftOutput =

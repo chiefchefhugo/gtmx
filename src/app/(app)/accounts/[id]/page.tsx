@@ -105,9 +105,22 @@ export default async function AccountPage({ params }: Props) {
             ) : (
               <ul>
                 {a.contacts.slice(0, 12).map((c) => (
-                  <li key={c.id} className="flex flex-col border-b border-rule py-2.5">
-                    <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>{c.fullName}</span>
-                    <span className="text-small text-ink-3">{[c.title, c.language?.toUpperCase()].filter(Boolean).join(" · ")}</span>
+                  <li key={c.id} className="flex items-center justify-between gap-3 border-b border-rule py-2.5">
+                    <span className="flex min-w-0 flex-col">
+                      <span className={c.status === "active" ? "font-semibold" : "font-semibold text-ink-3 line-through"}>{c.fullName}</span>
+                      <span className="text-small text-ink-3">{[c.title, c.language?.toUpperCase()].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    {/* drafts stream: entry point into the Letter */}
+                    {c.status === "active" && !c.doNotContact && (
+                      <Hint label={`Write to ${c.firstName ?? c.fullName}`}>
+                        <Link
+                          href={`/drafts/new?contactId=${c.id}`}
+                          className="inline-flex h-11 shrink-0 items-center px-2 text-[11px] font-semibold tracking-[0.08em] text-ink-2 uppercase hover:text-ink"
+                        >
+                          Draft →
+                        </Link>
+                      </Hint>
+                    )}
                   </li>
                 ))}
               </ul>

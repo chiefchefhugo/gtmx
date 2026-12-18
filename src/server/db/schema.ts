@@ -408,10 +408,13 @@ export const drafts = pgTable(
     finalText: text("final_text"),
     sentInteractionId: uuid("sent_interaction_id").references(() => interactions.id, { onDelete: "set null" }),
     model: text("model"),
+    // drafts stream: latest quality gate result, and when the user approved it as ready to send.
+    quality: jsonb("quality").$type<DraftQuality>(),
+    readyAt: timestamp("ready_at", { withTimezone: true }),
     createdAt: created(),
     updatedAt: updated(),
   },
-  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt)],
+  (t) => [index("drafts_account_idx").on(t.accountId, t.createdAt), index("drafts_status_idx").on(t.status, t.updatedAt)],
 );
 
 // ---------- tasks and pipeline ----------
@@ -530,3 +533,45 @@ export const syncState = pgTable("sync_state", {
   value: text("value").notNull(),
   updatedAt: updated(),
 });
+
+
+// ---------- drafts stream: draft versions and quality ----------
+/** Result of the drafting quality gate (src/server/drafting/gate.ts). */
+export type DraftQuality = {
+  unique: boolean;
+  /** Highest shingle Jaccard similarity of the opening against recent sent openings, 0..1. */
+  similarity: number;
+  grounded: boolean;
+  clean: boolean;
+  cliches: string[];
+  words: number;
+  /** True when the gate asked the model for a second attempt. */
+  retried: boolean;
+  /** Plain-English reasons for anything that failed. */
+  reasons: string[];
+};
+
+/** Every generated (or hand-edited, before a regenerate) version of a draft. Regenerate never loses text. */
+export const draftVersions = pgTable(
+  "draft_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftId: uuid("draft_id")
+      .notNull()
+      .references(() => drafts.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    kind: text("kind").notNull().default("generated"), // generated | edited
+    channel: channel("channel").notNull().default("email"),
+    language: language("language").notNull().default("en"),
+    angle: text("angle"),
+    steer: text("steer"),
+    subject: text("subject"),
+    text: text("text").notNull(),
+    sources: jsonb("sources").$type<DraftSource[]>().notNull().default([]),
+    quality: jsonb("quality").$type<DraftQuality>(),
+    noteForSeller: text("note_for_seller"),
+    model: text("model"),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("draft_versions_draft_n_uq").on(t.draftId, t.n)],
+);

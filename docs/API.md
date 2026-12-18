@@ -27,7 +27,10 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | GET/POST | `/api/review` | Review tray: list, link to account, dismiss |
 | POST | `/api/slots` | `{ emails, from?, days, durationMin, timeZone, language }` → free slots with labels |
 | GET | `/api/directory?q` | Company directory search (stub) |
-| POST | `/api/drafts` | `{ contactId, channel, language?, steer?, slots? }` → grounded draft (stub AI) or 422 needs_research |
+| POST | `/api/drafts` | `{ contactId \| draftId, channel?, language?, angle?, steer?, slots? }` → `{ draft, version, versions, quality, noteForSeller }` (draftId = regenerate as a new version) or 422 needs_research |
+| GET | `/api/drafts` | Drafts studio: `{ needsReview, ready, sent }` (sent = last 7 days) |
+| GET/PATCH | `/api/drafts/:id` | Draft + versions; PATCH `{ subject?, text?, channel?, language?, angle?, ready?, status: "discarded"?, restoreVersionId? }` re-runs the quality gate on text edits |
+| POST | `/api/drafts/:id/sent` | `{ subject?, text?, followUp?: { date, reason? } }` → logs outbound interaction + fingerprint + account memory, optional key date. The human sends; GTMx only records |
 
 <!-- accounts stream -->
 | Method | Path | What |
