@@ -1,2 +1,102 @@
 @import "tailwindcss";
-/* Design tokens are owned by the front end thread; placeholder only. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/inter-tight";
+@import "../styles/motion.css";
+
+/*
+ * GTMx design tokens: neo-Swiss.
+ * White paper, near-black ink, greys for structure, one signal red that means "act now".
+ * No gradients, no shadows, no illustrations. Hierarchy by size and weight.
+ */
+@theme {
+  --font-display: "Inter Tight Variable", "Inter Tight", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* Colour */
+  --color-paper: #ffffff;
+  --color-hover: #fafaf8; /* row hover */
+  --color-wash: #f4f4f2; /* active nav, pressed */
+  --color-ink: #0a0a0a; /* primary text, strong rules */
+  --color-ink-2: #3d3d3d; /* secondary text */
+  --color-ink-3: #5c5c5c; /* metadata, AA on white */
+  --color-rule: #e6e6e6; /* 1px separators */
+  --color-line: #d6d6d6; /* input borders, quiet tags */
+  --color-bar-2: #5c5c5c; /* pipeline strip greys */
+  --color-bar-3: #a3a3a3;
+  --color-bar-4: #d6d6d6;
+  --color-signal: #e30613; /* act now, primary action. Nothing else. */
+  --color-signal-press: #b80510;
+
+  /* Type scale (size / line-height) */
+  --text-micro: 0.6875rem; /* 11 */
+  --text-micro--line-height: 1rem;
+  --text-micro--letter-spacing: 0.12em;
+  --text-small: 0.75rem; /* 12 */
+  --text-small--line-height: 1.1rem;
+  --text-body: 0.875rem; /* 14 */
+  --text-body--line-height: 1.45;
+  --text-title: 1.25rem; /* 20 */
+  --text-title--line-height: 1.6rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-headline: 2rem; /* 32 */
+  --text-headline--line-height: 2.25rem;
+  --text-headline--letter-spacing: -0.025em;
+  --text-stat: 2.75rem; /* 44 */
+  --text-stat--line-height: 1.05;
+  --text-stat--letter-spacing: -0.03em;
+  --text-display: 3.5rem; /* 56 */
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.035em;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-quick: 120ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+
+  /* Layout */
+  --spacing-rail: 14.5rem; /* desktop side rail */
+  --spacing-tabbar: 4rem; /* mobile bottom bar, excluding safe area */
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01"; /* Inter: single-storey a off, straight-sided digits */
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans text-body antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  /* Numbers line up everywhere: dates, counts, amounts. */
+  .tabular,
+  time,
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+@utility eyebrow {
+  /* Uppercase tracked label: dates, section heads, signals */
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
