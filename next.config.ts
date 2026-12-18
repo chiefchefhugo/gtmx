@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // deploy: never indexed, on every path.
+      { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] },
       // Everything except /addin/*: frame-ancestors 'none'. (A negative lookahead keeps the two rules from merging.)
       { source: "/((?!addin(?:/|$)).*)", headers: securityHeaders },
       { source: "/addin/:path*", headers: [...addinHeaders, { key: "Cache-Control", value: "no-store" }] },

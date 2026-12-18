@@ -20,17 +20,35 @@ No accounts or secrets are needed: the database is embedded PGlite, and Microsof
 (`GTMX_M365_MODE=stub`, `GTMX_AI_MODE=stub`). Set `DATABASE_URL` to use a real Postgres/Supabase instance.
 Stop `pnpm dev` before running `pnpm db:seed` (PGlite allows one process per data directory).
 
+## Deploy (private web link)
+
+Free Vercel (Hobby) + Neon Postgres, invented demo data, AI and Microsoft 365 in demo mode, locked by your passphrase,
+never indexed. **Step-by-step for non-developers: [`docs/DEPLOY.md`](docs/DEPLOY.md)** (import this repo in Vercel,
+paste three variables, add Neon from the Storage tab, redeploy).
+
+| Variable | Value |
+| --- | --- |
+| `GTMX_SECRET` | Any random string, 20+ characters (password manager). Required on hosted deploys. |
+| `GTMX_OWNER_PASSPHRASE` | Your sign-in sentence, 12+ characters. Applied once; can be removed afterwards. |
+| `GTMX_DEMO` | `1` seeds 600 invented accounts on the first build only (`GTMX_DEMO_ACCOUNTS` to change). |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Set by the Neon integration. Do not type them. |
+
+One-click alternative (copies the repo into a new GitHub repo and creates the Neon database in the same flow; the copy
+does not receive later updates from this repo):
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fchiefchefhugo%2Fgtmx%2Ftree%2Fmain&project-name=gtmx&repository-name=gtmx-app&env=GTMX_SECRET,GTMX_OWNER_PASSPHRASE,GTMX_DEMO&envDefaults=%7B%22GTMX_DEMO%22%3A%221%22%7D&envDescription=GTMX_SECRET%3A%20any%20random%20string%20of%2020%2B%20characters.%20GTMX_OWNER_PASSPHRASE%3A%20your%20sign-in%20sentence%2C%2012%2B%20characters.%20GTMX_DEMO%3D1%20adds%20invented%20demo%20data%20once.&envLink=https%3A%2F%2Fgithub.com%2Fchiefchefhugo%2Fgtmx%2Fblob%2Fmain%2Fdocs%2FDEPLOY.md&products=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
 ## Access and security (m365 stream)
 
 - **Sign-in gate.** Production builds (`pnpm build && pnpm start:local`) require sign-in: on first run you choose a
-  passphrase at `/signin`; sessions last 30 days from last use. `pnpm dev` and `pnpm test` run with the gate off.
+  passphrase at `/signin` (hosted deploys: from `GTMX_OWNER_PASSPHRASE` instead, no setup screen); sessions last 30 days from last use. `pnpm dev` and `pnpm test` run with the gate off.
   Force it either way with `GTMX_AUTH=on|off`. Public without sign-in: `/api/health`, `/signin`, the teammate
   request form `/r/[token]` and `/api/requests/[token]`, static assets.
 - **Run on a work computer** with `pnpm start:local` (listens on 127.0.0.1 only).
 - **Microsoft 365** stays off (`GTMX_M365_MODE=stub`) until IT registers the app. Then set `GTMX_M365_MODE=graph`,
   `GTMX_M365_TENANT_ID`, `GTMX_M365_CLIENT_ID` (and optionally `GTMX_M365_CLIENT_SECRET`) and connect in Settings.
   GTMx only reads; nothing is ever sent.
-- Tokens are encrypted with `GTMX_ENCRYPTION_KEY` or a generated `.data/gtmx.key`. Back up `.data/` as a whole.
+- Tokens are encrypted with `GTMX_ENCRYPTION_KEY`, a key derived from `GTMX_SECRET`, or a generated `.data/gtmx.key` (local only). Back up `.data/` as a whole.
 - Settings (`/settings`, avatar menu): profile, Microsoft 365, AI, data export / erase, passphrase, sign out everywhere.
 - For IT: [`docs/SECURITY.md`](docs/SECURITY.md) (threat model, Azure app registration, data flows).
 

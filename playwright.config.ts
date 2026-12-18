@@ -38,8 +38,9 @@ export default defineConfig({
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI && process.env.E2E_REUSE === "1",
     timeout: 120_000,
+    // deploy: E2E_DATABASE_URL runs the suite against real Postgres (the Vercel + Neon path) instead of PGlite.
     env: {
-      PGLITE_DIR: ".data/e2e",
+      ...(process.env.E2E_DATABASE_URL ? { DATABASE_URL: process.env.E2E_DATABASE_URL } : { PGLITE_DIR: ".data/e2e" }),
       GTMX_AUTH: "off",
       GTMX_AI_MODE: "stub",
       GTMX_M365_MODE: "stub",

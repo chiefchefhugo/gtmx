@@ -79,7 +79,10 @@ test("Draft: compose, regenerate, mark as sent, follow-up appears on Today", asy
   await expect(dialog).toBeVisible();
   await dialog.getByRole("radio", { name: "+3 days" }).click();
   await dialog.getByRole("button", { name: /^(Mark as sent|Log the call|Mark the LinkedIn note sent)$/ }).click();
-  await expect(page.getByText(/Follow-up on /).first()).toBeVisible();
+  // The dialog itself previews "Follow-up on ..."; wait until the save finished and it closed
+  // (with real Postgres the Today query can otherwise race the insert).
+  await expect(dialog).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByText(/Follow-up on .+\./).first()).toBeVisible();
 
   await page.goto("/");
   const due = page.locator("section", { has: page.getByRole("heading", { name: "Due back" }) });

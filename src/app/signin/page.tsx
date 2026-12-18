@@ -7,6 +7,7 @@ import { currentSession } from "@/server/auth/request";
 import { safeNext } from "@/server/auth/routes";
 import { oauthConfig } from "@/server/integrations/m365/oauth";
 import { SignInForm } from "./signin-form";
+import { isHosted } from "@/server/deploy/env";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (!authEnabled() && setUp) redirect(next);
   const microsoft = m365Mode() === "graph" && !!oauthConfig() && !!owner?.microsoftUserId;
   const err = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
+  // deploy: hosted deploys never offer first-run setup (the passphrase comes from GTMX_OWNER_PASSPHRASE).
+  const locked = !setUp && isHosted();
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[85rem] flex-col px-5 pt-6 pb-10 sm:px-8 lg:px-10 lg:pt-10">
@@ -50,12 +53,26 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           </h1>
           <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">
             {setUp
-              ? "Your accounts, notes and drafts stay on this machine. Sign in to continue."
-              : "Choose a passphrase. GTMx asks for it on every new device, and keeps you signed in for 30 days."}
+              ? isHosted()
+                ? "Your accounts, notes and drafts stay in your private database. Sign in to continue."
+                : "Your accounts, notes and drafts stay on this machine. Sign in to continue."
+              : locked
+                ? "Waiting for its owner passphrase."
+                : "Choose a passphrase. GTMx asks for it on every new device, and keeps you signed in for 30 days."}
           </p>
         </div>
         <div className="lg:col-span-5 lg:col-start-8">
-          <SignInForm mode={setUp ? "signin" : "setup"} next={next} microsoft={microsoft} initialError={err} />
+          {locked ? (
+            <div className="flex flex-col gap-3 border-t border-ink pt-5" role="status">
+              <p className="micro">Not configured yet</p>
+              <p className="text-[1rem] leading-relaxed text-ink-2">
+                This workspace has no owner passphrase. In Vercel, add <code>GTMX_OWNER_PASSPHRASE</code> under Settings, Environment
+                Variables, then redeploy. See docs/DEPLOY.md.
+              </p>
+            </div>
+          ) : (
+            <SignInForm mode={setUp ? "signin" : "setup"} next={next} microsoft={microsoft} initialError={err} />
+          )}
         </div>
       </div>
     </main>

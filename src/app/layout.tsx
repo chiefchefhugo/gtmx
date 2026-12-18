@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   applicationName: "GTMx",
   appleWebApp: { capable: true, title: "GTMx", statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // deploy: private workspace, never indexed (also robots.txt and the X-Robots-Tag header).
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   // quality stream: PNG touch icon for iOS home screen (SVG icons are ignored there).
   icons: { apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
 };

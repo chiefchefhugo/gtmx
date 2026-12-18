@@ -7,11 +7,14 @@ import { passphraseProblem } from "@/server/security/passphrase";
 import { tooMany } from "@/server/security/rate-limit";
 import { userAgent } from "@/server/auth/request";
 import { signinLimit, startSession } from "../_lib";
+import { isHosted } from "@/server/deploy/env";
 
 export const dynamic = "force-dynamic";
 
 /** First run only: set the owner passphrase and sign in. */
 export const POST = route(async (req) => {
+  // deploy: on a hosted deploy the passphrase comes from GTMX_OWNER_PASSPHRASE; nobody can claim the workspace here.
+  if (isHosted()) throw new HttpError(403, "Setup is turned off on this deploy. The owner passphrase is set from GTMX_OWNER_PASSPHRASE.");
   const rl = signinLimit(req);
   if (!rl.ok) return tooMany(rl);
   const db = await getDb();

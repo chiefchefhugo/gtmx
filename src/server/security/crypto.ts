@@ -3,7 +3,10 @@
  *
  * One 32-byte master key per installation:
  *   - GTMX_ENCRYPTION_KEY (64 hex chars or base64 of 32 bytes), or
- *   - a generated key file `.data/gtmx.key` (mode 0600), created on first use.
+ *   - GTMX_SECRET: any long random string (20+ characters, e.g. from a password manager), stretched to
+ *     32 bytes with HKDF-SHA256. This is the one secret a hosted deploy (Vercel) needs, or
+ *   - a generated key file `.data/gtmx.key` (mode 0600), created on first use (local installs only:
+ *     a hosted deploy has no writable disk and refuses to start without one of the two above).
  * Purpose keys (token encryption, session signing, OAuth state) are derived from it with HKDF,
  * so a leak of one derived key never exposes another.
  *
@@ -12,6 +15,7 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { isHosted, SECRET_MIN } from "../deploy/env";
 
 export type KeyPurpose = "tokens" | "session" | "oauth-state";
 
@@ -22,6 +26,13 @@ function parseKey(raw: string): Buffer {
   const buf = /^[0-9a-f]{64}$/i.test(s) ? Buffer.from(s, "hex") : Buffer.from(s, "base64");
   if (buf.length !== KEY_BYTES) throw new Error("GTMX_ENCRYPTION_KEY must be 32 bytes (64 hex characters or base64).");
   return buf;
+}
+
+/** GTMX_SECRET (any long random string) stretched to a 32-byte key. */
+export function keyFromSecret(secret: string): Buffer {
+  const s = secret.trim();
+  if (s.length < SECRET_MIN) throw new Error(`GTMX_SECRET must be at least ${SECRET_MIN} characters (a long random string from a password manager).`);
+  return Buffer.from(hkdfSync("sha256", Buffer.from(s, "utf8"), Buffer.from("gtmx-secret-salt"), "gtmx:master:v1", KEY_BYTES));
 }
 
 /** Path of the generated key file (beside the PGlite data directory). */
@@ -54,8 +65,13 @@ const g = globalThis as unknown as { __gtmxMasterKey?: Buffer };
 
 export function masterKey(): Buffer {
   if (!g.__gtmxMasterKey) {
-    const env = process.env.GTMX_ENCRYPTION_KEY;
-    g.__gtmxMasterKey = env ? parseKey(env) : loadOrCreateKeyFile(keyFilePath());
+    const env = process.env.GTMX_ENCRYPTION_KEY?.trim();
+    const secret = process.env.GTMX_SECRET?.trim();
+    if (env) g.__gtmxMasterKey = parseKey(env);
+    else if (secret) g.__gtmxMasterKey = keyFromSecret(secret);
+    else if (isHosted())
+      throw new Error("GTMX_SECRET is not set. Add it in Vercel (Settings, Environment Variables), then redeploy. See docs/DEPLOY.md.");
+    else g.__gtmxMasterKey = loadOrCreateKeyFile(keyFilePath());
   }
   return g.__gtmxMasterKey;
 }
