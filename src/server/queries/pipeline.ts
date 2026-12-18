@@ -1,20 +1,32 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { HttpError } from "../http";
 import { STAGES, type Opportunity, type Stage } from "@/lib/types";
 
-export type PipelineItem = Opportunity & { accountName: string; contactName: string | null };
+export type PipelineItem = Opportunity & {
+  accountName: string;
+  contactName: string | null;
+  contactTitle: string | null;
+  ownerName: string | null;
+};
 
-export async function getPipeline(db: Db): Promise<Record<Stage, PipelineItem[]>> {
+/** Flat list for the Pipeline board, optionally one stage. Ordered by meeting date, then last change. */
+export async function listOpportunities(db: Db, f: { stage?: Stage } = {}): Promise<PipelineItem[]> {
   const rows = await db
-    .select({ o: S.opportunities, accountName: S.accounts.name, contactName: S.contacts.fullName })
+    .select({ o: S.opportunities, accountName: S.accounts.name, contactName: S.contacts.fullName, contactTitle: S.contacts.title, ownerName: S.teammates.name })
     .from(S.opportunities)
     .innerJoin(S.accounts, eq(S.accounts.id, S.opportunities.accountId))
     .leftJoin(S.contacts, eq(S.contacts.id, S.opportunities.contactId))
-    .orderBy(asc(S.opportunities.meetingAt), desc(S.opportunities.updatedAt));
+    .leftJoin(S.teammates, eq(S.teammates.id, S.opportunities.ownerId))
+    .where(f.stage ? eq(S.opportunities.stage, f.stage) : undefined)
+    .orderBy(sql`${S.opportunities.meetingAt} asc nulls last`, desc(S.opportunities.updatedAt));
+  return rows.map((r) => ({ ...r.o, accountName: r.accountName, contactName: r.contactName, contactTitle: r.contactTitle, ownerName: r.ownerName }));
+}
+
+export async function getPipeline(db: Db): Promise<Record<Stage, PipelineItem[]>> {
   const out = Object.fromEntries(STAGES.map((s) => [s, [] as PipelineItem[]])) as Record<Stage, PipelineItem[]>;
-  for (const r of rows) out[r.o.stage].push({ ...r.o, accountName: r.accountName, contactName: r.contactName });
+  for (const r of await listOpportunities(db)) out[r.stage].push(r);
   return out;
 }
 

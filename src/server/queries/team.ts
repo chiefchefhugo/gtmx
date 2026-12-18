@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { HttpError } from "../http";
@@ -12,6 +12,29 @@ const newToken = () => randomBytes(24).toString("base64url");
 
 export async function listTeammates(db: Db) {
   return db.select().from(S.teammates).orderBy(desc(S.teammates.isMe), asc(S.teammates.name));
+}
+
+export type TeammateWithRequests = typeof S.teammates.$inferSelect & {
+  requests: (typeof S.tasks.$inferSelect & { accountName: string | null; contactName: string | null })[];
+};
+
+/** Every teammate (me first) with all their open request tasks, soonest due first. Tokens are left out. */
+export async function listTeamWithRequests(db: Db): Promise<TeammateWithRequests[]> {
+  const [team, reqs] = await Promise.all([
+    listTeammates(db),
+    db
+      .select({ t: S.tasks, accountName: S.accounts.name, contactName: S.contacts.fullName })
+      .from(S.tasks)
+      .leftJoin(S.accounts, eq(S.accounts.id, S.tasks.accountId))
+      .leftJoin(S.contacts, eq(S.contacts.id, S.tasks.contactId))
+      .where(and(eq(S.tasks.type, "request"), eq(S.tasks.status, "open")))
+      .orderBy(sql`${S.tasks.dueAt} asc nulls last`, asc(S.tasks.createdAt)),
+  ]);
+  return team.map((m) => ({
+    ...m,
+    requestLinkToken: null,
+    requests: reqs.filter((r) => r.t.fromTeammateId === m.id).map((r) => ({ ...r.t, accountName: r.accountName, contactName: r.contactName })),
+  }));
 }
 
 export type TeammateInput = {
