@@ -14,7 +14,8 @@ export async function listProducts(db: Db): Promise<Product[]> {
 
 export const getProduct = async (db: Db, id: string) => (await db.select().from(S.products).where(eq(S.products.id, id)))[0] ?? null;
 
-const values = (p: ProductInput) => ({ ...p, triggers: [] as string[] });
+/** Imports carry no driver links, so an import never clears the links set in the editor. */
+const values = ({ driverIds, ...p }: ProductInput) => ({ ...p, ...(driverIds ? { driverIds } : {}), triggers: [] as string[] });
 
 export async function createProduct(db: Db, p: ProductInput): Promise<Product> {
   // The first real product retires the placeholders.
@@ -67,13 +68,13 @@ export const EXAMPLES: ProductInput[] = [
     pricingNotes: null,
   },
   {
-    name: "Example: Mandate Readiness Check",
-    oneLiner: "Example only. A four-week review of where a group falls short of upcoming e-invoicing mandates.",
-    whoItFits: "Groups with entities in countries with new mandates",
+    name: "Example: Compliance Readiness Check",
+    oneLiner: "Example only. A four-week review of where a group falls short of an upcoming regulation deadline.",
+    whoItFits: "Groups with entities in countries where new rules take effect",
     industries: ["Retail", "Wholesale"],
     sizeBands: ["1000-4999", "5000+"],
     countries: ["DE", "FR", "PL"],
-    pains: ["Unclear mandate deadlines", "Entities in several countries"],
+    pains: ["Unclear regulation deadlines", "Entities in several countries"],
     proofPoints: ["Example: a fictional retail group found three unready entities in week two"],
     objections: [{ objection: "The timing is not right, next year", answer: "Example answer: the first deadline is fixed, and the review takes four weeks." }],
     links: [],

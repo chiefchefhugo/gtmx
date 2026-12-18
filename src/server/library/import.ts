@@ -14,6 +14,8 @@ export type ProductInput = {
   objections: { objection: string; answer: string }[];
   links: string[];
   pricingNotes: string | null;
+  /** Business drivers it answers (drivers.id). Set in the editor; imports leave it empty. */
+  driverIds?: string[];
 };
 
 export type ParseResult = { products: ProductInput[]; errors: { row: number; message: string }[] };
@@ -24,7 +26,7 @@ const FIELD: Record<string, keyof ProductInput | "ignore"> = {
   whoitfits: "whoItFits", "who it fits": "whoItFits", who_it_fits: "whoItFits", "who for": "whoItFits", "who it's for": "whoItFits", audience: "whoItFits",
   industries: "industries", industry: "industries", sectors: "industries",
   size: "sizeBands", sizes: "sizeBands", "company size": "sizeBands", size_bands: "sizeBands", sizebands: "sizeBands",
-  countries: "countries", country: "countries", mandates: "countries", markets: "countries",
+  countries: "countries", country: "countries", markets: "countries",
   pains: "pains", pain: "pains", "pains removed": "pains", problems: "pains",
   proof: "proofPoints", "proof points": "proofPoints", proof_points: "proofPoints", proofpoints: "proofPoints", outcomes: "proofPoints", results: "proofPoints",
   objections: "objections", objection: "objections", faq: "objections",
@@ -148,4 +150,4 @@ export function parseProducts(text: string): ParseResult {
 
 export const CSV_TEMPLATE =
   "name,one_liner,industries,sizes,countries,pains,proof_points,objections,links\r\n" +
-  '"Example product","One sentence on what it does.","Logistics;Retail","250-999;1000-4999","DE;FR","Manual AP keying;Late mandate readiness","Finnish logistics group cut AP keying 70%","Too expensive => Pays back in 9 months","https://example.com"\r\n';
+  '"Example product","One sentence on what it does.","Logistics;Retail","250-999;1000-4999","DE;FR","Manual AP keying;Late compliance readiness","Finnish logistics group cut AP keying 70%","Too expensive => Pays back in 9 months","https://example.com"\r\n';

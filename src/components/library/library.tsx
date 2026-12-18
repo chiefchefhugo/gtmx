@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { badObjectionLines, completeness, EMPTY, fromForm, SIZE_BANDS, toForm, type FormState, type ProductDTO } from "./form";
+import { badObjectionLines, completeness, driverChips, EMPTY, fromForm, SIZE_BANDS, toForm, type DriverOption, type FormState, type ProductDTO } from "./form";
 import { ImportPanel } from "./import-panel";
 
 const input =
@@ -22,7 +22,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 /** Product library: list on the left, editor on the right. Keyboard first: n new, j/k move, e edit, i import, Cmd+S save, Esc close. */
-export function Library({ initial }: { initial: ProductDTO[] }) {
+export function Library({ initial, drivers = [] }: { initial: ProductDTO[]; drivers?: DriverOption[] }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [sel, setSel] = useState<string | "new" | null>(null);
@@ -106,6 +106,7 @@ export function Library({ initial }: { initial: ProductDTO[] }) {
   });
 
   const bad = useMemo(() => badObjectionLines(form.objections), [form.objections]);
+  const chips = useMemo(() => driverChips(drivers), [drivers]);
   const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const showEditor = sel !== null;
 
@@ -171,7 +172,7 @@ export function Library({ initial }: { initial: ProductDTO[] }) {
           <div className="hidden flex-col gap-3 border-t border-ink pt-4 text-ink-2 lg:flex">
             <span className="micro">How this works</span>
             <p className="max-w-md">
-              Every draft is matched to one or two of these products by industry, company size, countries against mandates, and the pains in your notes. The better described, the sharper the draft.
+              Every draft is matched to one or two of these products by industry, company size, the business drivers it answers, and the pains in your notes. The better described, the sharper the draft.
             </p>
             <p className="micro tabular">N new · J/K move · E edit · I import · ⌘S save · Esc close</p>
           </div>
@@ -214,9 +215,38 @@ export function Library({ initial }: { initial: ProductDTO[] }) {
                   })}
                 </div>
               </div>
-              <Field label="Countries and mandates it solves" hint="Two-letter codes: FI, DE, FR. A mandate in these countries raises the fit.">
+              <Field label="Countries it works in" hint="Two-letter codes: FI, DE, FR. A business driver in these countries raises the fit.">
                 <input className={one} value={form.countries} onChange={set("countries")} />
               </Field>
+              <div className="flex flex-col gap-1.5">
+                <span className="micro">Drivers it answers</span>
+                {chips.length === 0 ? (
+                  <span className="text-small text-ink-3">
+                    No business drivers yet. <a href="/settings/drivers" className="font-semibold text-ink underline decoration-rule underline-offset-4">Add them in Settings</a>.
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Drivers it answers">
+                    {chips.map((c) => {
+                      const on = c.ids.some((id) => form.driverIds.includes(id));
+                      return (
+                        <button
+                          key={c.name}
+                          type="button"
+                          aria-pressed={on}
+                          title={c.label}
+                          onClick={() =>
+                            setForm((f) => ({ ...f, driverIds: on ? f.driverIds.filter((x) => !c.ids.includes(x)) : [...new Set([...f.driverIds, ...c.ids])] }))
+                          }
+                          className={`min-h-11 border px-3 text-left text-small font-semibold transition-colors duration-(--duration-quick) ${on ? "border-ink bg-ink text-paper" : "border-line text-ink-2 hover:text-ink"}`}
+                        >
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <span className="text-small text-ink-3">An account where a picked driver applies ranks this product first.</span>
+              </div>
               <Field label="Who it fits, in words" hint="Optional. Titles, situations.">
                 <input className={one} value={form.whoItFits} onChange={set("whoItFits")} />
               </Field>

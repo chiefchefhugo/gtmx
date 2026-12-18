@@ -1,8 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, notInArray } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
-import { MANDATES } from "../mandates/data";
-import { nextPhase } from "../mandates/next";
+import { getAccountDrivers, nextDated } from "../drivers/account";
 import { getAccountStageHistory, type AccountStageChange } from "../queries/stageHistory";
 import type { Channel, Language, Stage } from "@/lib/types";
 
@@ -19,7 +18,10 @@ export type PreCallBrief = {
     othersCount: number;
   } | null;
   whyNow: {
-    mandate: { country: string; countryName: string; label: string; date: string; daysAway: number; confirmed: boolean } | null;
+    /** The nearest dated business driver that applies to the account. */
+    driver: { id: string; name: string; label: string; phase: string | null; date: string; daysAway: number; confirmed: boolean } | null;
+    /** Other upcoming or ongoing drivers, one line each. */
+    otherDrivers: string[];
     triggers: { title: string; date: string | null; country: string | null }[];
     keyDates: { date: string; reason: string }[];
   };
@@ -51,7 +53,7 @@ export function suggestOpener(p: {
   language: Language | null;
   agreedNextStep: string | null;
   keyDate: { date: string; reason: string } | null;
-  mandate: PreCallBrief["whyNow"]["mandate"];
+  driver: PreCallBrief["whyNow"]["driver"];
   countries: string[];
 }): string {
   const fi = p.language === "fi";
@@ -63,14 +65,13 @@ export function suggestOpener(p: {
     const when = dayMonth.format(new Date(`${p.keyDate.date}T00:00:00Z`));
     return fi ? `${hi}pyysit minua palaamaan asiaan noin ${when}. Onko nyt hyvä hetki?` : `${hi}you asked me to come back around ${when}. Is now a good moment?`;
   }
-  if (p.mandate && p.mandate.daysAway <= 500) {
-    const when = monthYear.format(new Date(`${p.mandate.date}T00:00:00Z`));
-    return fi
-      ? `${hi}${p.mandate.countryName}: ${p.mandate.label} (${when}). Miten ${p.accountName} on valmistautunut?`
-      : `${hi}${p.mandate.countryName}'s e-invoicing step "${p.mandate.label}" lands in ${when}. How is ${p.accountName} preparing?`;
+  if (p.driver && p.driver.daysAway <= 500) {
+    const when = monthYear.format(new Date(`${p.driver.date}T00:00:00Z`));
+    const what = p.driver.phase ? `${p.driver.name} (${p.driver.phase})` : p.driver.name;
+    return fi ? `${hi}${what}, ${when}. Miten ${p.accountName} on valmistautunut?` : `${hi}${what} lands in ${when}. How is ${p.accountName} preparing?`;
   }
-  const where = p.countries.length > 1 ? `across ${p.countries.slice(0, 3).join(", ")}` : "in your markets";
-  return fi ? `${hi}miten ${p.accountName} hoitaa verkkolaskutuksen tällä hetkellä?` : `${hi}how is ${p.accountName} handling e-invoicing ${where} today?`;
+  const where = p.countries.length > 1 ? ` across ${p.countries.slice(0, 3).join(", ")}` : "";
+  return fi ? `${hi}mikä on ${p.accountName}:n tärkein painopiste tällä hetkellä?` : `${hi}what is top of the list for ${p.accountName}${where} this quarter?`;
 }
 
 /**
@@ -116,19 +117,14 @@ export async function getPreCallBrief(db: Db, accountId: string, opts: { contact
   const chosen = contacts.find((c) => c.id === opts.contactId) ?? contacts.find((c) => c.id === opp?.contactId) ?? ranked[0] ?? null;
 
   const countries = [...new Set([acc.hqCountry, ...locations.map((l) => l.country)].filter((c): c is string => !!c).map((c) => c.toUpperCase()))];
-  let mandate: PreCallBrief["whyNow"]["mandate"] = null;
-  for (const m of MANDATES) {
-    if (!countries.includes(m.code)) continue;
-    const p = nextPhase(m, now);
-    if (!p) continue;
-    const daysAway = Math.round((Date.parse(`${p.date}T00:00:00Z`) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / DAY);
-    if (!mandate || p.date < mandate.date) mandate = { country: m.code, countryName: m.name, label: p.label, date: p.date, daysAway, confirmed: p.confirmed };
-  }
-
-  const today = now.toISOString().slice(0, 10);
-  const trig = countries.length
-    ? await db.select().from(S.triggers).where(and(inArray(S.triggers.country, countries), gte(S.triggers.date, today))).orderBy(asc(S.triggers.date)).limit(3)
-    : [];
+  const all = await getAccountDrivers(db, accountId, { now });
+  const dated = nextDated(all);
+  const d0 = dated[0];
+  const driver: PreCallBrief["whyNow"]["driver"] = d0
+    ? { id: d0.id, name: d0.name, label: d0.label, phase: d0.phase, date: d0.date!, daysAway: d0.daysTo!, confirmed: d0.confidence === "confirmed" }
+    : null;
+  const otherDrivers = all.filter((x) => x.kind === "driver" && x.id !== d0?.id && (x.daysTo === null || dated.includes(x))).slice(0, 3).map((x) => x.whyNow);
+  const trig = all.filter((x) => x.kind === "trigger").slice(0, 3);
 
   const open: string[] = [];
   for (const o of objections) if (o.type && !open.length) open.push(`Objection: ${o.type}${o.summary ? ` (${o.summary})` : ""}`);
@@ -138,14 +134,13 @@ export async function getPreCallBrief(db: Db, accountId: string, opts: { contact
   }
 
   const nearKey = keyDates.find((k) => k.date <= new Date(now.getTime() + 21 * DAY).toISOString().slice(0, 10)) ?? null;
-  const whyMandate = mandate;
   const opener = suggestOpener({
     firstName: chosen?.firstName ?? chosen?.fullName.split(" ")[0] ?? null,
     accountName: acc.name,
     language: chosen?.language ?? null,
     agreedNextStep: opp?.nextStep ?? voiceTasks[0]?.title ?? null,
     keyDate: nearKey ? { date: nearKey.date, reason: nearKey.reason } : null,
-    mandate: whyMandate,
+    driver,
     countries,
   });
 
@@ -164,8 +159,9 @@ export async function getPreCallBrief(db: Db, accountId: string, opts: { contact
         }
       : null,
     whyNow: {
-      mandate,
-      triggers: trig.map((t) => ({ title: t.title, date: t.date, country: t.country })),
+      driver,
+      otherDrivers,
+      triggers: trig.map((t) => ({ title: t.name, date: t.date, country: t.countries[0] ?? null })),
       keyDates: keyDates.slice(0, 3).map((k) => ({ date: k.date, reason: k.reason })),
     },
     touches: touches.map((t) => ({

@@ -72,7 +72,7 @@ export const today: TodayData = {
     {
       id: "s1",
       accountId: "tammi-industrial",
-      signal: "Mandate",
+      signal: "Driver",
       org: "Tammi Industrial",
       who: "Laura Niemi, Head of AP",
       why: "German subsidiary must issue e-invoices from 2027. No contact in 5 months.",

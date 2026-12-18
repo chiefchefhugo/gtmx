@@ -20,9 +20,9 @@ function host(url: string) {
   }
 }
 
-/** Left edge of the Letter: who, which deadline, what happened, what we know (with sources). */
+/** Left edge of the Letter: who, why now (business drivers), what happened, what we know (with sources). */
 export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
-  const m = ctx.mandates[0];
+  const m = ctx.drivers[0];
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-1">
@@ -39,17 +39,16 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
 
       {m && (
         <section className="flex flex-col gap-1.5 border-t border-ink pt-3">
-          <span className="micro">Mandate</span>
+          <span className="micro">Why now · {m.label}</span>
           <span className="font-display text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] tabular">
-            {m.countryName} · {long.format(new Date(m.date))}
+            {m.name}
+            {m.date && <span className="block text-[1.0625rem]">{long.format(new Date(m.date))}</span>}
           </span>
           <span className="text-small text-ink-2">
-            {m.title.replace(/^[^:]+:\s*/, "")}. {m.entityName ? `${m.entityName}, ` : ""}
-            {until(m.date)}.
+            {[m.phase, m.entityName, m.date ? (m.kind === "trigger" && m.daysTo !== null && m.daysTo < 0 ? `${-m.daysTo} days ago` : until(m.date)) : "Ongoing"].filter(Boolean).join(". ")}.
+            {!m.confirmed && <span className="text-ink-3"> To confirm.</span>}
           </span>
-          {ctx.mandates.length > 1 && (
-            <span className="text-small text-ink-3">Also {ctx.mandates.slice(1).map((x) => `${x.countryName} ${long.format(new Date(x.date))}`).join(", ")}</span>
-          )}
+          {ctx.drivers.length > 1 && <span className="text-small text-ink-3">Also {ctx.drivers.slice(1, 4).map((x) => x.whyNow).join("; ")}</span>}
         </section>
       )}
 
@@ -95,7 +94,7 @@ export function ContextPanel({ ctx }: { ctx: ComposeContext }) {
       <section className="flex flex-col border-t border-ink pt-3">
         <span className="micro pb-1">What we know</span>
         {ctx.facts.length === 0 ? (
-          <span className="py-2 text-small text-ink-3">No stored facts yet. Drafts lean on the mandate data only.</span>
+          <span className="py-2 text-small text-ink-3">No stored facts yet. Drafts lean on the business drivers only.</span>
         ) : (
           <ul>
             {ctx.facts.map((f) => (

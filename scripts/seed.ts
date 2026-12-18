@@ -3,6 +3,8 @@ import { createDb } from "../src/server/db/create";
 import * as S from "../src/server/db/schema";
 import { generateSeed } from "./seed-data";
 import { ALL_TABLES } from "./reset";
+import { ensureDefaultDrivers, installPreset } from "../src/server/drivers/store";
+import { DEFAULT_PRESET } from "../src/server/drivers/presets";
 
 async function insertChunks<T>(label: string, rows: T[], fn: (chunk: T[]) => Promise<unknown>) {
   for (let i = 0; i < rows.length; i += 500) await fn(rows.slice(i, i + 500));
@@ -30,9 +32,12 @@ async function main() {
 
   await insertChunks("teammates", d.teammates, (r) => db.insert(S.teammates).values(r));
   await insertChunks("products", d.products, (r) => db.insert(S.products).values(r));
-  await insertChunks("triggers", d.triggers, (r) => db.insert(S.triggers).values(r));
   await insertChunks("accounts", d.accounts, (r) => db.insert(S.accounts).values(r));
   await insertChunks("account_locations", d.accountLocations, (r) => db.insert(S.accountLocations).values(r));
+  await insertChunks("triggers", d.triggers, (r) => db.insert(S.triggers).values(r));
+  const preset = await installPreset(db, DEFAULT_PRESET);
+  await ensureDefaultDrivers(db);
+  console.log(`  installed ${preset.added} business drivers (preset ${DEFAULT_PRESET})`);
   await insertChunks("contacts", d.contacts, (r) => db.insert(S.contacts).values(r));
   await insertChunks("interactions", d.interactions, (r) => db.insert(S.interactions).values(r));
   await insertChunks("interaction_contacts", d.interactionContacts, (r) => db.insert(S.interactionContacts).values(r));

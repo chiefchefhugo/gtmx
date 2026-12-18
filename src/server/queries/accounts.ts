@@ -2,15 +2,19 @@ import { and, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { nameKey } from "../lib/normalize";
+import { scopeSql } from "../drivers/scope";
 import type { AccountDetail, AccountListItem, Page, TimelineItem } from "@/lib/types";
 
 export type AccountFilter = {
   q?: string;
   country?: string; // matches HQ or any location
+  /** Accounts a business driver applies to (its countries, industries and size bands). */
+  driverId?: string;
   ownerId?: string;
   status?: AccountListItem["status"];
   starred?: boolean;
-  sort?: "name" | "recent" | "mandate";
+  /** "driver" sorts by driver exposure (accounts.mandate_score). */
+  sort?: "name" | "recent" | "driver";
   cursor?: string | null;
   limit?: number;
 };
@@ -49,6 +53,7 @@ export async function listAccounts(db: Db, f: AccountFilter = {}): Promise<Page<
       )!,
     );
   }
+  if (f.driverId) where.push(sql`exists (select 1 from ${S.drivers} where ${S.drivers.id} = ${f.driverId} and ${scopeSql()})`);
   if (f.ownerId) where.push(eq(S.accounts.ownerId, f.ownerId));
   if (f.status) where.push(eq(S.accounts.status, f.status));
   if (f.starred) where.push(eq(S.accounts.starred, true));
@@ -57,13 +62,13 @@ export async function listAccounts(db: Db, f: AccountFilter = {}): Promise<Page<
   const key =
     sort === "recent"
       ? sql`coalesce(${S.accounts.lastTouchAt}, 'epoch'::timestamptz)`
-      : sort === "mandate"
+      : sort === "driver"
         ? sql`coalesce(${S.accounts.mandateScore}, -1)`
         : sql`${S.accounts.nameKey}`;
   const descending = sort !== "name";
   const cur = f.cursor ? dec(f.cursor) : null;
   if (cur) {
-    const v = sort === "recent" ? sql`${cur.v}::timestamptz` : sort === "mandate" ? sql`${cur.v}::real` : sql`${cur.v}`;
+    const v = sort === "recent" ? sql`${cur.v}::timestamptz` : sort === "driver" ? sql`${cur.v}::real` : sql`${cur.v}`;
     where.push(
       descending
         ? sql`(${key}, ${S.accounts.id}) < (${v}, ${cur.id}::uuid)`

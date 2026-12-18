@@ -38,7 +38,19 @@ export const language = pgEnum("language", ["en", "fi", "sv", "other"]);
 export const channel = pgEnum("channel", ["email", "linkedin", "call", "meeting", "note"]);
 export const direction = pgEnum("direction", ["outbound", "inbound", "internal"]);
 export const keyDateStatus = pgEnum("key_date_status", ["open", "done", "dismissed"]);
+/** "mandate" is a legacy value kept for old rows; generic, dated events now live in `drivers`. */
 export const triggerType = pgEnum("trigger_type", ["mandate", "news", "job_change", "funding", "other"]);
+export const driverCategory = pgEnum("driver_category", [
+  "regulation",
+  "funding",
+  "leadership_change",
+  "expansion",
+  "tech_change",
+  "event",
+  "seasonal",
+  "other",
+]);
+export const driverConfidence = pgEnum("driver_confidence", ["confirmed", "to_confirm"]);
 export const campaignStatus = pgEnum("campaign_status", ["draft", "active", "paused", "done"]);
 export const draftStatus = pgEnum("draft_status", ["draft", "sent", "discarded"]);
 export const taskType = pgEnum("task_type", ["follow_up", "call", "research", "request", "other"]);
@@ -98,7 +110,7 @@ export const accounts = pgTable(
     /** Parent group LEI from GLEIF level 2; links accounts in the same company group for recall. */
     parentLei: text("parent_lei"),
     starred: boolean("starred").notNull().default(false),
-    /** 0..1, computed from subsidiary countries against the mandate table. */
+    /** 0..1 driver exposure (legacy column name): subsidiary countries against country-scoped business drivers. */
     mandateScore: real("mandate_score"),
     /** 0..1, industry/size/country match to the seller's best customers. */
     fitScore: real("fit_score"),
@@ -125,7 +137,7 @@ export const accounts = pgTable(
   ],
 );
 
-/** Where an account operates. Drives mandate and country campaigns. */
+/** Where an account operates. Drives country-scoped business drivers and campaigns. */
 export const accountLocations = pgTable(
   "account_locations",
   {
@@ -354,16 +366,24 @@ export const products = pgTable("products", {
   links: text("links").array().notNull().default(sql`'{}'::text[]`),
   /** Seeded placeholder, marked "Example — replace with yours". */
   isExample: boolean("is_example").notNull().default(false),
+  /** Business drivers this product answers (drivers.id). A matching driver raises the fit. */
+  driverIds: uuid("driver_ids").array().notNull().default(sql`'{}'::uuid[]`),
   // --- end stream: library ---
   createdAt: created(),
   updatedAt: updated(),
 });
 
+/**
+ * Account-specific (or country-wide) events: news, a job change, a funding round.
+ * Generic events that apply to many accounts live in `drivers`.
+ */
 export const triggers = pgTable(
   "triggers",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     type: triggerType("type").notNull(),
+    /** The account it concerns; null for a country-wide event (matched through account_locations). */
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
     country: text("country"),
     date: date("date"),
     title: text("title").notNull(),
@@ -371,7 +391,40 @@ export const triggers = pgTable(
     sourceUrl: text("source_url"),
     createdAt: created(),
   },
-  (t) => [index("triggers_country_date_idx").on(t.country, t.date)],
+  (t) => [index("triggers_country_date_idx").on(t.country, t.date), index("triggers_account_idx").on(t.accountId)],
+);
+
+/**
+ * Business drivers: dated or ongoing events that make an account more likely to buy
+ * (a regulation deadline, a funding wave, a trade fair, budget season). Scope says which
+ * accounts they apply to; an empty list means any. Presets (e.g. EU e-invoicing mandates)
+ * install rows with `preset_key` set so they can be removed together.
+ */
+export const drivers = pgTable(
+  "drivers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    category: driverCategory("category").notNull().default("other"),
+    /** Free-text label that replaces the category name in the UI, e.g. "Trade fair". */
+    categoryLabel: text("category_label"),
+    description: text("description"),
+    countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+    industries: text("industries").array().notNull().default(sql`'{}'::text[]`),
+    sizeBands: text("size_bands").array().notNull().default(sql`'{}'::text[]`),
+    /** Null for an ongoing driver. */
+    date: date("date"),
+    /** Phase or notes, e.g. "Issue: turnover above EUR 800,000". */
+    phase: text("phase"),
+    sourceUrl: text("source_url"),
+    lastChecked: date("last_checked"),
+    confidence: driverConfidence("confidence").notNull().default("confirmed"),
+    presetKey: text("preset_key"),
+    active: boolean("active").notNull().default(true),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("drivers_date_idx").on(t.date), index("drivers_preset_idx").on(t.presetKey)],
 );
 
 export type AudienceFilter = {

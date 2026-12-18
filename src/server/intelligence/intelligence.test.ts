@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
+import { installPreset } from "../drivers/store";
 import { createDb, type Db } from "../db/create";
 import * as S from "../db/schema";
 import { getAi } from "../integrations/ai";
@@ -190,6 +191,7 @@ describe("research brief", () => {
 
   it("stores PRH and GLEIF facts with source URL and date, writes a credited brief, suggests locations", async () => {
     const { fetch, urls } = fixtureFetch();
+    await installPreset(db, "eu-einvoicing");
     const r = await runResearch(db, accountId, { fetch, ai: getAi(db, { provider: stubAi }), now: REF });
     expect(urls.every((u) => !u.includes("linkedin"))).toBe(true);
     expect(r.status).toBe("ok");
@@ -203,11 +205,11 @@ describe("research brief", () => {
     expect(claims).toContain("Manufacture of other general-purpose machinery");
     expect(claims).toContain("Helsinki");
     expect(claims).toContain("3 directly consolidated subsidiaries in 3 countries: DE, PL, SE");
-    expect(claims).toContain("mandate countries: DE, PL");
+    expect(claims).toContain("business drivers apply: DE (Germany e-invoicing), PL (Poland KSeF)");
 
     expect(r.locationSuggestions.map((l) => l.country)).toEqual(["DE", "PL", "SE"]);
     expect(r.brief.text).toContain(PRH_CREDIT);
-    expect(r.brief.pitchAngle).toMatch(/^Mandate exposure/);
+    expect(r.brief.pitchAngle).toMatch(/^Why now/);
     const [b] = await db.select().from(S.researchBriefs).where(eq(S.researchBriefs.id, r.briefId));
     expect(b.citations.some((c) => c.title.includes("CC BY 4.0"))).toBe(true);
     expect(b.staleAfter!.getTime()).toBeGreaterThan(REF.getTime());

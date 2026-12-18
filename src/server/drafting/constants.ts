@@ -15,14 +15,15 @@ export const LINKEDIN_LIMIT = 300;
 
 export const ANGLES: { id: string; label: string; hint: string }[] = [
   { id: "auto", label: "Best fit", hint: "Let GTMx choose" },
-  { id: "mandate", label: "Mandate deadline", hint: "Country deadline first" },
+  { id: "driver", label: "Why now / key event", hint: "Lead with the business driver" },
   { id: "peer_proof", label: "Peer proof", hint: "What similar firms did" },
   { id: "ap_pain", label: "AP effort", hint: "Manual invoice work" },
   { id: "erp", label: "ERP change", hint: "Ride the ERP project" },
   { id: "follow_up", label: "Follow-up", hint: "Build on last touch" },
 ];
 
-export const angleLabel = (id: string | null | undefined) => ANGLES.find((a) => a.id === id)?.label ?? (id ? id.replace(/_/g, " ") : "Best fit");
+/** "mandate" is the old id of the driver angle, kept so earlier drafts still read right. */
+export const angleLabel = (id: string | null | undefined) => ANGLES.find((a) => a.id === (id === "mandate" ? "driver" : id))?.label ?? (id ? id.replace(/_/g, " ") : "Best fit");
 
 /** Default similarity threshold for the "unique opening" gate (shingle Jaccard). Override with GTMX_DRAFT_SIMILARITY. */
 export const DEFAULT_SIMILARITY_THRESHOLD = 0.45;

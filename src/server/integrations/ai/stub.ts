@@ -64,7 +64,7 @@ export const stubAi: AiProvider = {
 
 // ---------- stub drafter (drafts stream) ----------
 // Deterministic but varied, so the compose screen can be demoed offline: it uses
-// the contact's name, the account's facts, mandates, products, slots and steer,
+// the contact's name, the account's facts, business drivers, products, slots and steer,
 // rotates openings on every regenerate and avoids openings it is told to avoid.
 
 const COUNTRY_EN: Record<string, string> = { DE: "Germany", PL: "Poland", FR: "France", BE: "Belgium", HR: "Croatia", LV: "Latvia", SE: "Sweden", EE: "Estonia", NL: "the Netherlands", FI: "Finland", GB: "the UK", US: "the US", ES: "Spain", IT: "Italy", LT: "Lithuania", GR: "Greece", NO: "Norway", DK: "Denmark" };
@@ -83,7 +83,7 @@ function pickFact(input: DraftInput, angle: string) {
   const f = input.facts;
   const by = (re: RegExp) => f.find((x) => re.test(x.claim));
   let pick = f[(input.variation ?? 0) % f.length];
-  if (angle === "mandate") pick = by(/mandate|applies from|takes effect/i) ?? f[0];
+  if (angle === "driver") pick = by(/applies from|takes effect|under way|lands on/i) ?? f[0];
   else if (angle === "erp") pick = by(/ERP|SAP|Dynamics|Oracle|Visma|IFS|Infor/) ?? f[0];
   else if (angle === "ap_pain") pick = by(/automation|invoice|finance/i) ?? f[0];
   // Quality-gate retry: lead with a different fact so the opening really changes.
@@ -97,8 +97,8 @@ function stubDraft(input: DraftInput): DraftOutput {
   const first = input.contactName.split(" ")[0];
   const acc = input.accountName ?? "your team";
   const sender = input.senderName ?? "Hugo";
-  const mandate = input.mandates?.[0];
-  const angle = input.angle ?? (mandate ? "mandate" : input.pastInteractions?.length ? "follow_up" : "peer_proof");
+  const driver = input.drivers?.[0];
+  const angle = input.angle ?? (driver ? "driver" : input.pastInteractions?.length ? "follow_up" : "peer_proof");
   const fact = pickFact(input, angle);
   const fs = factSentence(fact.claim, acc);
   const product = input.products[0];
@@ -115,7 +115,7 @@ function stubDraft(input: DraftInput): DraftOutput {
     `${fs}, which is why ${acc} is on my list this week.`,
   ];
   const openingsFi = [
-    mandate ? `${acc} toimii maassa ${mandate.countryName}, jossa verkkolaskuvelvoite alkaa ${new Date(mandate.date).toLocaleDateString("fi-FI")}.` : `Huomasin yhtiöstä ${acc} seuraavaa: ${fs}.`,
+    driver?.date ? `Kirjoitan, koska ${driver.name} alkaa ${new Date(driver.date).toLocaleDateString("fi-FI")}${driver.countryName ? ` (${driver.countryName})` : ""}.` : `Huomasin yhtiöstä ${acc} seuraavaa: ${fs}.`,
     `Kirjoitan yhdestä konkreettisesta syystä: ${fs}.`,
     `${first}, taustaksi lyhyesti: ${fs}.`,
   ];
@@ -125,10 +125,10 @@ function stubDraft(input: DraftInput): DraftOutput {
   const open = pool[idx];
 
   const whyNow: Record<string, [string, string]> = {
-    mandate: ["ERP changes and testing for a mandate usually take 9 to 12 months, so the groups that go live calmly start about now.", "ERP-muutokset ja testaus vievät yleensä 9-12 kuukautta, joten nyt on hyvä hetki aloittaa."],
+    driver: ["A change like this usually takes months to prepare for, so the teams that land it calmly start about now.", "Tällaiseen muutokseen valmistautuminen vie yleensä kuukausia, joten nyt on hyvä hetki aloittaa."],
     peer_proof: [proof ? `Similar groups saw this: ${lowerFirst(stripDot(proof))}.` : "Groups in a similar position have moved without touching their ERP core.", proof ? `Vastaavissa konserneissa: ${lowerFirst(stripDot(proof))}.` : "Vastaavat konsernit ovat siirtyneet ilman ERP-muutoksia."],
     ap_pain: ["For most finance teams that still means a share of invoices keyed and matched by hand.", "Useimmissa talousosastoissa osa laskuista käsitellään yhä käsin."],
-    erp: ["An ERP change is the cheapest moment to settle e-invoicing and tax rules as well.", "ERP-muutos on edullisin hetki ratkaista myös verkkolaskutus."],
+    erp: ["An ERP change is the cheapest moment to fix the processes around it as well.", "ERP-muutos on edullisin hetki korjata myös sen ympärillä olevat prosessit."],
     follow_up: [past ? `It builds on our last exchange on ${past.date}: ${lowerFirst(stripDot(past.summary))}.` : "It builds on our last exchange.", past ? `Jatkoa viestiimme ${past.date}.` : "Jatkoa aiempaan viestiimme."],
   };
   const second = (whyNow[angle] ?? whyNow.peer_proof)[fi ? 1 : 0];
@@ -141,10 +141,9 @@ function stubDraft(input: DraftInput): DraftOutput {
   const ctasFi = slots.length ? [`Sopisiko ${slots.slice(0, 2).join(" tai ")} 20 minuutin keskusteluun?`] : ["Sopisiko lyhyt puhelu ensi viikolla?", "Onko aihe teillä ensi vuoden listalla?"];
   const cta = (fi ? ctasFi : ctasEn)[v % (fi ? ctasFi : ctasEn).length];
 
-  const country = mandate ? (fi ? mandate.countryName : COUNTRY_EN[mandate.country] ?? mandate.countryName) : null;
   const subject = fi
-    ? country ? `${acc}: verkkolaskuvelvoite, ${country}` : `${acc} ja verkkolaskutus`
-    : [country ? `${country} e-invoicing deadline and ${acc}` : `${acc} and e-invoicing`, `${acc}: ${angle === "erp" ? "ERP and e-invoicing" : angle === "ap_pain" ? "invoice handling" : "a specific idea"}`][v % 2];
+    ? driver ? `${acc}: ${driver.name}` : `${acc}: yksi ajatus`
+    : [driver ? `${driver.name} and ${acc}` : `${acc}: one idea`, `${acc}: ${angle === "erp" ? "the ERP change" : angle === "ap_pain" ? "invoice handling" : "a specific idea"}`][v % 2];
 
   let body: string;
   if (input.channel === "linkedin") {

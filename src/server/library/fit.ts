@@ -2,7 +2,8 @@
  * Product fit scoring: which product from the library suits which account, and why.
  * Pure functions (no db) plus one loader. Used by drafting/assemble.ts and the account dossier.
  */
-import { and, asc, desc, eq, gt, gte, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { getAccountDrivers } from "../drivers/account";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 
@@ -15,8 +16,8 @@ export type FitAccount = {
   hqCountry?: string | null;
   /** Countries the account operates in (HQ plus entities). */
   countries: string[];
-  /** Countries with an upcoming mandate that the account operates in. */
-  mandateCountries: string[];
+  /** Business drivers (upcoming or ongoing) that apply to the account. */
+  drivers: { id: string; name: string; countries: string[] }[];
   /** Account facts and memory entries: where known pains show up. */
   texts: string[];
   angle?: string;
@@ -71,10 +72,15 @@ export function scoreProduct(p: ProductRow, a: FitAccount): Fit {
   let score = 0;
   const reasons: string[] = [];
 
-  const mandate = p.countries.filter((c) => a.mandateCountries.includes(c));
-  if (mandate.length) {
-    score += 3 * Math.min(mandate.length, 2);
-    reasons.push(`a mandate applies in ${mandate.join(", ")}, where it works`);
+  const answered = a.drivers.filter((d) => (p.driverIds ?? []).includes(d.id));
+  const driverCountries = new Set(a.drivers.flatMap((d) => d.countries));
+  const inDriverCountry = p.countries.filter((c) => driverCountries.has(c));
+  if (answered.length) {
+    score += 4 * Math.min(answered.length, 2);
+    reasons.push(`it answers ${answered[0].name}${answered.length > 1 ? ` and ${answered.length - 1} more` : ""}`);
+  } else if (inDriverCountry.length) {
+    score += 3 * Math.min(inDriverCountry.length, 2);
+    reasons.push(`a business driver applies in ${inDriverCountry.join(", ")}, where it works`);
   } else {
     const op = p.countries.filter((c) => a.countries.includes(c));
     if (op.length) {
@@ -105,10 +111,11 @@ export function scoreProduct(p: ProductRow, a: FitAccount): Fit {
   }
 
   const text = `${p.whoItFits ?? ""} ${p.triggers.join(" ")} ${p.oneLiner}`.toLowerCase();
-  if (a.mandateCountries.length && /mandate/.test(text) && !mandate.length) score += 1;
+  const namesDriver = a.drivers.some((d) => [...stems(d.name)].some((w) => w.length > 3 && stems(text).has(w)));
+  if (namesDriver && !answered.length && !inDriverCountry.length) score += 1;
   if (a.angle === "ap_pain" && /invoice|payable|manual/.test(text)) score += 2;
   if (a.angle === "erp" && /erp/.test(text)) score += 2;
-  if (a.angle === "mandate" && /mandate/.test(text)) score += 2;
+  if (a.angle === "driver" && (answered.length || namesDriver)) score += 2;
 
   const explanation = reasons.length ? reasons[0].charAt(0).toUpperCase() + reasons.join("; ").slice(1) : "No specific match yet";
   return { product: p, score, reasons, explanation };
@@ -118,19 +125,13 @@ export function rankFit(rows: ProductRow[], a: FitAccount): Fit[] {
   return rows.map((p) => scoreProduct(p, a)).sort((x, y) => y.score - x.score || x.product.name.localeCompare(y.product.name));
 }
 
-/** Everything needed to score one account: industry, size, operating countries, mandates, notes. */
+/** Everything needed to score one account: industry, size, operating countries, business drivers, notes. */
 export async function loadFitAccount(db: Db, accountId: string, now = new Date(), angle?: string): Promise<FitAccount | null> {
   const [a] = await db.select().from(S.accounts).where(eq(S.accounts.id, accountId));
   if (!a) return null;
-  const today = now.toISOString().slice(0, 10);
-  const [locs, mandates, facts, memory] = await Promise.all([
+  const [locs, drivers, facts, memory] = await Promise.all([
     db.select({ country: S.accountLocations.country }).from(S.accountLocations).where(eq(S.accountLocations.accountId, accountId)),
-    db
-      .select({ country: S.triggers.country })
-      .from(S.accountLocations)
-      .innerJoin(S.triggers, and(eq(S.triggers.country, S.accountLocations.country), eq(S.triggers.type, "mandate")))
-      .where(and(eq(S.accountLocations.accountId, accountId), gte(S.triggers.date, today)))
-      .orderBy(asc(S.triggers.date)),
+    getAccountDrivers(db, accountId, { now }),
     db
       .select({ claim: S.accountFacts.claim })
       .from(S.accountFacts)
@@ -145,7 +146,7 @@ export async function loadFitAccount(db: Db, accountId: string, now = new Date()
     employeeCount: a.employeeCount,
     hqCountry: a.hqCountry,
     countries: [...new Set([...(a.hqCountry ? [a.hqCountry] : []), ...locs.map((l) => l.country)])],
-    mandateCountries: [...new Set(mandates.map((m) => m.country).filter((c): c is string => !!c))],
+    drivers: drivers.filter((d) => d.kind === "driver").map((d) => ({ id: d.id, name: d.name, countries: d.countries })),
     texts: [...facts.map((f) => f.claim), ...memory.map((m) => m.entry), a.notes ?? "", a.description ?? ""],
     angle,
   };

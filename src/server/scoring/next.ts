@@ -6,7 +6,8 @@
 
 const DAY = 86_400_000;
 
-export type MandateSignal = { country: string; title: string; date: string; entityCount: number };
+/** A business driver that applies to the account (from getAccountDrivers / driverMatches). Null date = ongoing. */
+export type DriverSignal = { name: string; date: string | null; entityCount: number; countries: string[]; category?: string };
 export type TriggerSignal = { type: "news" | "job_change" | "funding" | "other"; title: string; date: string | null };
 
 export type ContactSignals = {
@@ -39,7 +40,7 @@ export type ContactSignals = {
   accountStarred: boolean;
   ownedByMe: boolean;
   accountStatus: "prospect" | "engaged" | "customer" | "paused" | "disqualified";
-  mandates: MandateSignal[];
+  drivers: DriverSignal[];
   triggers: TriggerSignal[];
   keyDate: { date: string; reason: string } | null;
   openTeamRequests: number;
@@ -57,7 +58,7 @@ export type ScoreConfig = {
 };
 
 export const DEFAULT_WEIGHTS = {
-  mandate: 40,
+  driver: 40,
   cadence: 15,
   engagement: 15,
   role: 10,
@@ -122,22 +123,17 @@ export function countryName(code: string) {
   }
 }
 
-const ACRONYM = /\b(KSeF|Peppol|ViDA|XRechnung|ZUGFeRD|SDI|FatturaPA|Chorus Pro|Factur-X|SAF-T|TicketBAI|Verifactu|VeriFactu|CTC)\b/i;
-export function mandateLabel(m: MandateSignal) {
-  const hit = m.title.match(ACRONYM)?.[1];
-  return `${countryName(m.country)} ${hit ?? "e-invoicing mandate"}`;
-}
 
 const relDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : n < 60 ? `in ${n} days` : `in ${Math.round(n / 30)} months`);
 const monthName = (d: Date) => new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(d);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Features a "not relevant" answer teaches the score about. */
-export function featuresOf(c: Pick<ContactSignals, "function" | "seniority" | "mandates" | "triggers" | "accountId">): string[] {
+export function featuresOf(c: Pick<ContactSignals, "function" | "seniority" | "drivers" | "triggers" | "accountId">): string[] {
   const f = new Set<string>();
   if (c.function) f.add(`function:${c.function.toLowerCase()}`);
   if (c.seniority) f.add(`seniority:${c.seniority}`);
-  for (const m of c.mandates) f.add(`country:${m.country.toUpperCase()}`);
+  for (const d of c.drivers) for (const k of d.countries) f.add(`country:${k.toUpperCase()}`);
   for (const t of c.triggers) f.add(`trigger:${t.type}`);
   f.add(`account:${c.accountId}`);
   return [...f];
@@ -146,7 +142,9 @@ export function featuresOf(c: Pick<ContactSignals, "function" | "seniority" | "m
 const FIT_FUNCTIONS = ["finance", "tax", "accounts payable", "ap", "it", "accounting", "treasury"];
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 
-function mandateUrgency(days: number) {
+/** Dated drivers peak in the last month; an ongoing driver counts as a steady, moderate reason. */
+function driverUrgency(days: number | null) {
+  if (days === null) return 0.3;
   if (days < 0) return 0;
   if (days <= 30) return 1;
   if (days <= 90) return 0.75;
@@ -199,20 +197,20 @@ export function scoreContact(c: ContactSignals, now: Date, cfg: ScoreConfig = DE
     if (points > 0.05) comps.push({ key, points: Math.round(points * 10) / 10, note });
   };
 
-  // Mandate urgency, weighted by how many entities are affected.
-  let bestMandate: { m: MandateSignal; days: number; label: string } | null = null;
-  let mandatePts = 0;
-  for (const m of c.mandates) {
-    const days = daysUntil(m.date, now);
-    const pts = w.mandate * mandateUrgency(days) * clamp(0.6 + 0.15 * m.entityCount);
-    if (pts > mandatePts) {
-      mandatePts = pts;
-      bestMandate = { m, days, label: mandateLabel(m) };
+  // Driver urgency: the nearest business driver, weighted by how many entities it touches.
+  let bestDriver: { d: DriverSignal; days: number | null; label: string } | null = null;
+  let driverPts = 0;
+  for (const d of c.drivers) {
+    const days = d.date ? daysUntil(d.date, now) : null;
+    const pts = w.driver * driverUrgency(days) * clamp(0.6 + 0.15 * d.entityCount);
+    if (pts > driverPts) {
+      driverPts = pts;
+      bestDriver = { d, days, label: d.name };
     }
   }
-  if (bestMandate) {
-    const e = bestMandate.m.entityCount;
-    add("mandate", mandatePts, `${bestMandate.label} ${relDays(bestMandate.days)}${e > 1 ? ` · ${e} entities` : ""}`);
+  if (bestDriver) {
+    const e = bestDriver.d.entityCount;
+    add("driver", driverPts, `${bestDriver.label} ${bestDriver.days === null ? "(ongoing)" : relDays(bestDriver.days)}${e > 1 ? ` · ${e} entities` : ""}`);
   }
 
   // Cadence: how long since we touched them, relative to the follow-up rhythm.
@@ -282,7 +280,7 @@ export function scoreContact(c: ContactSignals, now: Date, cfg: ScoreConfig = DE
   const reason = cap((news.length >= 2 ? news : ordered).slice(0, 3).map((x) => x.note).join(" · "));
   const lead = awaitingReply ? "engagement" : ordered[0].key;
 
-  const SIGNAL: Record<string, string> = { mandate: "Mandate", cadence: "Quiet", engagement: awaitingReply ? "Replied" : "Warm", role: "Fit", keyDate: "Promised", starred: "Starred", owner: "Yours", team: "Team", trigger: "News" };
+  const SIGNAL: Record<string, string> = { driver: "Driver", cadence: "Quiet", engagement: awaitingReply ? "Replied" : "Warm", role: "Fit", keyDate: "Promised", starred: "Starred", owner: "Yours", team: "Team", trigger: "News" };
 
   return {
     contactId: c.contactId,
@@ -293,7 +291,7 @@ export function scoreContact(c: ContactSignals, now: Date, cfg: ScoreConfig = DE
     score,
     signal: SIGNAL[lead] ?? "Suggested",
     reason,
-    ...pickChannelAndAngle(c, lead, bestMandate, awaitingReply),
+    ...pickChannelAndAngle(c, lead, bestDriver, awaitingReply),
     components: all,
   };
 }
@@ -301,19 +299,19 @@ export function scoreContact(c: ContactSignals, now: Date, cfg: ScoreConfig = DE
 export function pickChannelAndAngle(
   c: ContactSignals,
   lead: string,
-  mandate: { label: string; days: number } | null,
+  driver: { label: string; days: number | null } | null,
   awaitingReply: boolean,
 ): { channel: Channel; angle: string } {
   const unansweredEmails = c.outboundCount > 0 && c.replyCount === 0;
   let channel: Channel = c.hasEmail ? "email" : c.hasLinkedin ? "linkedin" : "call";
   if (awaitingReply && c.hasEmail) channel = "email";
   else if (unansweredEmails && c.outboundCount >= 2) channel = c.hasPhone && (c.seniority === "c_level" || c.seniority === "vp") ? "call" : c.hasLinkedin ? "linkedin" : channel;
-  else if (lead === "mandate" && mandate && mandate.days <= 30 && c.hasPhone && c.positiveReplyCount > 0) channel = "call";
+  else if (lead === "driver" && driver && driver.days !== null && driver.days <= 30 && c.hasPhone && c.positiveReplyCount > 0) channel = "call";
 
   let angle: string;
   if (awaitingReply) angle = "Answer their reply";
   else if (lead === "keyDate" && c.keyDate) angle = c.keyDate.reason;
-  else if (lead === "mandate" && mandate) angle = `${mandate.label}: what changes for your entities`;
+  else if (lead === "driver" && driver) angle = `${driver.label}: what changes for you`;
   else if (lead === "trigger" && c.triggers[0]) angle = c.triggers[0].title;
   else if (c.outboundCount > 0) angle = c.replyCount === 0 ? "Short follow-up, one new point" : "Pick up where you left off";
   else angle = "Introduction, one relevant fact";

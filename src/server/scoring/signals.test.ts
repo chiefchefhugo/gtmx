@@ -40,8 +40,8 @@ async function touch(accountId: string, contactId: string, daysAgo: number, dire
 }
 
 describe("suggestions from the database", () => {
-  it("ranks a mandate account first, explains it, and respects holds and the min gap", async () => {
-    await db.insert(S.triggers).values({ type: "mandate", country: "PL", date: "2027-01-01", title: "Poland KSeF" });
+  it("ranks a driver account first, explains it, and respects holds and the min gap", async () => {
+    await db.insert(S.drivers).values({ name: "Poland KSeF", category: "regulation", countries: ["PL"], date: "2027-01-01" });
     const hot = await account("Hot Group", "PL", { starred: true });
     const hotC = await person(hot.id, "Hanna Hot");
     const dull = await account("Dull Group", "FI");

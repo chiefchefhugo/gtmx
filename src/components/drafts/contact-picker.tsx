@@ -68,7 +68,7 @@ export function ContactPicker({ suggested }: { suggested: Dashboard["suggested"]
           )}
         </Section>
       ) : (
-        <Section id="suggested" title="Worth a message today" aside="Mandate first">
+        <Section id="suggested" title="Worth a message today" aside="Most pressing first">
           {suggested.length === 0 ? (
             <Empty>No one stands out right now. Search above.</Empty>
           ) : (

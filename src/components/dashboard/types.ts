@@ -16,7 +16,7 @@ export type DueItem = {
 export type Suggestion = {
   id: string;
   accountId: string;
-  signal: string; // "Mandate", "New role", "Opened twice"
+  signal: string; // "Driver", "New role", "Opened twice"
   org: string;
   who: string;
   why: string;

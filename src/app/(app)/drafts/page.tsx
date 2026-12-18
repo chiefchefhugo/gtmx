@@ -57,7 +57,7 @@ export default async function DraftsPage() {
         </div>
 
         <aside className={`flex min-w-0 flex-col gap-4 ${nothing ? "flex-[2_1_36rem]" : "flex-[1_1_18rem]"}`}>
-          <Section id="write-to" title="Write to" size={nothing ? "title" : "micro"} aside="Mandate first">
+          <Section id="write-to" title="Write to" size={nothing ? "title" : "micro"} aside="Most pressing first">
             {writeTo.length === 0 ? (
               <Empty>No one stands out right now. Start from an account page.</Empty>
             ) : (

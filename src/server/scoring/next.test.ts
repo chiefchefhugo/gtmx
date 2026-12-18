@@ -40,7 +40,7 @@ function base(over: Partial<ContactSignals> = {}): ContactSignals {
     accountStarred: false,
     ownedByMe: false,
     accountStatus: "prospect",
-    mandates: [],
+    drivers: [],
     triggers: [],
     keyDate: null,
     openTeamRequests: 0,
@@ -56,16 +56,16 @@ const why = (r: Suggestion | Excluded) => ("why" in r ? r.why : null);
 const pts = (s: Suggestion, key: string) => s.components.find((c) => c.key === key)?.points ?? 0;
 
 describe("weights", () => {
-  it("a near mandate beats a far one, and more entities beat fewer", () => {
-    const near = ok(score(base({ mandates: [{ country: "PL", title: "KSeF", date: inDays(14), entityCount: 1 }] })));
-    const far = ok(score(base({ mandates: [{ country: "PL", title: "KSeF", date: inDays(200), entityCount: 1 }] })));
-    const many = ok(score(base({ mandates: [{ country: "PL", title: "KSeF", date: inDays(14), entityCount: 3 }] })));
-    expect(pts(near, "mandate")).toBeGreaterThan(pts(far, "mandate"));
-    expect(pts(many, "mandate")).toBeGreaterThan(pts(near, "mandate"));
+  it("a near driver beats a far one, and more entities beat fewer", () => {
+    const near = ok(score(base({ drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(14), entityCount: 1 }] })));
+    const far = ok(score(base({ drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(200), entityCount: 1 }] })));
+    const many = ok(score(base({ drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(14), entityCount: 3 }] })));
+    expect(pts(near, "driver")).toBeGreaterThan(pts(far, "driver"));
+    expect(pts(many, "driver")).toBeGreaterThan(pts(near, "driver"));
   });
 
-  it("mandate dominates, then key date, then the quiet contact", () => {
-    const m = ok(score(base({ mandates: [{ country: "PL", title: "KSeF", date: inDays(14), entityCount: 2 }] })));
+  it("driver dominates, then key date, then the quiet contact", () => {
+    const m = ok(score(base({ drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(14), entityCount: 2 }] })));
     const k = ok(score(base({ keyDate: { date: inDays(0), reason: "Asked to come back" } })));
     const q = ok(score(base()));
     expect(m.score).toBeGreaterThan(k.score);
@@ -152,21 +152,21 @@ describe("min gap rule", () => {
 
 describe("feedback", () => {
   const fb = (features: string[], ageDays = 1, accountId: string | null = "other") => ({ contactId: "x", accountId, features, at: daysAgo(ageDays).toISOString() });
-  const mandate = { mandates: [{ country: "PL", title: "KSeF", date: inDays(30), entityCount: 1 }] };
+  const driver = { drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(30), entityCount: 1 }] };
 
   it("down-weights people who share a trait with a rejected one", () => {
-    const before = ok(score(base(mandate)));
-    const after = ok(score(base(mandate), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance", "country:PL"])] }));
+    const before = ok(score(base(driver)));
+    const after = ok(score(base(driver), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance", "country:PL"])] }));
     expect(after.score).toBeLessThan(before.score);
     expect(after.components.some((c) => c.key === "feedback")).toBe(true);
   });
 
   it("ignores unrelated feedback, and fades with age", () => {
-    const before = ok(score(base(mandate)));
-    expect(ok(score(base(mandate), { ...DEFAULT_CONFIG, feedback: [fb(["function:hr"])] })).score).toBe(before.score);
-    const fresh = ok(score(base(mandate), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance"], 1)] })).score;
-    const old = ok(score(base(mandate), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance"], 80)] })).score;
-    const gone = ok(score(base(mandate), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance"], 120)] })).score;
+    const before = ok(score(base(driver)));
+    expect(ok(score(base(driver), { ...DEFAULT_CONFIG, feedback: [fb(["function:hr"])] })).score).toBe(before.score);
+    const fresh = ok(score(base(driver), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance"], 1)] })).score;
+    const old = ok(score(base(driver), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance"], 80)] })).score;
+    const gone = ok(score(base(driver), { ...DEFAULT_CONFIG, feedback: [fb(["function:finance"], 120)] })).score;
     expect(fresh).toBeLessThan(old);
     expect(old).toBeLessThan(before.score);
     expect(gone).toBe(before.score);
@@ -174,7 +174,7 @@ describe("feedback", () => {
 
   it("is capped so one habit cannot bury everyone", () => {
     const many = Array.from({ length: 50 }, () => fb(["function:finance", "seniority:c_level", "country:PL"]));
-    const r = ok(score(base({ ...mandate, keyDate: { date: inDays(0), reason: "x" } }), { ...DEFAULT_CONFIG, feedback: many }));
+    const r = ok(score(base({ ...driver, keyDate: { date: inDays(0), reason: "x" } }), { ...DEFAULT_CONFIG, feedback: many }));
     expect(pts(r, "feedback")).toBeGreaterThanOrEqual(-DEFAULT_CONFIG.weights.feedbackCap);
   });
 });
@@ -184,20 +184,25 @@ describe("reason, channel and angle", () => {
     const s = ok(
       score(
         base({
-          mandates: [{ country: "PL", title: "Poland: KSeF mandatory e-invoicing", date: inDays(14), entityCount: 3 }],
+          drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(14), entityCount: 3 }],
           lastTouchAt: new Date("2026-08-10T00:00:00Z"),
           lastOutboundAt: new Date("2026-08-10T00:00:00Z"),
         }),
       ),
     );
     expect(s.reason).toBe("Poland KSeF in 14 days · 3 entities · no touch since Aug");
-    expect(s.signal).toBe("Mandate");
+    expect(s.signal).toBe("Driver");
     expect(s.angle).toContain("Poland KSeF");
   });
 
-  it("falls back to a generic label when the title names no scheme", () => {
-    const s = ok(score(base({ mandates: [{ country: "DE", title: "Germany: issuing obligation above EUR 800k", date: inDays(45), entityCount: 1 }] })));
-    expect(s.reason).toContain("Germany e-invoicing mandate in 45 days");
+  it("uses the driver's own name, for any kind of driver, and scores ongoing ones moderately", () => {
+    const s = ok(score(base({ drivers: [{ name: "Nordic logistics fair", countries: [], date: inDays(45), entityCount: 1 }] })));
+    expect(s.reason).toContain("Nordic logistics fair in 45 days");
+    const ongoing = ok(score(base({ drivers: [{ name: "Budget season", countries: [], date: null, entityCount: 1 }] })));
+    expect(ongoing.reason).toContain("Budget season (ongoing)");
+    const near = ok(score(base({ drivers: [{ name: "Fair", countries: [], date: inDays(14), entityCount: 1 }] })));
+    expect(pts(ongoing, "driver")).toBeGreaterThan(0);
+    expect(pts(ongoing, "driver")).toBeLessThan(pts(near, "driver"));
   });
 
   it("chooses a channel from what we can reach and how it went", () => {
@@ -218,7 +223,7 @@ describe("reason, channel and angle", () => {
 
 describe("ranking", () => {
   it("is deterministic and picks one person per account", () => {
-    const a = base({ contactId: "c1", contactName: "Ann", mandates: [{ country: "PL", title: "KSeF", date: inDays(20), entityCount: 2 }] });
+    const a = base({ contactId: "c1", contactName: "Ann", drivers: [{ name: "Poland KSeF", countries: ["PL"], date: inDays(20), entityCount: 2 }] });
     const a2 = base({ contactId: "c2", contactName: "Bob", function: "Marketing", seniority: "specialist" });
     const b = base({ contactId: "c3", accountId: "a2", accountName: "Other Oy" });
     const x = rankSuggestions([a2, b, a], NOW);

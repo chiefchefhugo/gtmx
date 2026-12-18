@@ -102,7 +102,8 @@ const COUNTRY_MAP: Record<string, { suffix: string; w: number }> = {
   GR: { suffix: "S.A.", w: 0.5 }, LV: { suffix: "SIA", w: 1.5 }, LT: { suffix: "UAB", w: 1.5 }, GB: { suffix: "Ltd", w: 2 },
   US: { suffix: "Inc.", w: 2 },
 };
-const MANDATE_COUNTRIES = new Set(["DE", "FR", "PL", "BE", "HR", "LV"]);
+/** Countries with a near e-invoicing deadline in the preset: drive the demo driver score and copy. */
+const DRIVER_COUNTRIES = new Set(["DE", "FR", "PL", "BE", "HR", "LV"]);
 
 // ---------- product / trigger / voice content ----------
 const PRODUCTS: Omit<Ins<typeof S.products>, "id">[] = [
@@ -161,15 +162,14 @@ const PRODUCTS: Omit<Ins<typeof S.products>, "id">[] = [
   },
 ];
 
-const MANDATES = [
-  { country: "DE", date: "2027-01-01", title: "Germany: e-invoice issuing obligation for businesses above EUR 800k turnover", description: "Companies with prior-year turnover above EUR 800,000 must issue structured e-invoices for domestic B2B supplies." },
-  { country: "DE", date: "2028-01-01", title: "Germany: e-invoice issuing obligation for all businesses", description: "The transition period ends and all domestic B2B issuers must use structured e-invoices." },
-  { country: "FR", date: "2027-09-01", title: "France: e-invoicing obligation for SMEs", description: "Small and medium enterprises must issue e-invoices and e-report through the accredited platform network." },
-  { country: "PL", date: "2027-01-01", title: "Poland: KSeF for the smallest taxpayers", description: "The national e-invoicing system KSeF becomes mandatory for the remaining smallest taxpayers." },
-  { country: "BE", date: "2028-01-01", title: "Belgium: B2B e-reporting", description: "Real-time reporting of B2B transaction data to the tax authority alongside structured invoicing." },
-  { country: "HR", date: "2027-01-01", title: "Croatia: e-invoicing for non-VAT-registered businesses", description: "Non-VAT-registered businesses join the fiscalised e-invoicing regime." },
-  { country: "LV", date: "2028-01-01", title: "Latvia: B2B e-invoicing obligation", description: "Structured e-invoices become mandatory for domestic B2B transactions." },
-  { country: "EU", date: "2030-07-01", title: "EU ViDA: digital reporting and e-invoicing for cross-border B2B", description: "VAT in the Digital Age introduces real-time digital reporting for intra-EU supplies." },
+// Country-wide deadlines now come from the "EU e-invoicing mandates" business-driver preset
+// (src/server/drivers/presets), installed by scripts/seed.ts. Account triggers below are invented.
+const ACCOUNT_TRIGGERS: { type: "news" | "job_change" | "funding"; title: string }[] = [
+  { type: "job_change", title: "New CFO appointed" },
+  { type: "job_change", title: "New head of shared services" },
+  { type: "funding", title: "Announced a growth investment" },
+  { type: "news", title: "Opened a new distribution centre" },
+  { type: "news", title: "Announced an ERP renewal programme" },
 ];
 
 // ---------- interaction templates ----------
@@ -207,7 +207,7 @@ const FACT_TEMPLATES: { category: string; source: "registry" | "web" | "import";
   { category: "registry", source: "registry", claim: "Registered in the Finnish trade register; employs {n} people according to the latest filing." },
   { category: "erp", source: "web", claim: "Careers page lists ERP roles mentioning {erp}." },
   { category: "news", source: "web", claim: "Announced an acquisition of a {country} distributor earlier this year." },
-  { category: "mandate", source: "import", claim: "Has a subsidiary in {country}, where an e-invoicing mandate takes effect in the next 24 months." },
+  { category: "driver", source: "import", claim: "Has a subsidiary in {country}, where an e-invoicing mandate takes effect in the next 24 months." },
   { category: "news", source: "web", claim: "Published its annual report with a stated focus on finance process automation." },
   { category: "erp", source: "import", claim: "Runs {erp} in the main entity per the customer list provided." },
 ];
@@ -235,7 +235,10 @@ export function generateSeed(opts: SeedOpts) {
 
   // --- products / triggers ---
   const products: Ins<typeof S.products>[] = PRODUCTS.map((p) => ({ ...p, id: uuid() }));
-  const triggers: Ins<typeof S.triggers>[] = MANDATES.map((m) => ({ id: uuid(), type: "mandate", country: m.country, date: m.date, title: m.title, description: m.description, sourceUrl: null }));
+  const triggers: Ins<typeof S.triggers>[] = [];
+  // Country deadlines moved to the business-driver preset; draw the 8 ids they used so the rest of
+  // the seeded data (and the e2e suite that relies on it) stays exactly the same.
+  for (let i = 0; i < 8; i++) uuid();
 
   // --- accounts, locations, contacts ---
   const accounts: Ins<typeof S.accounts>[] = [];
@@ -304,7 +307,7 @@ export function generateSeed(opts: SeedOpts) {
       }
     }
     const acc = accounts[accounts.length - 1];
-    const hits = new Set(subCountries.filter((c) => MANDATE_COUNTRIES.has(c)));
+    const hits = new Set(subCountries.filter((c) => DRIVER_COUNTRIES.has(c)));
     acc.mandateScore = Math.min(1, hits.size * 0.4 + (subCountries.length ? 0.1 : 0));
 
     // contacts
@@ -346,7 +349,7 @@ export function generateSeed(opts: SeedOpts) {
   }
 
   const mandateCountryOf = (accId: string) => {
-    const l = locations.find((x) => x.accountId === accId && x.type === "subsidiary" && MANDATE_COUNTRIES.has(x.country));
+    const l = locations.find((x) => x.accountId === accId && x.type === "subsidiary" && DRIVER_COUNTRIES.has(x.country));
     return l?.country ?? "DE";
   };
 
@@ -505,6 +508,13 @@ export function generateSeed(opts: SeedOpts) {
       { objection: "Send me some information", howIAnswer: "Send a one-pager and propose a specific follow-up date.", example: "Sending the one-pager now. I will check in on Thursday." },
     ],
   }];
+
+  // --- account triggers (generated last so the rest of the seed stays the same) ---
+  for (const acc of accounts) {
+    if (!chance(0.04)) continue;
+    const t = pick(ACCOUNT_TRIGGERS);
+    triggers.push({ id: uuid(), type: t.type, accountId: acc.id, date: addDays(now, -int(1, 40)).toISOString().slice(0, 10), title: t.title, description: null, sourceUrl: null });
+  }
 
   return { teammates, products, triggers, accounts, accountLocations: locations, contacts, interactions, interactionContacts, accountMemory, accountFacts, keyDates, tasks, opportunities, voiceProfiles };
 }

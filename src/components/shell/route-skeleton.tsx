@@ -39,7 +39,7 @@ function Today() {
 }
 
 function Ledger() {
-  // Big count with "accounts on the ledger" and Import, the mandate deadline rows, then search and rows.
+  // Big count with "accounts on the ledger" and Import, the business driver rows, then search and rows.
   return (
     <PageSkeleton index={2} section="Accounts">
       <div aria-hidden className="flex flex-wrap items-end gap-x-6 gap-y-2">

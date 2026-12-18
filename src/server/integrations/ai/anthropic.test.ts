@@ -221,8 +221,8 @@ describe("AnthropicProvider: drafts", () => {
 describe("draft prompt uses the full DraftInput", () => {
   const full: DraftInput = {
     ...draftInput,
-    angle: "mandate",
-    mandates: [{ country: "DE", countryName: "Germany", date: "2027-01-01", title: "Germany: issuing obligation", entityName: "Example GmbH" }],
+    angle: "driver",
+    drivers: [{ name: "Germany e-invoicing", label: "Regulation", date: "2027-01-01", phase: "Issue: turnover above EUR 800,000", countries: ["DE"], countryName: "Germany", entityName: "Example GmbH" }],
     pastInteractions: [{ id: "i1", date: "2026-10-01", channel: "email", direction: "outbound", summary: "Sent Peppol note" }],
     avoidOpenings: ["Your four German subsidiaries fall under the 2027 B2B e-invoicing rules."],
     retryReason: "opening repeats a sent message",
@@ -236,10 +236,10 @@ describe("draft prompt uses the full DraftInput", () => {
     const { p, calls } = provider([reply(fresh, { model: "claude-opus-5-5" })]);
     const out = await p.draft(full);
     const user = String(calls[0].messages[0].content);
-    for (const needle of ["requested angle: mandate", "Example GmbH", "i1 | 2026-10-01", "Openings to avoid", "opening repeats a sent message", "seller first name: Hugo", "variation: 2", "Live in four weeks"]) {
+    for (const needle of ["requested angle: driver", "Germany e-invoicing | Regulation | 2027-01-01", "Example GmbH", "i1 | 2026-10-01", "Openings to avoid", "opening repeats a sent message", "seller first name: Hugo", "variation: 2", "Live in four weeks"]) {
       expect(user).toContain(needle);
     }
-    expect(out).toMatchObject({ status: "ok", angleUsed: "mandate", pastInteractionsReferenced: ["i1"] });
+    expect(out).toMatchObject({ status: "ok", angleUsed: "driver", pastInteractionsReferenced: ["i1"] });
   });
 
   it("repairs a draft that reuses an opening to avoid or cites an unknown interaction", async () => {

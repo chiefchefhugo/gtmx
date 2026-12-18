@@ -12,7 +12,7 @@ import { Empty } from "../ui/section";
 const SORTS = [
   { key: "name", label: "A–Z", hint: "Alphabetical" },
   { key: "recent", label: "Recent", hint: "Last touched first" },
-  { key: "mandate", label: "Mandate", hint: "Most mandate exposure" },
+  { key: "driver", label: "Drivers", hint: "Most driver exposure" },
 ];
 const STATUSES = ["prospect", "engaged", "customer", "paused", "disqualified"] as const;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -20,7 +20,7 @@ const VIEWS_KEY = "gtmx.accounts.views";
 const GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_5rem]";
 
 type Team = { id: string; name: string }[];
-type Filters = { owner: string; status: string; starred: boolean; country: string };
+type Filters = { owner: string; status: string; starred: boolean; country: string; driver: string; driverName?: string };
 type View = { name: string; qs: string };
 
 const ago = (d: Date | string | null) => {
@@ -121,7 +121,7 @@ export function AccountList({
       (entries) => {
         if (!entries[0].isIntersecting || loading) return;
         startLoading(async () => {
-          const next = await loadAccounts({ q, sort, owner: filters.owner, status: filters.status, starred: filters.starred ? "1" : "", country: filters.country, cursor });
+          const next = await loadAccounts({ q, sort, owner: filters.owner, status: filters.status, starred: filters.starred ? "1" : "", country: filters.country, driver: filters.driver, cursor });
           setItems((xs) => [...xs, ...next.items]);
           setCursor(next.nextCursor);
         });
@@ -192,7 +192,7 @@ export function AccountList({
     }
   };
 
-  const hasFilter = !!(filters.owner || filters.status || filters.starred || filters.country);
+  const hasFilter = !!(filters.owner || filters.status || filters.starred || filters.country || filters.driver);
   const ownerName = team.find((t) => t.id === filters.owner)?.name;
   const allOn = items.length > 0 && selected.size === items.length;
   const saveView = () => {
@@ -271,8 +271,13 @@ export function AccountList({
             Country {filters.country} <span aria-hidden>×</span>
           </button>
         )}
+        {filters.driver && (
+          <button type="button" onClick={() => setParams({ driver: null })} className={`${chip(true)} max-w-full`} aria-label={`Driver ${filters.driverName ?? ""}, remove filter`}>
+            <span className="truncate">{filters.driverName ?? "Driver"}</span> <span aria-hidden>×</span>
+          </button>
+        )}
         {hasFilter && (
-          <button type="button" onClick={() => setParams({ owner: null, status: null, starred: null, country: null })} className="h-9 px-2 text-small font-semibold text-ink-3 hover:text-ink">
+          <button type="button" onClick={() => setParams({ owner: null, status: null, starred: null, country: null, driver: null })} className="h-9 px-2 text-small font-semibold text-ink-3 hover:text-ink">
             Clear
           </button>
         )}

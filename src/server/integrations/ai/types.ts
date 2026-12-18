@@ -55,10 +55,13 @@ export type DraftInput = {
   /** Company name without legal suffix, e.g. "Kuljetus Virtanen". */
   accountName?: string;
   accountIndustry?: string | null;
-  /** Requested angle id (mandate, peer_proof, ap_pain, erp, follow_up) or undefined to let the model choose. */
+  /** Requested angle id (driver, peer_proof, ap_pain, erp, follow_up) or undefined to let the model choose. */
   angle?: string;
-  /** Upcoming e-invoicing mandates where the account operates (from the triggers table only). */
-  mandates?: { country: string; countryName: string; date: string; title: string; entityName?: string | null }[];
+  /**
+   * Business drivers or key events that apply to the account (from the drivers table and the
+   * account's triggers only): the only dates the draft may cite. Null date = ongoing.
+   */
+  drivers?: { name: string; label: string; date: string | null; phase?: string | null; countries?: string[]; countryName?: string | null; entityName?: string | null }[];
   /** Past interactions the draft may reference by id (pastInteractionsReferenced). */
   pastInteractions?: { id: string; date: string; channel: string; direction: string; summary: string }[];
   /** Openings of recent sent messages the draft must not echo (quality gate retry passes the failing one first). */

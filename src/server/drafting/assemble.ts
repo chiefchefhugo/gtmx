@@ -1,11 +1,11 @@
 /**
  * The one path that assembles the grounded DraftInput for one contact:
  * the learned style card (voice_profiles.style_card, falling back to the
- * rules), non-expired facts (plus mandate facts derived from the triggers
- * table), account memory, past interactions, the latest fresh research brief,
+ * rules), non-expired facts (plus facts derived from the business drivers
+ * that apply to the account, see getAccountDrivers), account memory, past interactions, the latest fresh research brief,
  * angles already used with the account, the Finnish register, doNotRepeat from
  * fingerprints of recent sent mail, the product library ranked by industry and
- * mandate fit, and the sender from the Settings profile.
+ * driver fit, and the sender from the Settings profile.
  */
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
@@ -17,6 +17,7 @@ import { SINA_RE, TE_RE } from "../intelligence/style";
 import { opening } from "./gate";
 import { getSenderSettings } from "./sender";
 import { loadFitAccount, rankFit } from "../library/fit";
+import { getAccountDrivers } from "../drivers/account";
 
 export type AssembleOptions = {
   contactId: string;
@@ -55,8 +56,18 @@ export const shortName = (name: string) => name.replace(/,?\s+(Oyj|Oy|Ab|AB|Ltd|
 const longDate = (iso: string, lang: DraftLanguage) =>
   new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
 
-/** Mandate title "Germany: e-invoice issuing obligation for ..." -> "e-invoice issuing obligation for ...". */
-const mandateWhat = (title: string) => title.replace(/^[^:]{2,40}:\s*/, "");
+/** "Germany e-invoicing (Issue: turnover above EUR 800,000)". */
+const driverWhat = (d: { name: string; phase: string | null }) => (d.phase ? `${d.name} (${d.phase})` : d.name);
+
+/** One-line, citable claim for a driver that applies to the account. */
+export function driverClaim(d: { name: string; phase: string | null; date: string | null; countries: string[]; entityNames: string[]; kind: "driver" | "trigger" }): string {
+  const what = driverWhat(d);
+  if (d.kind === "trigger") return d.date ? `${what} (${longDate(d.date, "en")}).` : `${what}.`;
+  const where = d.countries.map((c) => countryName(c)).join(", ");
+  const who = d.countries.length ? `${d.entityNames[0] ? `${d.entityNames[0]} operates` : "Has an entity"} in ${where}, where ` : "";
+  if (!d.date) return `${who ? who : ""}${what} is under way.`.replace(/^./, (c) => c.toUpperCase());
+  return `${who}${what} takes effect on ${longDate(d.date, "en")}.`.replace(/^./, (c) => c.toUpperCase());
+}
 
 export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<Assembled> {
   const now = o.now ?? new Date();
@@ -67,7 +78,7 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
   if (contact.status !== "active") throw new HttpError(409, contact.status === "left" ? "This person has left the company" : "This address bounced");
   const accountId = contact.accountId;
 
-  const [[account], factRows, memory, past, mandateRows, productRows, [profile], sender, accountFps, recentFps, sent, sentDrafts, [brief], inbound] = await Promise.all([
+  const [[account], factRows, memory, past, driverRows, productRows, [profile], sender, accountFps, recentFps, sent, sentDrafts, [brief], inbound] = await Promise.all([
     db.select().from(S.accounts).where(eq(S.accounts.id, accountId)),
     db
       .select()
@@ -82,13 +93,7 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
       .where(eq(S.interactions.accountId, accountId))
       .orderBy(desc(S.interactions.occurredAt))
       .limit(8),
-    db
-      .select({ id: S.triggers.id, country: S.triggers.country, date: S.triggers.date, title: S.triggers.title, entityName: S.accountLocations.entityName })
-      .from(S.accountLocations)
-      .innerJoin(S.triggers, and(eq(S.triggers.country, S.accountLocations.country), eq(S.triggers.type, "mandate")))
-      .where(and(eq(S.accountLocations.accountId, accountId), gte(S.triggers.date, today)))
-      .orderBy(asc(S.triggers.date))
-      .limit(6),
+    getAccountDrivers(db, accountId, { now, horizonDays: 730 }),
     db.select().from(S.products),
     db.select().from(S.voiceProfiles).limit(1),
     getSenderSettings(db),
@@ -123,20 +128,18 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
 
   const language: DraftLanguage = o.language ?? (contact.language === "fi" ? "fi" : contact.language === "en" ? "en" : sender.language);
 
-  // One mandate per country, nearest first.
-  const seenCountry = new Set<string>();
-  const mandates = mandateRows
-    .filter((m) => m.country && m.date && !seenCountry.has(m.country) && seenCountry.add(m.country))
-    .map((m) => ({ id: m.id, country: m.country!, countryName: countryName(m.country!, language), date: m.date!, title: m.title, entityName: m.entityName }));
+  // Drivers: one per name (the nearest phase), most pressing first; past-dated triggers stay as context.
+  const seenName = new Set<string>();
+  const drivers = driverRows.filter((d) => (d.daysTo === null || d.daysTo >= 0 || d.kind === "trigger") && !seenName.has(d.name) && !!seenName.add(d.name)).slice(0, 4);
 
   const facts: FactRef[] = [
     ...factRows.map((f) => ({ id: f.id, claim: f.claim, source: f.source, sourceUrl: f.sourceUrl, category: f.category, foundAt: f.foundAt, kind: "account" as const })),
-    ...mandates.slice(0, 2).map((m) => ({
-      id: `mandate:${m.id}`,
-      claim: `${m.entityName ? `${m.entityName} operates` : "Has an entity"} in ${countryName(m.country)}, where the ${mandateWhat(m.title)} applies from ${longDate(m.date, "en")}.`,
-      source: "trigger",
-      sourceUrl: null,
-      category: "mandate",
+    ...drivers.slice(0, 2).map((d) => ({
+      id: `driver:${d.id}`,
+      claim: driverClaim(d),
+      source: d.kind === "trigger" ? "trigger" : "driver",
+      sourceUrl: d.sourceUrl,
+      category: "driver",
       foundAt: null,
       kind: "trigger" as const,
     })),
@@ -163,7 +166,7 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
 
   const recentOpenings = dedupe([...recentFps.flatMap((f) => f.phrases.slice(0, 1)), ...sent.map((s) => opening(s.body ?? ""))]).slice(0, 200);
 
-  // library stream: fit scoring (industry, size, countries vs mandates, known pains); seeded examples never reach a draft.
+  // library stream: fit scoring (industry, size, drivers it answers, known pains); seeded examples never reach a draft.
   const fitAccount = (await loadFitAccount(db, accountId, now, o.angle ?? undefined))!;
   const products = rankFit(productRows.filter((p) => !p.isExample), fitAccount)
     .slice(0, 2)
@@ -191,7 +194,15 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
     accountName: shortName(account.name),
     accountIndustry: account.industry,
     angle: o.angle && o.angle !== "auto" ? o.angle : undefined,
-    mandates: mandates.map(({ country, countryName: cn, date, title, entityName }) => ({ country, countryName: cn, date, title, entityName })),
+    drivers: drivers.map((d) => ({
+      name: d.name,
+      label: d.label,
+      date: d.date,
+      phase: d.phase,
+      countries: d.countries,
+      countryName: d.countries.length ? d.countries.map((c) => countryName(c, language)).join(", ") : null,
+      entityName: d.entityNames[0] ?? null,
+    })),
     pastInteractions: past.map((p) => ({
       id: p.id,
       date: p.at.toISOString().slice(0, 10),

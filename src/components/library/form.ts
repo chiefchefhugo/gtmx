@@ -17,9 +17,10 @@ export type FormState = {
   objections: string;
   links: string;
   pricingNotes: string;
+  driverIds: string[];
 };
 
-export const EMPTY: FormState = { name: "", oneLiner: "", whoItFits: "", industries: "", sizeBands: [], countries: "", pains: "", proofPoints: "", objections: "", links: "", pricingNotes: "" };
+export const EMPTY: FormState = { name: "", oneLiner: "", whoItFits: "", industries: "", sizeBands: [], countries: "", pains: "", proofPoints: "", objections: "", links: "", pricingNotes: "", driverIds: [] };
 
 const lines = (s: string) => s.split("\n").map((x) => x.replace(/^[\s\-*\u2022]+/, "").trim()).filter(Boolean);
 const csv = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -37,6 +38,7 @@ export function toForm(p: ProductDTO): FormState {
     objections: p.objections.map((o) => `${o.objection} => ${o.answer}`).join("\n"),
     links: p.links.join("\n"),
     pricingNotes: p.pricingNotes ?? "",
+    driverIds: p.driverIds ?? [],
   };
 }
 
@@ -57,6 +59,7 @@ export function fromForm(f: FormState) {
     objections,
     links: lines(f.links),
     pricingNotes: f.pricingNotes.trim() || null,
+    driverIds: f.driverIds,
   };
 }
 
@@ -73,4 +76,18 @@ export function completeness(p: Pick<ProductDTO, "industries" | "sizeBands" | "c
   if (!p.proofPoints.length) missing.push("proof points");
   if (!p.objections.length) missing.push("objections");
   return { done: 6 - missing.length, total: 6, missing };
+}
+
+/** A business driver as the product editor offers it. Phases share a name, so one chip per name. */
+export type DriverOption = { id: string; name: string; label: string };
+
+export function driverChips(drivers: DriverOption[]): { name: string; label: string; ids: string[] }[] {
+  const by = new Map<string, { name: string; label: string; ids: string[] }>();
+  for (const d of drivers) {
+    const k = d.name.toLowerCase();
+    const cur = by.get(k);
+    if (cur) cur.ids.push(d.id);
+    else by.set(k, { name: d.name, label: d.label, ids: [d.id] });
+  }
+  return [...by.values()].sort((a, b) => a.label.localeCompare(b.label) || a.name.localeCompare(b.name));
 }

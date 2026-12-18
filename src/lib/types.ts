@@ -81,7 +81,7 @@ export type Dashboard = {
     contactId: string | null;
     contactName: string | null;
     contactTitle: string | null;
-    /** Short signal word, e.g. "Mandate", "Starred", "Quiet". */
+    /** Short signal word, e.g. "Driver", "Starred", "Quiet". */
     signal: string;
     reason: string;
     // people stream: next-best-contact scoring (additive).

@@ -1,9 +1,11 @@
 /**
- * GTMx-maintained table of B2B e-invoicing / e-reporting milestones by country.
+ * Preset "EU e-invoicing mandates": B2B e-invoicing / e-reporting milestones by country.
  * Dates were checked on 2026-12-18 against the sources below. Where a source is a vendor
  * summary or the law is still a draft, `confirmed` is false and the UI says "to confirm".
- * Only dates here may be cited in drafts (see `triggers`).
+ * Installed into the `drivers` table (one driver per phase); see ./index.ts.
  */
+import type { DriverSeed } from "../constants";
+
 export type MandatePhase = {
   /** ISO date (YYYY-MM-DD) the obligation starts. */
   date: string;
@@ -131,3 +133,26 @@ export const MANDATES: CountryMandate[] = [
     phases: [{ date: "2027-01-01", label: "B2B e-invoicing (reported)", kind: "e-invoicing", sourceUrl: FINTUA, confirmed: false }],
   },
 ];
+
+/** Named systems read better than "e-invoicing": "Poland KSeF in 14 days". Peppol is a network, not a mandate name. */
+const SYSTEM = /\b(KSeF|ViDA|eRa\u010dun|SDI|e-Factura|Crea y Crece|myDATA|VeriFactu)\b/;
+
+/** One driver per phase, named "<Country> <system or kind>", e.g. "Germany e-invoicing". */
+export function mandateDrivers(table: CountryMandate[] = MANDATES): DriverSeed[] {
+  return table.flatMap((m) =>
+    m.phases.map((p) => ({
+      name: `${m.name} ${p.label.match(SYSTEM)?.[1] ?? p.kind}`,
+      category: "regulation" as const,
+      categoryLabel: "E-invoicing mandate",
+      description: m.note ?? null,
+      countries: [m.code],
+      industries: [],
+      sizeBands: [],
+      date: p.date,
+      phase: p.label,
+      sourceUrl: p.sourceUrl,
+      lastChecked: m.lastChecked,
+      confidence: p.confirmed ? ("confirmed" as const) : ("to_confirm" as const),
+    })),
+  );
+}

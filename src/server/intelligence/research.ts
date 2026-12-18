@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
@@ -23,8 +23,19 @@ const FACT_TTL_DAYS = 180;
 const BRIEF_TTL_DAYS = 30;
 const TIMEOUT_MS = 15_000;
 
-/** Countries with a live or announced B2B e-invoicing / e-reporting mandate (ISO alpha-2). Kept short and conservative. */
-export const MANDATE_COUNTRIES = new Set(["BE", "DE", "PL", "FR", "ES", "HR", "RO", "IT", "PT", "GR", "HU", "LV", "SK", "EE"]);
+/** Country -> names of the active, upcoming or ongoing business drivers scoped to it (from the drivers table). */
+export type DriverCountries = Map<string, string[]>;
+
+export async function loadDriverCountries(db: Db, now = new Date()): Promise<DriverCountries> {
+  const today = now.toISOString().slice(0, 10);
+  const rows = await db
+    .select({ name: S.drivers.name, countries: S.drivers.countries })
+    .from(S.drivers)
+    .where(and(eq(S.drivers.active, true), or(isNull(S.drivers.date), gte(S.drivers.date, today))));
+  const m: DriverCountries = new Map();
+  for (const r of rows) for (const c of r.countries) m.set(c, [...new Set([...(m.get(c) ?? []), r.name])]);
+  return m;
+}
 
 export type ResearchFact = { claim: string; category: string; sourceUrl: string; confidence: number };
 export type LocationSuggestion = { country: string; entityName: string; lei: string; type: "subsidiary"; source: "gleif" };
@@ -124,6 +135,7 @@ const gleifOne = z.object({ data: gleifRecord }).loose();
 export async function fetchGleif(
   q: { lei?: string | null; businessId?: string | null },
   fetchFn: FetchLike,
+  driverCountries: DriverCountries = new Map(),
 ): Promise<{ lei: string | null; parentLei: string | null; facts: ResearchFact[]; locations: LocationSuggestion[] }> {
   let lei = q.lei ?? null;
   if (!lei && q.businessId) {
@@ -154,11 +166,11 @@ export async function fetchGleif(
       sourceUrl: childrenUrl,
       confidence: 0.9,
     });
-    const mandate = countries.filter((c) => MANDATE_COUNTRIES.has(c));
-    if (mandate.length) {
+    const hit = countries.filter((c) => driverCountries.has(c));
+    if (hit.length) {
       facts.push({
-        claim: `Has subsidiaries in e-invoicing mandate countries: ${mandate.join(", ")} (${locations.filter((l) => MANDATE_COUNTRIES.has(l.country)).length} entities).`,
-        category: "mandate",
+        claim: `Has subsidiaries where business drivers apply: ${hit.map((c) => `${c} (${driverCountries.get(c)!.slice(0, 2).join(", ")})`).join(", ")}; ${locations.filter((l) => driverCountries.has(l.country)).length} entities.`,
+        category: "driver",
         sourceUrl: childrenUrl,
         confidence: 0.85,
       });
@@ -218,12 +230,12 @@ export async function applyLocationSuggestions(db: Db, accountId: string, sugges
 
 export function deterministicBrief(facts: { id: string; claim: string; category?: string | null }[]): { text: string; pitchAngle: string; factIds: string[] } | null {
   if (facts.length < 2) return null;
-  const order = ["mandate", "subsidiaries", "group", "industry", "registry"];
+  const order = ["driver", "mandate", "subsidiaries", "group", "industry", "registry"];
   const sorted = [...facts].sort((a, b) => (order.indexOf(a.category ?? "") + 1 || 99) - (order.indexOf(b.category ?? "") + 1 || 99)).slice(0, 6);
-  const mandate = sorted.find((f) => f.category === "mandate");
+  const driver = sorted.find((f) => f.category === "driver" || f.category === "mandate");
   return {
     text: sorted.map((f) => `- ${f.claim}`).join("\n"),
-    pitchAngle: mandate ? `Mandate exposure: ${mandate.claim}` : `Start from the registry facts; no mandate exposure found yet.`,
+    pitchAngle: driver ? `Why now: ${driver.claim}` : `Start from the registry facts; no business driver found for its countries yet.`,
     factIds: sorted.map((f) => f.id),
   };
 }
@@ -266,7 +278,7 @@ export async function runResearch(db: Db, accountId: string, opts: { fetch?: Fet
   let locationSuggestions: LocationSuggestion[] = [];
   if (acc.lei || (bid && isValidBusinessId(bid))) {
     try {
-      const g = await fetchGleif({ lei: acc.lei, businessId: bid }, fetchFn);
+      const g = await fetchGleif({ lei: acc.lei, businessId: bid }, fetchFn, await loadDriverCountries(db, now));
       collected.push(...g.facts);
       locationSuggestions = g.locations;
       if ((g.lei && !acc.lei) || (g.parentLei && !acc.parentLei)) {

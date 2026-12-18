@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb, type Db } from "../db/create";
+import { installPreset } from "../drivers/store";
 import * as S from "../db/schema";
 import { nameKey } from "../lib/normalize";
 import { stubM365 } from "../integrations/m365/stub";
@@ -217,6 +218,7 @@ describe("syncMeetings", () => {
 
 describe("pre-call brief", () => {
   it("assembles who, why now, touches, open questions, opener and deal", async () => {
+    await installPreset(db, "eu-einvoicing");
     const acc = await mkAccount("Brief Oy");
     await db.insert(S.accountLocations).values({ accountId: acc.id, country: "BE", type: "subsidiary" });
     const c = await mkContact(acc.id, "Eeva Brief", "eeva@brief.example", { title: "CFO", language: "fi", seniority: "c_level" });
@@ -225,7 +227,7 @@ describe("pre-call brief", () => {
     const b = await getPreCallBrief(db, acc.id, { now: NOW });
     expect(b?.who?.name).toBe("Eeva Brief");
     expect(b?.who?.language).toBe("fi");
-    expect(b?.whyNow.mandate?.country).toBe("BE");
+    expect(b?.whyNow.driver?.name).toBe("Belgium e-reporting");
     expect(b?.touches).toHaveLength(1);
     expect(b?.open.some((o) => o.includes("ERP"))).toBe(true);
     expect(b?.opportunity?.stage).toBe("booked");
@@ -234,10 +236,10 @@ describe("pre-call brief", () => {
     expect(await getPreCallBrief(db, "00000000-0000-4000-8000-000000000000")).toBeNull();
   });
 
-  it("opener falls back to the mandate, then a generic line", () => {
+  it("opener falls back to the nearest driver, then a generic line", () => {
     const base = { firstName: "Aino", accountName: "Acme", language: "en" as const, agreedNextStep: null, keyDate: null, countries: ["FI"] };
-    const mandate = { country: "BE", countryName: "Belgium", label: "B2B e-invoicing mandatory", date: "2027-01-01", daysAway: 14, confirmed: true };
-    expect(suggestOpener({ ...base, mandate })).toContain("Belgium");
-    expect(suggestOpener({ ...base, mandate: null })).toContain("how is Acme handling e-invoicing");
+    const driver = { id: "d1", name: "Belgium e-invoicing", label: "Regulation", phase: "B2B e-invoicing mandatory", date: "2027-01-01", daysAway: 14, confirmed: true };
+    expect(suggestOpener({ ...base, driver })).toBe('Aino, Belgium e-invoicing (B2B e-invoicing mandatory) lands in January 2027. How is Acme preparing?');
+    expect(suggestOpener({ ...base, driver: null })).toBe("Aino, what is top of the list for Acme this quarter?");
   });
 });

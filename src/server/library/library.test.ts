@@ -7,9 +7,9 @@ import { parseProductCsv, parseProducts, parseProductText } from "./import";
 import { getObjectionAnswers, matchesType } from "./objections";
 import { createProduct, importProducts, listProducts } from "./products";
 
-const base = { id: "x", triggers: [], whoItFits: null, pricingNotes: null, createdAt: new Date(), updatedAt: new Date(), isExample: false, industries: [], sizeBands: [], pains: [], links: [], countries: [], proofPoints: [], objections: [] };
+const base = { id: "x", driverIds: [] as string[], triggers: [], whoItFits: null, pricingNotes: null, createdAt: new Date(), updatedAt: new Date(), isExample: false, industries: [], sizeBands: [], pains: [], links: [], countries: [], proofPoints: [], objections: [] };
 const prod = (o: Partial<ProductRow>): ProductRow => ({ ...base, name: "P", oneLiner: "One.", ...o });
-const acc: FitAccount = { industry: "Logistics", sizeBand: "250-999", countries: ["FI", "DE"], mandateCountries: ["DE"], texts: ["Finance team still keys supplier invoices by hand, month-end close takes ten days."] };
+const acc: FitAccount = { industry: "Logistics", sizeBand: "250-999", countries: ["FI", "DE"], drivers: [{ id: "d-de", name: "Germany e-invoicing", countries: ["DE"] }], texts: ["Finance team still keys supplier invoices by hand, month-end close takes ten days."] };
 
 describe("fit scoring", () => {
   it("parses size bands and overlaps ranges", () => {
@@ -25,24 +25,32 @@ describe("fit scoring", () => {
     expect(painMentioned("Unclear mandate deadlines", ["likes football"])).toBe(false);
   });
 
-  it("ranks the product that fits industry, size, mandate and pains, and explains why", () => {
+  it("ranks the product that fits industry, size, driver and pains, and explains why", () => {
     const good = prod({ name: "Good", industries: ["Logistics"], sizeBands: ["250-999"], countries: ["DE"], pains: ["month-end close takes too long"] });
     const meh = prod({ name: "Meh", industries: ["Retail"], sizeBands: ["5000+"], countries: ["SE"] });
     const [first, second] = rankFit([meh, good], acc);
     expect(first.product.name).toBe("Good");
     expect(first.score).toBeGreaterThan(second.score);
-    expect(first.explanation).toMatch(/mandate applies in DE/);
+    expect(first.explanation).toMatch(/business driver applies in DE/);
     expect(first.explanation).toMatch(/logistics/);
     expect(first.explanation).toMatch(/month-end close/);
     expect(second.score).toBe(0);
     expect(scoreProduct(meh, acc).explanation).toBe("No specific match yet");
   });
 
+  it("a product linked to a driver that applies to the account ranks first and says which", () => {
+    const linked = prod({ name: "Linked", driverIds: ["d-de"] });
+    const country = prod({ name: "Country", countries: ["DE"] });
+    const [first] = rankFit([country, linked], acc);
+    expect(first.product.name).toBe("Linked");
+    expect(first.explanation).toBe("It answers Germany e-invoicing");
+  });
+
   it("bestFitForAccount skips examples and zero fits", async () => {
     const db = await createDb({ pgliteDir: "memory" });
     const [a] = await db.insert(S.accounts).values({ name: "Fit Oy", nameKey: nameKey("Fit Oy"), industry: "Logistics", hqCountry: "FI", sizeBand: "250-999" }).returning();
     await db.insert(S.accountLocations).values({ accountId: a.id, country: "DE", type: "subsidiary" });
-    await db.insert(S.triggers).values({ type: "mandate", country: "DE", date: "2099-01-01", title: "Germany: obligation" });
+    await db.insert(S.drivers).values({ name: "Germany e-invoicing", category: "regulation", countries: ["DE"], date: "2099-01-01" });
     await db.insert(S.products).values({ name: "Fake", oneLiner: "x", isExample: true, industries: ["Logistics"], countries: ["DE"] });
     expect(await bestFitForAccount(db, a.id)).toBeNull();
     await db.insert(S.products).values({ name: "Real", oneLiner: "y", industries: ["Logistics"], countries: ["DE"] });
@@ -89,7 +97,7 @@ Proof points:
 Objections: Too pricey => Pays back fast
 ---
 Name: Beta
-One-liner: Checks mandates.`;
+One-liner: Checks deadlines.`;
     const r = parseProductText(t);
     expect(r.errors).toEqual([]);
     expect(r.products.map((p) => p.name)).toEqual(["Alpha", "Beta"]);

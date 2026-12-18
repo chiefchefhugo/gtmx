@@ -1,4 +1,5 @@
-import { and, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { driverMatches } from "../drivers/account";
 import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { DEFAULT_CONFIG, featuresOf, rankSuggestions, type ContactSignals, type Feedback, type ScoreConfig, type Suggestion } from "./next";
@@ -17,10 +18,9 @@ const ts = (v: unknown): Date | null => {
 
 /** Gather everything the score needs in a handful of set-based queries, then score in memory. */
 export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[]> {
-  const horizon = iso(new Date(now.getTime() + 400 * DAY));
   const triggerFrom = iso(new Date(now.getTime() - 45 * DAY));
 
-  const [people, perContact, perAccount, mandateRows, triggerRows, keyDateRows, requestRows, holds] = await Promise.all([
+  const [people, perContact, perAccount, driverRows, triggerRows, keyDateRows, requestRows, holds] = await Promise.all([
     db
       .select({
         c: S.contacts,
@@ -53,23 +53,21 @@ export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[
       .from(S.interactions)
       .where(and(eq(S.interactions.direction, "outbound"), sql`${S.interactions.channel} <> 'note'`, isNotNull(S.interactions.accountId)))
       .groupBy(S.interactions.accountId),
+    driverMatches(db, now, 400),
+    // Account triggers (news, job change, funding): the account's own, or country-wide ones where it operates.
     db
-      .select({
-        accountId: S.accountLocations.accountId,
-        country: S.triggers.country,
-        title: S.triggers.title,
-        date: S.triggers.date,
-        entities: sql<number>`count(distinct ${S.accountLocations.id})::int`,
-      })
-      .from(S.accountLocations)
-      .innerJoin(S.triggers, and(eq(S.triggers.country, S.accountLocations.country), eq(S.triggers.type, "mandate")))
-      .where(and(isNotNull(S.triggers.date), gte(S.triggers.date, iso(now)), lte(S.triggers.date, horizon)))
-      .groupBy(S.accountLocations.accountId, S.triggers.country, S.triggers.title, S.triggers.date),
-    db
-      .select({ accountId: S.accountLocations.accountId, t: S.triggers })
-      .from(S.accountLocations)
-      .innerJoin(S.triggers, eq(S.triggers.country, S.accountLocations.country))
-      .where(and(inArray(S.triggers.type, ["news", "job_change", "funding"]), isNotNull(S.triggers.date), gte(S.triggers.date, triggerFrom), lte(S.triggers.date, iso(new Date(now.getTime() + 14 * DAY))))),
+      .select({ accountId: sql<string>`coalesce(${S.triggers.accountId}, ${S.accountLocations.accountId})`, t: S.triggers })
+      .from(S.triggers)
+      .leftJoin(S.accountLocations, and(isNull(S.triggers.accountId), eq(S.triggers.country, S.accountLocations.country)))
+      .where(
+        and(
+          inArray(S.triggers.type, ["news", "job_change", "funding"]),
+          or(isNotNull(S.triggers.accountId), isNotNull(S.accountLocations.id)),
+          isNotNull(S.triggers.date),
+          gte(S.triggers.date, triggerFrom),
+          lte(S.triggers.date, iso(new Date(now.getTime() + 14 * DAY))),
+        ),
+      ),
     db
       .select({ accountId: S.keyDates.accountId, date: S.keyDates.date, reason: S.keyDates.reason, contactId: S.keyDates.contactId })
       .from(S.keyDates)
@@ -85,7 +83,7 @@ export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[
 
   const byContact = new Map(perContact.map((r) => [r.contactId, r]));
   const acctOut = new Map(perAccount.map((r) => [r.accountId!, ts(r.lastOut)]));
-  const mandates = group(mandateRows, (r) => r.accountId);
+  const drivers = group(driverRows, (r) => r.accountId);
   const triggers = group(triggerRows, (r) => r.accountId);
   const keyDates = group(keyDateRows, (r) => r.accountId);
   const requests = new Map(requestRows.map((r) => [r.accountId!, r.n]));
@@ -131,7 +129,7 @@ export async function loadCandidates(db: Db, now: Date): Promise<ContactSignals[
       accountStarred: starred,
       ownedByMe: !!ownerIsMe,
       accountStatus,
-      mandates: (mandates.get(accId) ?? []).map((m) => ({ country: m.country!, title: m.title, date: m.date!, entityCount: m.entities })),
+      drivers: (drivers.get(accId) ?? []).map((d) => ({ name: d.name, date: d.date, entityCount: d.entityCount, countries: d.countries, category: d.category })),
       triggers: (triggers.get(accId) ?? []).map((r) => ({ type: r.t.type as "news", title: r.t.title, date: r.t.date })),
       keyDate: kd ? { date: kd.date, reason: kd.reason } : null,
       openTeamRequests: requests.get(accId) ?? 0,

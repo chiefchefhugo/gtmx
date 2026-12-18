@@ -14,4 +14,5 @@ export const ProductFields = z.object({
   objections: z.array(z.object({ objection: z.string().trim().min(1).max(500), answer: z.string().trim().min(1).max(2000) })).max(50).default([]),
   links: z.array(z.url().max(500)).max(20).default([]),
   pricingNotes: z.string().trim().max(1000).nullish().transform((v) => v || null),
+  driverIds: z.array(z.uuid()).max(100).default([]),
 });

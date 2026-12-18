@@ -1,7 +1,8 @@
 /**
  * Read side of the Drafts studio: the grouped list and the compose context
- * (who, what we know with sources, what happened, which mandate, which colleagues).
+ * (who, what we know with sources, what happened, why now, which colleagues).
  */
+import { getAccountDrivers } from "../drivers/account";
 import { getObjectionAnswers } from "../library/objections";
 import { and, asc, desc, eq, gt, gte, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
@@ -95,7 +96,8 @@ export type ComposeContext = {
   account: { id: string; name: string; industry: string | null; hqCountry: string | null; sizeBand: string | null; status: string; ownerId: string | null };
   facts: { id: string; claim: string; source: string; sourceUrl: string | null; foundAt: string | null; expiresAt: string | null }[];
   interactions: { id: string; at: string; channel: string; direction: string; subject: string | null; summary: string | null }[];
-  mandates: { country: string; countryName: string; date: string; title: string; entityName: string | null }[];
+  /** Business drivers and account triggers, most pressing first ("Why now"). */
+  drivers: { id: string; kind: "driver" | "trigger"; name: string; label: string; date: string | null; daysTo: number | null; phase: string | null; whyNow: string; confirmed: boolean; sourceUrl: string | null; countries: string[]; entityName: string | null }[];
   keyDates: { id: string; date: string; reason: string }[];
   memory: string[];
   /** Colleagues for the meeting-slot picker: the owner first, then teammates with calendar access. */
@@ -126,7 +128,7 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
   if (!c || !c.accountId) return null;
   const accountId = c.accountId;
   const today = now.toISOString().slice(0, 10);
-  const [[a], facts, inter, mandates, kds, memory, team, sender] = await Promise.all([
+  const [[a], facts, inter, drivers, kds, memory, team, sender] = await Promise.all([
     db.select().from(S.accounts).where(eq(S.accounts.id, accountId)),
     db
       .select()
@@ -140,13 +142,7 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
       .where(eq(S.interactions.accountId, accountId))
       .orderBy(desc(S.interactions.occurredAt))
       .limit(5),
-    db
-      .select({ country: S.triggers.country, date: S.triggers.date, title: S.triggers.title, entityName: S.accountLocations.entityName })
-      .from(S.accountLocations)
-      .innerJoin(S.triggers, and(eq(S.triggers.country, S.accountLocations.country), eq(S.triggers.type, "mandate")))
-      .where(and(eq(S.accountLocations.accountId, accountId), gte(S.triggers.date, today)))
-      .orderBy(asc(S.triggers.date))
-      .limit(6),
+    getAccountDrivers(db, accountId, { now }),
     db
       .select({ id: S.keyDates.id, date: S.keyDates.date, reason: S.keyDates.reason })
       .from(S.keyDates)
@@ -170,9 +166,10 @@ export async function loadComposeContext(db: Db, contactId: string, now = new Da
     account: { id: a.id, name: a.name, industry: a.industry, hqCountry: a.hqCountry, sizeBand: a.sizeBand, status: a.status, ownerId: a.ownerId },
     facts: facts.map((f) => ({ id: f.id, claim: f.claim, source: f.source, sourceUrl: f.sourceUrl, foundAt: f.foundAt?.toISOString() ?? null, expiresAt: f.expiresAt?.toISOString() ?? null })),
     interactions: inter.map((i) => ({ ...i, at: i.at.toISOString() })),
-    mandates: mandates
-      .filter((m) => m.country && m.date && !seen.has(m.country) && seen.add(m.country))
-      .map((m) => ({ country: m.country!, countryName: countryName(m.country!), date: m.date!, title: m.title, entityName: m.entityName })),
+    drivers: drivers
+      .filter((d) => !seen.has(d.name) && !!seen.add(d.name))
+      .slice(0, 6)
+      .map((d) => ({ id: d.id, kind: d.kind, name: d.name, label: d.label, date: d.date, daysTo: d.daysTo, phase: d.phase, whyNow: d.whyNow, confirmed: d.confidence === "confirmed", sourceUrl: d.sourceUrl, countries: d.countries, entityName: d.entityNames[0] ?? null })),
     keyDates: kds,
     memory: memory.map((m) => m.entry),
     colleagues,

@@ -423,7 +423,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
                     </span>
                     <span className="block truncate text-small text-ink-3">
                       {ctx.account.name}
-                      {ctx.mandates[0] && ` · ${ctx.mandates[0].countryName} mandate ${prettyDate(ctx.mandates[0].date)}`}
+                      {ctx.drivers[0] && ` · ${ctx.drivers[0].name}${ctx.drivers[0].date ? ` ${prettyDate(ctx.drivers[0].date)}` : ""}`}
                     </span>
                   </span>
                   <span className="micro shrink-0 transition-transform duration-(--duration-quick) group-open:rotate-180">▾</span>
@@ -511,7 +511,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
                   {[92, 100, 84, 96, 60, 0, 88, 70].map((w, i) => (
                     <div key={i} className="h-3.5 animate-pulse bg-wash" style={{ width: `${w}%`, animationDelay: `${i * 60}ms`, opacity: w ? undefined : 0 }} />
                   ))}
-                  <span className="micro pt-2">{error ?? `Writing from ${ctx.facts.length + ctx.mandates.length} facts…`}</span>
+                  <span className="micro pt-2">{error ?? `Writing from ${ctx.facts.length + ctx.drivers.length} facts…`}</span>
                   {error && (
                     <Button variant="secondary" className="self-start" onClick={() => void generate()}>
                       Try again

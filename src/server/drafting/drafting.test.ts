@@ -22,10 +22,10 @@ beforeAll(async () => {
   const [acc] = await db.insert(S.accounts).values({ name: "Kuljetus Testi Oy", nameKey: nameKey("Kuljetus Testi Oy"), industry: "Logistics", hqCountry: "FI" }).returning();
   accountId = acc.id;
   await db.insert(S.accountLocations).values({ accountId, country: "DE", entityName: "Kuljetus Testi GmbH", type: "subsidiary" });
-  await db.insert(S.triggers).values([
-    { type: "mandate", country: "DE", date: "2027-01-01", title: "Germany: e-invoice issuing obligation for larger businesses" },
-    { type: "mandate", country: "FR", date: "2027-09-01", title: "France: SMEs" },
-    { type: "mandate", country: "DE", date: "2025-01-01", title: "Germany: receiving obligation" },
+  await db.insert(S.drivers).values([
+    { name: "Germany e-invoicing", category: "regulation", countries: ["DE"], date: "2027-01-01", phase: "Issue: larger businesses" },
+    { name: "France e-invoicing", category: "regulation", countries: ["FR"], date: "2027-09-01", phase: "SMEs" },
+    { name: "Germany e-invoicing", category: "regulation", countries: ["DE"], date: "2025-01-01", phase: "Receive" },
   ]);
   const [c] = await db.insert(S.contacts).values({ accountId, fullName: "Anna Testinen", firstName: "Anna", title: "CFO", email: "anna@testi.example", language: "en" }).returning();
   contactId = c.id;
@@ -56,13 +56,13 @@ afterAll(async () => {
 });
 
 describe("assembleDraftInput", () => {
-  it("gathers non-expired facts, derived mandate facts, memory, fingerprints and ranked products", async () => {
+  it("gathers non-expired facts, derived driver facts, memory, fingerprints and ranked products", async () => {
     const a = await assembleDraftInput(db, { contactId, now });
     const claims = a.input.facts.map((f) => f.claim);
     expect(claims.some((c) => c.includes("SAP S/4HANA"))).toBe(true);
     expect(claims.some((c) => c.includes("Polish distributor"))).toBe(false); // expired
     expect(claims.some((c) => c.includes("Kuljetus Testi GmbH operates in Germany"))).toBe(true);
-    expect(a.input.mandates).toEqual([expect.objectContaining({ country: "DE", date: "2027-01-01" })]); // past and non-operating mandates excluded
+    expect(a.input.drivers).toEqual([expect.objectContaining({ name: "Germany e-invoicing", date: "2027-01-01", countries: ["DE"], entityName: "Kuljetus Testi GmbH" })]); // past and out-of-scope drivers excluded
     expect(a.input.memory).toEqual(["Two touches so far."]);
     expect(a.input.doNotRepeat).toEqual(expect.arrayContaining(["circle back", "Peppol is coming for your buyers.", "Happy to explain?"]));
     expect(a.input.products[0].name).toBe("Mandate Compliance Pack");
@@ -168,9 +168,10 @@ describe("markSent", () => {
     expect(g.ready[0].contactName).toBe("Anna Testinen");
   });
 
-  it("compose context lists mandates, facts with sources and colleagues", async () => {
+  it("compose context lists drivers, facts with sources and colleagues", async () => {
     const ctx = await loadComposeContext(db, contactId, now);
-    expect(ctx?.mandates[0]).toMatchObject({ country: "DE", countryName: "Germany" });
+    expect(ctx?.drivers[0]).toMatchObject({ name: "Germany e-invoicing", countries: ["DE"], date: "2027-01-01" });
+    expect(ctx?.drivers[0].whyNow).toMatch(/^Germany e-invoicing in \d+ (days|months)/);
     expect(ctx?.facts[0].source).toBe("import");
     expect(ctx?.me?.email).toBe("seller@gtmx.example");
     // No saved profile: voice profile is the fallback (follow-up rhythm, zone, name from the "me" teammate).

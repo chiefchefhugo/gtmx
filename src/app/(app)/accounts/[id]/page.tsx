@@ -13,6 +13,7 @@ import { getAccountStageHistory } from "@/server/queries/stageHistory"; // calls
 import { STAGE_LABELS } from "@/lib/types"; // calls stream
 import { bestFitForAccount } from "@/server/library/fit";
 import { PrivacyControls } from "@/components/library/privacy-controls";
+import { getAccountDrivers } from "@/server/drivers/account";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -38,6 +39,7 @@ export default async function AccountPage({ params }: Props) {
   const staleBy = new Map(stale.map((x) => [x.contactId, x]));
   const stageHistory = await getAccountStageHistory(await getDb(), id, 12); // calls stream
   const fit = await bestFitForAccount(await getDb(), id); // library stream
+  const drivers = (await getAccountDrivers(await getDb(), id)).slice(0, 5);
   const countries = [...new Set(a.locations.map((l) => l.country))];
 
   return (
@@ -76,6 +78,25 @@ export default async function AccountPage({ params }: Props) {
 
       <div className="flex flex-wrap gap-10 lg:gap-12">
         <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-10">
+          <Section id="why-now" title="Why now" aside={<Link href="/settings/drivers" className="flex min-h-11 items-center hover:text-ink">Business drivers</Link>}>
+            {drivers.length === 0 ? (
+              <Empty>No business driver or recent event for this account yet.</Empty>
+            ) : (
+              <ul>
+                {drivers.map((d) => (
+                  <li key={d.kind + d.id} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-rule py-3">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.1em]">{d.date ? asDate(d.date) : "Ongoing"}</span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="micro">{d.label}</span>
+                      <span className="font-semibold">{d.whyNow}</span>
+                      {d.phase && <span className="text-small text-ink-3">{d.phase}{d.confidence === "to_confirm" ? " · to confirm" : ""}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
           {(a.keyDates.length > 0 || a.openTasks.length > 0) && (
             <Section id="next" title="Coming up">
               <ul>

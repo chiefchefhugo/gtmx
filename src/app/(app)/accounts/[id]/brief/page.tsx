@@ -35,7 +35,7 @@ export default async function BriefPage({ params, searchParams }: Props) {
   if (!isUuid(id)) notFound();
   const b: PreCallBrief | null = await getPreCallBrief(await getDb(), id, { contactId: isUuid(contactId) ? contactId : null });
   if (!b) notFound();
-  const m = b.whyNow.mandate;
+  const m = b.whyNow.driver;
 
   return (
     <Page index={2} section="Accounts · Pre-call brief" meta={[b.account.industry, b.account.hqCountry].filter(Boolean).join(" · ") || undefined}>
@@ -96,13 +96,20 @@ export default async function BriefPage({ params, searchParams }: Props) {
                 <span className="text-small text-ink-3 tabular">{m.daysAway <= 0 ? "in force" : `${m.daysAway} days`}</span>
               </p>
               <p>
-                <span className="font-semibold">{m.countryName}:</span> {m.label}
+                <span className="micro mr-2">{m.label}</span>
+                <span className="font-semibold">{m.name}</span>
+                {m.phase && <>: {m.phase}</>}
                 {!m.confirmed && <span className="text-ink-3"> (to confirm)</span>}
               </p>
             </>
           ) : (
-            <p className="text-ink-3">No upcoming mandate in the countries this account operates in.</p>
+            <p className="text-ink-3">No upcoming business driver for this account. Add one in Settings → Business drivers.</p>
           )}
+          {b.whyNow.otherDrivers.map((line) => (
+            <p key={line} className="border-t border-rule pt-2 text-ink-2">
+              {line}
+            </p>
+          ))}
           {b.whyNow.triggers.map((t) => (
             <p key={t.title + t.date} className="border-t border-rule pt-2 text-ink-2">
               {t.title}
