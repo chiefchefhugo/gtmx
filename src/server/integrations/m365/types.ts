@@ -1,7 +1,7 @@
 /**
- * Microsoft 365 boundary. The real implementation (MSAL + Microsoft Graph,
+ * Microsoft 365 boundary. `graph.ts` implements it on Microsoft Graph (fetch, OAuth in `oauth.ts`,
  * delegated Mail.Read, Calendars.ReadBasic, User.ReadBasic.All, offline_access)
- * lands after IT approval / a test tenant. Until then `stub` serves fake data.
+ * selected with GTMX_M365_MODE=graph after IT approval. Default `stub` serves fake data.
  * Shapes follow the Graph fields the intelligence spec keeps.
  */
 export type MailAddress = { name?: string; address: string };

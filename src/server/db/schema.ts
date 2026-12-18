@@ -530,3 +530,50 @@ export const syncState = pgTable("sync_state", {
   value: text("value").notNull(),
   updatedAt: updated(),
 });
+
+// ---------- m365 stream: access gate, encrypted Microsoft tokens, settings ----------
+/** The single owner's sign-in credentials. One row, id "owner". */
+export const authOwner = pgTable("auth_owner", {
+  id: text("id").primaryKey(),
+  /** scrypt$N$r$p$salt$hash. Null until the passphrase is set on first run. */
+  passphraseHash: text("passphrase_hash"),
+  /** Microsoft Graph user id bound when the owner connects Microsoft 365; enables "Sign in with Microsoft". */
+  microsoftUserId: text("microsoft_user_id"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Server-side sessions. The cookie holds a random id; only its SHA-256 is stored. Deleting rows signs devices out. */
+export const authSessions = pgTable(
+  "auth_sessions",
+  {
+    id: text("id").primaryKey(),
+    method: text("method").notNull(), // passphrase | microsoft | setup
+    userAgent: text("user_agent"),
+    createdAt: created(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("auth_sessions_expires_idx").on(t.expiresAt)],
+);
+
+/** OAuth tokens, AES-256-GCM encrypted at rest (see src/server/security/crypto.ts). */
+export const oauthTokens = pgTable("oauth_tokens", {
+  provider: text("provider").primaryKey(), // "microsoft"
+  accountId: text("account_id"),
+  accountEmail: text("account_email"),
+  accountName: text("account_name"),
+  accessTokenEnc: text("access_token_enc").notNull(),
+  refreshTokenEnc: text("refresh_token_enc"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  scopes: text("scopes"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Small key-value store for user settings (profile, preferences). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: updated(),
+});

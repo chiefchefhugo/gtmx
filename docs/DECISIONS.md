@@ -23,3 +23,12 @@ Changes to the stack in the build brief are recorded here with the reason.
 
 ## 2026-12-18: Rule-based suggestions and classification for now
 - Dashboard "suggested contacts" ranks accounts with an upcoming mandate in a country where they operate and no touch in 60 days. The stub classifier is keyword-based (EN/FI). Both keep their output shapes when the intelligence layer replaces them.
+
+<!-- m365 stream -->
+## 2026-12-18: Single-owner access gate in the Next 16 proxy
+- **What:** `src/proxy.ts` (Next 16's renamed middleware, Node runtime) runs `src/server/auth/gate.ts`: CSRF origin check on API writes, public allow-list (`src/server/auth/routes.ts`), then a signed cookie checked against the `auth_sessions` table. On by default in production builds, off in dev/tests (`GTMX_AUTH`). Route handlers that change security state re-check the session.
+- **Why:** one owner, no identity provider needed until IT approves; server-side rows make "sign out everywhere" real. The proxy shares the process (and the PGlite handle) with route handlers.
+
+## 2026-12-18: Microsoft Graph via fetch, not @azure/msal-node
+- **What:** OAuth auth code + PKCE and four Graph calls hand-rolled on `fetch` (`src/server/integrations/m365/{oauth,graph,tokens}.ts`).
+- **Why:** we need three token calls and four endpoints; MSAL would add a large dependency and its own token cache, while we want tokens AES-256-GCM encrypted in our database. Plain fetch is fully mockable in tests (paging, 410 resync, Retry-After).

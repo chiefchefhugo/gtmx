@@ -1,0 +1,36 @@
+/** Owner profile and preferences, stored in app_settings under "profile". */
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import type { Db } from "../db/create";
+import { appSettings } from "../db/schema";
+
+export const isTimeZone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const ProfileSchema = z.object({
+  name: z.string().trim().max(120).default(""),
+  emailSignature: z.string().max(2000).default(""),
+  defaultLanguage: z.enum(["en", "fi"]).default("en"),
+  timeZone: z.string().trim().max(64).refine(isTimeZone, "Unknown time zone").default("Europe/London"),
+});
+export type Profile = z.output<typeof ProfileSchema>;
+
+const KEY = "profile";
+
+export async function getProfile(db: Db): Promise<Profile> {
+  const [row] = await db.select().from(appSettings).where(eq(appSettings.key, KEY));
+  const r = ProfileSchema.safeParse(row?.value ?? {});
+  return r.success ? r.data : ProfileSchema.parse({});
+}
+
+export async function saveProfile(db: Db, p: Profile): Promise<Profile> {
+  const value = ProfileSchema.parse(p);
+  await db.insert(appSettings).values({ key: KEY, value }).onConflictDoUpdate({ target: appSettings.key, set: { value } });
+  return value;
+}
