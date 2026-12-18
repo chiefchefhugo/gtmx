@@ -47,7 +47,7 @@ Before: axe reported violations on 11 of 13 scanned views on desktop and 3 of 13
 | Accessible name did not contain visible text ("Search ⌘K" named "Search") | Desktop top bar, every page | Name comes from the text; the shortcut glyph is `aria-hidden`, and `aria-keyshortcuts` carries it |
 | Same, palette close button ("Esc" named "Close") | Command palette | Named "Esc, close search" |
 | Same, country filter chip | Accounts filters | Named "Country DE, remove filter" |
-| `aria-pressed` on links (not allowed) | Mandate strip | `aria-current="true"` on the selected country |
+| `aria-pressed` on links (not allowed) | Drivers strip | `aria-current="true"` on the selected driver |
 | `<dt>` wrapped in a tooltip span, invalid `<dl>` | Account dossier facts | Tooltip moved inside the `<dt>` |
 | Hidden dialogs still in the tab order (`aria-hidden` with focusable buttons) | Mark-as-sent dialog, phone tools sheet | `inert` while closed: no focus can land behind the page |
 | No way to skip the navigation | App shell | "Skip to content" link, first tab stop, visible on focus, jumps to `#content` |

@@ -32,7 +32,7 @@ returns `mode: "anthropic"` and the month's spend.
 
 In stub mode the style card and research brief use deterministic versions
 (lengths, greetings, sign-offs, register, overused phrases; a fact list with a
-mandate-based pitch angle).
+driver-based pitch angle: subsidiaries in countries where an active business driver applies).
 
 Reliability: structured JSON output (schema from zod, validated again on
 return, plus rule checks such as the 300-character LinkedIn limit, fact ids,
@@ -119,7 +119,7 @@ real numbers once it runs.
 
 There is one input path: `assembleDraftInput(db, { contactId, channel, ... })`
 in `src/server/drafting/assemble.ts` (used by `generateDraft`, so by
-`POST /api/drafts`). It gathers facts (plus mandate facts), memory, past
+`POST /api/drafts`). It gathers facts (plus facts from the business drivers that apply), memory, past
 interactions, the learned style card (rules as fallback), lines and angles
 already used (from `message_fingerprints` and sent drafts), the latest fresh
 research brief, the Finnish register (formal unless the contact writes with

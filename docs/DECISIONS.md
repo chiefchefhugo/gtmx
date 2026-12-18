@@ -22,7 +22,7 @@ Changes to the stack in the build brief are recorded here with the reason.
 - Re-imports fill blanks and never overwrite what the user edited. Unmapped columns are kept in `extra` so nothing curated is lost.
 
 ## 2026-12-18: Rule-based suggestions and classification for now
-- Dashboard "suggested contacts" ranks accounts with an upcoming mandate in a country where they operate and no touch in 60 days. The stub classifier is keyword-based (EN/FI). Both keep their output shapes when the intelligence layer replaces them.
+- Dashboard "suggested contacts" ranks accounts with an upcoming business driver (originally: mandate) in a country where they operate and no touch in 60 days. The stub classifier is keyword-based (EN/FI). Both keep their output shapes when the intelligence layer replaces them.
 
 <!-- stream: ai (intelligence) -->
 ## 2026-12-18: Anthropic provider behind GTMX_AI_MODE, stub stays default
@@ -42,3 +42,10 @@ Changes to the stack in the build brief are recorded here with the reason.
 ## 2026-12-18: Microsoft Graph via fetch, not @azure/msal-node
 - **What:** OAuth auth code + PKCE and four Graph calls hand-rolled on `fetch` (`src/server/integrations/m365/{oauth,graph,tokens}.ts`).
 - **Why:** we need three token calls and four endpoints; MSAL would add a large dependency and its own token cache, while we want tokens AES-256-GCM encrypted in our database. Plain fetch is fully mockable in tests (paging, 410 resync, Retry-After).
+
+<!-- drivers -->
+## 2026-12-18: Business drivers generalise mandates (Hugo's request)
+- **What:** e-invoicing mandates are no longer a special concept. A `drivers` table holds user-defined business drivers (regulation, funding, leadership change, expansion, technology change, event, seasonal, other, plus a free label), each with a scope (countries, industries, size bands; empty = any) and a date or "ongoing". Account-specific events stay in `triggers` (now with `account_id`). One reader, `getAccountDrivers`, feeds scoring ("driver urgency"), drafts (angle `driver`, "Why now / key event"), the compose and pre-call "Why now", product fit ("drivers it answers") and the Accounts strip ("What's driving decisions", `?driver=<id>`; `?country` still works). Settings → Business drivers edits them, imports CSV/pasted rows and installs presets.
+- **Why:** Hugo: the mandates are an example of what he sells and what drives his buyers, not the product. GTMx will be sold to boutique sales firms selling anything, so the core concept has to be generic. Hugo's EU e-invoicing mandate table survives as the first preset, installed on first run.
+- **Kept for compatibility:** trigger type `mandate` (old rows stay valid, nothing reads them), column `accounts.mandate_score` (driver exposure), `?sort=mandate`, angle id `mandate` on old drafts (labelled as the driver angle). `/api/mandates` was removed (nothing used it); use `/api/drivers`.
+<!-- end drivers -->

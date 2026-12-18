@@ -7,7 +7,7 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | --- | --- | --- |
 | GET | `/api/health` | DB kind and account count |
 | GET | `/api/dashboard` | Today: keyDates, due (with `overdue`), teamRequests by teammate, suggested (with `signal`), meetings, pipeline counts |
-| GET | `/api/accounts?q&country&ownerId&status&starred&sort=name\|recent\|mandate&cursor&limit` | Keyset-paged list `{ items, nextCursor }` |
+| GET | `/api/accounts?q&country&driverId&ownerId&status&starred&sort=name\|recent\|driver&cursor&limit` | Keyset-paged list `{ items, nextCursor }` |
 | POST | `/api/accounts` | Create (409 if the domain exists) |
 | GET/PATCH | `/api/accounts/:id` | Detail with owner, locations, contacts, key dates, open tasks, opportunities, latest brief |
 | GET | `/api/accounts/:id/timeline?before` | Interactions newest first, with contacts |
@@ -36,7 +36,10 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | Method | Path | What |
 | --- | --- | --- |
 | PATCH | `/api/accounts/bulk` | `{ ids (1-500 uuid), patch: { starred?, ownerId?, status? } }` → `{ updated }` |
-| GET | `/api/mandates` | Maintained mandate table plus the strip (accounts per country by next deadline) |
+| GET/POST | `/api/drivers` | GET `{ items, presets, strip }` (every business driver, preset status, the Accounts strip: accounts per driver by next date). POST creates a driver |
+| GET/PUT/DELETE | `/api/drivers/:id` | One driver; DELETE also unlinks it from products |
+| GET/POST | `/api/drivers/presets` | POST `{ key, action: "install" \| "remove" }`; install is idempotent |
+| POST | `/api/drivers/import` | `{ text, commit }`: CSV or pasted spreadsheet rows → preview `{ drivers, errors }`, then `saved: { created, updated }` (same name and date updates) |
 | POST | `/api/drafts` | `{ contactId, channel, language?, steer?, slots? }` → grounded draft (stub AI) or 422 needs_research |
 <!-- stream: ai (intelligence) -->
 | GET | `/api/intelligence/usage` | `{ mode, month, spendUsd, calls, inputTokens, outputTokens, budgetUsd, remainingUsd, overBudget, hardStop }` |

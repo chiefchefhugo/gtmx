@@ -2,11 +2,16 @@
 
 A premium outreach workspace for sellers who value every client conversation. Personal tool first (Hugo is test user one).
 
+Every account gets a "why now" from **business drivers**: dated or ongoing events that make it more likely to buy
+(a regulation deadline, a funding round, a leadership change, a trade fair, budget season), scoped by country,
+industry and size. Add your own in Settings → Business drivers, import them from a spreadsheet, or install a preset.
+"EU e-invoicing mandates" is the first preset and is installed on first run.
+
 ## Run locally
 
 ```bash
 pnpm install
-pnpm db:seed        # 3,000 fake Finnish accounts into the embedded PGlite DB (.data/pglite)
+pnpm db:seed        # 3,000 fake Finnish accounts + the EU e-invoicing drivers preset into the embedded PGlite DB (.data/pglite)
 pnpm dev            # http://localhost:3000
 pnpm test
 ```
