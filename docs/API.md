@@ -28,3 +28,9 @@ Server components can skip HTTP and call `src/server/queries/*` with `await getD
 | POST | `/api/slots` | `{ emails, from?, days, durationMin, timeZone, language }` → free slots with labels |
 | GET | `/api/directory?q` | Company directory search (stub) |
 | POST | `/api/drafts` | `{ contactId, channel, language?, steer?, slots? }` → grounded draft (stub AI) or 422 needs_research |
+
+<!-- accounts stream -->
+| Method | Path | What |
+| --- | --- | --- |
+| PATCH | `/api/accounts/bulk` | `{ ids (1-500 uuid), patch: { starred?, ownerId?, status? } }` → `{ updated }` |
+| GET | `/api/mandates` | Maintained mandate table plus the strip (accounts per country by next deadline) |
