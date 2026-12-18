@@ -63,3 +63,14 @@ All routes below except sign-in/setup/microsoft/callback need a session when the
 | GET/PUT | `/api/settings/profile` | `{ name, emailSignature, defaultLanguage: en\|fi, timeZone }` |
 | GET | `/api/settings/export` | All data as a JSON download (no secrets) |
 | POST | `/api/settings/delete` | `{ confirm: "DELETE MY DATA" }` → erase everything but the passphrase |
+
+<!-- stream: calls -->
+| Method | Path | What |
+| --- | --- | --- |
+| POST | `/api/calls/parse` | `{ transcript }` → proposed `{ outcome, summary, nextStep, keyDate, meeting, stage }`. Saves nothing |
+| POST | `/api/calls` | Reviewed call note → interaction (call), memory, key date, follow-up task, opportunity (meeting booked = stage booked, stage only moves forward) |
+| POST | `/api/calls/sync` | `{ daysBack?, daysAhead? }` calendar → opportunities at booked/held, idempotent by event id → counts |
+| PATCH | `/api/opportunities/:id` | now also accepts `reason` (one line) stored in `opportunity_stage_history` |
+
+Pages: `/accounts/:id/brief` is the one-screen pre-call brief. `opportunity_stage_history` (from, to, at, reason) is written on every stage change; `getAccountStageHistory` / `getOpportunityHistory` in `src/server/queries/stageHistory.ts`.
+<!-- end stream: calls -->

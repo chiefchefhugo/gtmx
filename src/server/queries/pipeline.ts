@@ -3,6 +3,7 @@ import type { Db } from "../db/create";
 import * as S from "../db/schema";
 import { HttpError } from "../http";
 import { STAGES, type Opportunity, type Stage } from "@/lib/types";
+import { recordStageChange } from "./stageHistory";
 
 export type PipelineItem = Opportunity & {
   accountName: string;
@@ -73,12 +74,14 @@ export async function createOpportunity(db: Db, input: OpportunityInput) {
     .values({ ...input, stage, closedReason: stage === "won" || stage === "lost" ? closedReason : null })
     .returning();
   await syncAccountStatus(db, row.accountId, stage);
+  await recordStageChange(db, { opportunityId: row.id, from: null, to: stage, reason: closedReason });
   return row;
 }
 
 export type OpportunityPatch = Partial<Omit<OpportunityInput, "accountId">>;
 
-export async function updateOpportunity(db: Db, id: string, patch: OpportunityPatch) {
+/** `opts.reason` is the history note for a stage change (won/lost use closedReason). */
+export async function updateOpportunity(db: Db, id: string, patch: OpportunityPatch, opts: { reason?: string | null } = {}) {
   const [cur] = await db.select().from(S.opportunities).where(eq(S.opportunities.id, id));
   if (!cur) return null;
   const set: Record<string, unknown> = { ...patch };
@@ -91,5 +94,8 @@ export async function updateOpportunity(db: Db, id: string, patch: OpportunityPa
   if (Object.keys(set).length === 0) throw new HttpError(400, "Nothing to update");
   const [row] = await db.update(S.opportunities).set(set).where(eq(S.opportunities.id, id)).returning();
   if (patch.stage) await syncAccountStatus(db, row.accountId, patch.stage);
+  if (patch.stage && patch.stage !== cur.stage) {
+    await recordStageChange(db, { opportunityId: id, from: cur.stage, to: patch.stage, reason: row.closedReason ?? opts.reason });
+  }
   return row;
 }

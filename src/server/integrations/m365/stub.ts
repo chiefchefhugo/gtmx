@@ -1,10 +1,37 @@
-import type { M365Provider, MailMessage, Schedule } from "./types";
+import type { CalendarEvent, M365Provider, MailMessage, Schedule } from "./types";
 
 /**
  * Fake Microsoft 365 for development. Never touches a real mailbox.
  * Messages can be injected with `stubMailbox.push()` (tests, demo scripts).
  */
 export const stubMailbox: { inbox: MailMessage[]; sentitems: MailMessage[] } = { inbox: [], sentitems: [] };
+
+/** Inject calendar events (tests, demos). When empty, listEvents serves two invented prospect meetings. */
+export const stubCalendar: { events: CalendarEvent[] } = { events: [] };
+
+function sampleEvents(startIso: string, endIso: string): CalendarEvent[] {
+  const out: CalendarEvent[] = [];
+  for (const [offsetDays, who, domain] of [
+    [-1, "Aino Example", "prospect-a.example"],
+    [2, "Jari Example", "prospect-b.example"],
+  ] as const) {
+    const day = new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+    const start = new Date(`${day}T10:00:00Z`);
+    if (start.toISOString() < startIso || start.toISOString() >= endIso) continue;
+    out.push({
+      id: `stub-evt-${day}-${domain}`,
+      subject: `Intro call with ${who}`,
+      start: start.toISOString(),
+      end: new Date(start.getTime() + 30 * 60_000).toISOString(),
+      organizer: { name: ME.name, address: ME.email },
+      attendees: [
+        { name: ME.name, address: ME.email, type: "required" },
+        { name: who, address: `${who.split(" ")[0].toLowerCase()}@${domain}`, type: "required" },
+      ],
+    });
+  }
+  return out;
+}
 
 const ME = { email: "hugo@gtmx.example", name: "Hugo", tenantDomains: ["gtmx.example"] };
 
@@ -47,6 +74,10 @@ export const stubM365: M365Provider = {
   },
   async getSchedule(emails, startIso, endIso) {
     return emails.map((e) => fakeBusy(e.toLowerCase(), startIso, endIso));
+  },
+  async listEvents(startIso, endIso) {
+    if (stubCalendar.events.length === 0) return sampleEvents(startIso, endIso);
+    return stubCalendar.events.filter((e) => e.end > startIso && e.start < endIso);
   },
   async searchDirectory(query) {
     const q = query.toLowerCase();

@@ -1,24 +1,26 @@
 import Link from "next/link";
 import type { Call } from "./types";
 import { Empty } from "../ui/section";
+import { LogCallButton } from "../calls/launch";
 
+/** Meetings in the next seven days. The row opens the pre-call brief; Log call opens the call sheet. */
 export function Calls({ calls }: { calls: Call[] }) {
   if (calls.length === 0) return <Empty>No meetings in the next seven days.</Empty>;
   return (
     <div>
       {calls.map((c) => (
-        <Link
-          key={c.id}
-          href={`/accounts/${c.accountId}`}
-          className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 border-b border-rule py-3 transition-colors duration-(--duration-quick) hover:bg-hover"
-        >
-          <span className="tabular font-semibold">{c.day}</span>
-          <span>
+        <div key={c.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule transition-colors duration-(--duration-quick) hover:bg-hover">
+          <span className="tabular py-3 font-semibold">{c.day}</span>
+          <Link href={`/accounts/${c.accountId}/brief`} className="min-w-0 py-3">
             {c.title}
             <br />
             <span className="text-small text-ink-3">{c.meta}</span>
-          </span>
-        </Link>
+            <span className="micro mt-0.5 block text-ink-2">Brief →</span>
+          </Link>
+          <LogCallButton accountId={c.accountId} className="border-line px-3 text-small">
+            Log call
+          </LogCallButton>
+        </div>
       ))}
     </div>
   );

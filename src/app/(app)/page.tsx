@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Calls } from "@/components/dashboard/calls";
 import { DayTimeline } from "@/components/dashboard/day-timeline";
 import { DueList } from "@/components/dashboard/due-list";
 import { PipelineStrip } from "@/components/dashboard/pipeline-strip";
@@ -56,6 +57,12 @@ export default async function TodayPage() {
       </section>
 
       <DayTimeline calls={d.calls.filter((c) => c.isToday)} />
+
+      {d.calls.length > 0 && (
+        <Section id="meetings" title="Meetings" aside="Brief before you dial">
+          <Calls calls={d.calls} />
+        </Section>
+      )}
 
       <div className="flex flex-wrap gap-10">
         <Section id="due" title="Due back" aside={<span className="hidden sm:inline">Dates you promised, replies you owe</span>} className="min-w-0 flex-[7_1_32rem]">
