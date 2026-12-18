@@ -40,3 +40,9 @@ Stop `pnpm dev` before running `pnpm db:seed` (PGlite allows one process per dat
 Sample import files with invented data: `samples/accounts.xlsx`, `samples/accounts.csv`, `samples/contacts.csv` (`npx tsx scripts/make-samples.ts 300` regenerates them).
 
 See `docs/DATA_MODEL.md`, `docs/API.md` and `docs/DECISIONS.md`.
+
+## Quality (quality stream)
+
+`pnpm e2e` builds and runs the Playwright smoke, accessibility (axe, WCAG 2.1 AA) and PWA suite at
+1440 and 390 px against an invented database; `pnpm perf` measures load and interaction timings.
+GTMx installs as a phone app (manifest, icons, offline Today). Numbers and details: [`docs/QUALITY.md`](docs/QUALITY.md).

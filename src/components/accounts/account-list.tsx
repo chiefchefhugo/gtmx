@@ -267,7 +267,7 @@ export function AccountList({
           Starred
         </button>
         {filters.country && (
-          <button type="button" onClick={() => setParams({ country: null })} className={chip(true)} aria-label={`Remove country filter ${filters.country}`}>
+          <button type="button" onClick={() => setParams({ country: null })} className={chip(true)} aria-label={`Country ${filters.country}, remove filter`}>
             Country {filters.country} <span aria-hidden>×</span>
           </button>
         )}
@@ -282,14 +282,16 @@ export function AccountList({
             <Link href={`${pathname}${v.qs ? `?${v.qs}` : ""}`} replace scroll={false} className={`${chip(v.qs === sp.toString())} border-r-0`}>
               {v.name}
             </Link>
-            <button
-              type="button"
-              aria-label={`Delete view ${v.name}`}
-              onClick={() => saveViews(views.filter((x) => x.name !== v.name))}
-              className="inline-flex h-9 w-9 items-center justify-center border border-line text-ink-3 hover:border-ink hover:text-ink"
-            >
-              ×
-            </button>
+            <Hint label="Delete this view">
+              <button
+                type="button"
+                aria-label={`Delete view ${v.name}`}
+                onClick={() => saveViews(views.filter((x) => x.name !== v.name))}
+                className="inline-flex h-9 w-9 items-center justify-center border border-line text-ink-3 transition-[color,border-color,transform] duration-(--duration-quick) hover:border-ink hover:text-ink active:scale-95"
+              >
+                ×
+              </button>
+            </Hint>
           </span>
         ))}
         {naming ? (

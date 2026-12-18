@@ -87,7 +87,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       } catch (err) {
         if ((err as Error).name !== "AbortError") setSearching(false);
       }
-    }, 180);
+    }, 120);
     return () => {
       window.clearTimeout(t);
       ctl.abort();
@@ -239,7 +239,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label="Esc, close search"
             className="micro -mr-3 inline-flex h-11 min-w-11 items-center justify-center px-3 hover:text-ink"
           >
             Esc

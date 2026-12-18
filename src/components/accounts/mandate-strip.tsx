@@ -51,7 +51,7 @@ export function MandateStrip({ rows, active }: { rows: StripRow[]; active: strin
                   href={href(r.code)}
                   replace
                   scroll={false}
-                  aria-pressed={sel}
+                  aria-current={sel ? "true" : undefined}
                   className={`row-mark grid min-h-11 w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-3 py-2 md:grid-cols-[12rem_minmax(0,1fr)_3.5rem_13rem_minmax(0,1.4fr)] ${sel ? "bg-wash" : ""}`}
                 >
                   <span className="font-display text-[1.375rem] leading-none font-semibold tracking-[-0.02em] md:text-[1.75rem]">

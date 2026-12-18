@@ -48,6 +48,7 @@ export function SentDialog({
   return (
     <div
       aria-hidden={!open}
+      inert={!open}
       className={`fixed inset-0 z-[60] flex items-end justify-center transition-opacity duration-(--duration-base) sm:items-center ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
     >
       <button type="button" aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-ink/25" />

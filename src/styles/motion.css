@@ -98,3 +98,37 @@
     animation: none !important;
   }
 }
+
+/* quality stream: skeleton breathe (opacity only), still under reduced motion. */
+@keyframes gtmx-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  animation: gtmx-breathe 1.6s var(--ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* quality stream: reduced motion turns every slide (transform, translate, scale) into an instant
+   change; colour and opacity fades stay. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color, outline-color !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* quality stream: a screen replacing its own skeleton only fades (the skeleton already slid in). */
+.page-enter[data-dir="fade"] {
+  animation: gtmx-fade var(--duration-quick) linear both;
+}

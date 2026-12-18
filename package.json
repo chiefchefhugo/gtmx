@@ -15,7 +15,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "db:reset": "tsx scripts/reset.ts"
+    "db:reset": "tsx scripts/reset.ts",
+    "e2e": "next build && playwright test",
+    "e2e:run": "playwright test",
+    "perf": "node e2e/perf/measure.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
@@ -33,7 +36,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/papaparse": "^5.5.3",

@@ -13,6 +13,9 @@ const PUBLIC_EXACT = new Set([
   "/manifest.webmanifest",
   "/favicon.ico",
   "/robots.txt",
+  // quality stream: the service worker script and its offline page (no data in either).
+  "/sw.js",
+  "/offline.html",
 ]);
 
 const PUBLIC_PATTERNS: RegExp[] = [

@@ -655,7 +655,7 @@ export function Compose({ ctx, initial, resumeId }: Props) {
           </Button>
         </div>
       )}
-      <div aria-hidden={!sheet} className={`fixed inset-0 z-[55] lg:hidden ${sheet ? "" : "pointer-events-none"}`}>
+      <div aria-hidden={!sheet} inert={!sheet} className={`fixed inset-0 z-[55] lg:hidden ${sheet ? "" : "pointer-events-none"}`}>
         <button type="button" tabIndex={-1} aria-label="Close tools" onClick={() => setSheet(false)} className={`absolute inset-0 bg-ink/25 transition-opacity duration-(--duration-base) ${sheet ? "opacity-100" : "opacity-0"}`} />
         <div
           role="dialog"

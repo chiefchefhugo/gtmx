@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { Hint } from "../ui/hint";
 
 /** Avatar menu (m365 stream): Settings and Sign out. Popover is the one place a shadow is allowed. */
 export function UserMenu({ user, size = "md" }: { user: { initials: string; name: string; meta: string }; size?: "md" | "sm" }) {
@@ -26,11 +27,14 @@ export function UserMenu({ user, size = "md" }: { user: { initials: string; name
 
   async function signOut() {
     await fetch("/api/auth/signout", { method: "POST" }).catch(() => null);
+    // quality stream: drop the offline copy of Today on sign-out.
+    await window.caches?.delete("gtmx-pages").catch(() => null);
     window.location.assign("/signin");
   }
 
   return (
     <div ref={ref} className="relative">
+      <Hint label="Settings and sign out" side="bottom">
       <button
         type="button"
         aria-label={`Account menu for ${user.name}`}
@@ -48,6 +52,7 @@ export function UserMenu({ user, size = "md" }: { user: { initials: string; name
           {user.initials}
         </span>
       </button>
+      </Hint>
       <div
         id={id}
         role="menu"

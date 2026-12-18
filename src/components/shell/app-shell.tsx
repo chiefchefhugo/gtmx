@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hint } from "../ui/hint";
+import { ToastProvider } from "../ui/toast";
 import { CommandPalette } from "../palette/command-palette";
 import { Icon } from "../ui/icon";
 import { NAV, navIndex } from "./nav";
+import { routeSkeleton } from "./route-skeleton";
+import { directionFor, skeletonShownFor } from "./page-transition";
 import { UserMenu } from "./user-menu";
 
 type Badges = Partial<Record<string, { count: number; urgent?: boolean }>>;
@@ -28,7 +31,36 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const active = navIndex(pathname);
+  // quality stream: instant feedback. Any in-app link click moves the tab underline and swaps in
+  // the destination's skeleton in the same frame, while the server renders the next screen.
+  // Cleared when the new path commits (or after 10s, e.g. a cancelled navigation).
+  const [pending, setPending] = useState<{ from: string; href: string } | null>(null);
+  const waiting = pending && pending.from === pathname ? pending.href : null;
+  const active = navIndex(waiting ?? pathname);
+  useEffect(() => {
+    // Capture phase: next/link calls preventDefault in its own handler, so we look before it does.
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      // Only app screens (downloads, /api and public pages keep their normal behaviour).
+      if (!routeSkeleton(url.pathname)) return;
+      setPending({ from: location.pathname, href: url.pathname });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setTimeout(() => setPending(null), 10_000);
+    return () => window.clearTimeout(t);
+  }, [waiting]);
+  const skeleton = waiting ? routeSkeleton(waiting) : null;
+  // The skeleton takes the slide; the real screen then fades in over it.
+  const skeletonDir = waiting ? directionFor(pathname, waiting) : "none";
+  useLayoutEffect(() => skeletonShownFor(skeleton ? waiting : null), [skeleton, waiting]);
   const mobileNav = NAV.filter((n) => n.mobile);
   const mobileActive = mobileNav.findIndex((n) => n === NAV[active]);
 
@@ -51,7 +83,15 @@ export function AppShell({
   }, [active]);
 
   return (
+    <ToastProvider>
     <div className="relative min-h-dvh">
+      {/* quality stream: skip link, first in tab order, visible on focus */}
+      <a
+        href="#content"
+        className="fixed top-2 left-2 z-[80] -translate-y-24 bg-ink px-4 py-3 font-semibold text-paper focus-visible:translate-y-0 print:hidden"
+      >
+        Skip to content
+      </a>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       {/* Desktop top bar */}
       <header className="sticky top-0 z-30 hidden print:!hidden h-(--spacing-topbar) items-center gap-8 border-b border-rule bg-paper/85 px-10 backdrop-blur-md lg:flex">
@@ -101,12 +141,12 @@ export function AppShell({
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-haspopup="dialog"
-            aria-label="Search"
+            aria-keyshortcuts="Meta+K Control+K"
             className="flex h-9 w-48 items-center gap-2 border border-rule bg-warm px-3 text-[13px] text-ink-3 transition-colors duration-(--duration-quick) hover:border-ink"
           >
             <Icon name="search" size={14} />
             <span className="flex-1 text-left">Search</span>
-            <kbd className="font-sans text-[11px]">⌘K</kbd>
+            <kbd aria-hidden className="font-sans text-[11px]">⌘K</kbd>
           </button>
           <Hint label="Hold to talk" side="bottom">
             <button
@@ -127,18 +167,34 @@ export function AppShell({
         <UserMenu user={user} size="sm" />
       </div>
 
-      <div className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0 print:!pb-0">{children}</div>
+      <div id="content" tabIndex={-1} className="pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] outline-none lg:pb-0 print:!pb-0">
+        {skeleton && (
+          <div className="page-enter" data-dir={skeletonDir}>
+            {skeleton}
+          </div>
+        )}
+        {/* Kept mounted (state survives a cancelled navigation), hidden while the skeleton shows. */}
+        <div className={skeleton ? "hidden" : "contents"}>
+          {children}
+        </div>
+      </div>
 
       {/* Phone: search button */}
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        aria-haspopup="dialog"
-        aria-label="Search"
-        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+5.25rem)] z-30 flex size-11 items-center justify-center border border-ink bg-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95 lg:hidden print:hidden"
+      <Hint
+        label="Search everything"
+        side="top"
+        className="fixed right-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+5.25rem)] z-30 inline-flex lg:hidden print:hidden"
       >
-        <Icon name="search" size={20} />
-      </button>
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Search"
+          className="flex size-11 items-center justify-center border border-ink bg-paper transition-transform duration-(--duration-quick) ease-(--ease-out) active:scale-95"
+        >
+          <Icon name="search" size={20} />
+        </button>
+      </Hint>
 
       {/* Phone: voice button */}
       <Hint
@@ -177,7 +233,7 @@ export function AppShell({
             key={item.href}
             href={item.href}
             aria-current={i === mobileActive ? "page" : undefined}
-            className={`flex h-(--spacing-tabbar) flex-col items-center justify-center gap-1 text-[11px] tracking-[0.02em] ${
+            className={`flex h-(--spacing-tabbar) flex-col items-center justify-center gap-1 text-[11px] tracking-[0.02em] transition-opacity duration-(--duration-quick) active:opacity-60 ${
               i === mobileActive ? "font-semibold text-ink" : "font-medium text-ink-3"
             }`}
           >
@@ -187,5 +243,6 @@ export function AppShell({
         ))}
       </nav>
     </div>
+    </ToastProvider>
   );
 }

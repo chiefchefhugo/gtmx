@@ -147,10 +147,10 @@ export default async function AccountPage({ params }: Props) {
 }
 
 function Fact({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  const dt = <dt className="micro">{label}</dt>;
+  // The hint wraps the label text, not the <dt>, so the <dl> stays valid (dt/dd direct in a div).
   return (
     <div className="flex flex-col gap-1">
-      {hint ? <Hint label={hint}>{dt}</Hint> : dt}
+      <dt className="micro">{hint ? <Hint label={hint}>{label}</Hint> : label}</dt>
       <dd className="font-semibold">{value}</dd>
     </div>
   );

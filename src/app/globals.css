@@ -144,3 +144,16 @@
     font-feature-settings: "tnum" 1, "cv11", "ss01";
   }
 }
+
+/* ---- quality stream: preloaded Latin webfonts with metric-matched fallbacks first (src/styles/fonts.ts) ---- */
+:root {
+  --font-sans: var(--font-inter-latin), "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-inter-tight-latin), "Inter Tight Variable", "Inter Tight", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---- quality stream: offline is read-only (see components/shell/service-worker.tsx) ---- */
+html[data-offline] #content :is(button, input, textarea, select, [role="button"], [role="option"]) {
+  pointer-events: none;
+  opacity: 0.45;
+}
+/* ---- end quality stream ---- */
