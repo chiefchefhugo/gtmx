@@ -11,7 +11,8 @@ import { extractKeyDates } from "./dates";
 import { mergeDates, updateAccountMemory } from "./memory";
 import { applyLocationSuggestions, isValidBusinessId, PRH_CREDIT, runResearch, type FetchLike } from "./research";
 import { computeStyleStats, greetingOf, renderStyleCard, signOffOf, updateStyleCard } from "./style";
-import { buildDraftInput } from "./context";
+import { assembleDraftInput } from "../drafting/assemble";
+import { HttpError } from "../http";
 
 const REF = new Date("2026-12-18T09:00:00Z");
 let db: Db;
@@ -233,9 +234,7 @@ describe("research brief", () => {
 describe("draft context", () => {
   it("assembles facts, memory, style card, brief and the formal register", async () => {
     const [c] = await db.insert(S.contacts).values({ accountId, fullName: "Aino Example", email: "aino@esimerkki.example", language: "fi" }).returning();
-    const r = await buildDraftInput(db, c.id, { channel: "email" }, REF);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
+    const r = await assembleDraftInput(db, { contactId: c.id, channel: "email", now: REF });
     expect(r.input.language).toBe("fi");
     expect(r.input.formality).toBe("formal");
     expect(r.input.styleCard).toBe("- Model card");
@@ -244,6 +243,6 @@ describe("draft context", () => {
     expect(r.input.researchBrief).toContain(PRH_CREDIT);
     expect(r.input.account?.name).toBe("Esimerkki Teollisuus Oyj");
     await db.update(S.contacts).set({ doNotContact: true }).where(eq(S.contacts.id, c.id));
-    expect(await buildDraftInput(db, c.id, { channel: "email" }, REF)).toEqual({ ok: false, reason: "do_not_contact" });
+    await expect(assembleDraftInput(db, { contactId: c.id, channel: "email", now: REF })).rejects.toBeInstanceOf(HttpError);
   });
 });

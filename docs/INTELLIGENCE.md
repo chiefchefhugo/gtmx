@@ -117,9 +117,11 @@ real numbers once it runs.
 
 ## Wiring for the drafts route
 
-`buildDraftInput(db, contactId, { channel, language, steer, slots })` in
-`src/server/intelligence/context.ts` gathers facts, memory, the learned style
-card, lines and angles already used (from `message_fingerprints` and sent
-drafts), the latest research brief and the Finnish register (formal unless the
-contact writes with sinä). `POST /api/drafts` can pass its result to
-`getAi(db).draft()`.
+There is one input path: `assembleDraftInput(db, { contactId, channel, ... })`
+in `src/server/drafting/assemble.ts` (used by `generateDraft`, so by
+`POST /api/drafts`). It gathers facts (plus mandate facts), memory, past
+interactions, the learned style card (rules as fallback), lines and angles
+already used (from `message_fingerprints` and sent drafts), the latest fresh
+research brief, the Finnish register (formal unless the contact writes with
+sinä), ranked products with proof points, and the sender from the Settings
+profile (`src/server/drafting/sender.ts`).

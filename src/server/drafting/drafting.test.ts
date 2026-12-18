@@ -175,3 +175,38 @@ describe("markSent", () => {
     expect(ctx?.me?.email).toBe("seller@gtmx.example");
   });
 });
+
+describe("merged draft input (one path for drafts and intelligence)", () => {
+  it("carries the learned style card, brief, recent angles, register, account, profile sender and gate fields", async () => {
+    const [acc] = await db.insert(S.accounts).values({ name: "Rakenne Esimerkki Oyj", nameKey: nameKey("Rakenne Esimerkki Oyj"), industry: "Construction", hqCountry: "FI" }).returning();
+    await db.insert(S.accountFacts).values({ accountId: acc.id, claim: "Runs Microsoft Dynamics in all entities.", source: "import" });
+    const [c] = await db.insert(S.contacts).values({ accountId: acc.id, fullName: "Eero Esimerkki", email: "eero@rakenne.example", language: "fi" }).returning();
+    await db.insert(S.interactions).values({ accountId: acc.id, channel: "email", direction: "inbound", occurredAt: new Date("2026-12-01"), body: "Kiitos, voisitko lähettää sinun materiaalit? Sopisiko sulle tiistai?" });
+    await db.insert(S.drafts).values({ accountId: acc.id, contactId: c.id, channel: "email", language: "fi", angle: "erp", subject: "ERP-hanke", text: "x", status: "sent" });
+    await db.insert(S.researchBriefs).values({ accountId: acc.id, text: "- Dynamics in all entities", staleAfter: new Date("2027-06-01") });
+    await db.update(S.voiceProfiles).set({ styleCard: "- Learned card: short sentences" });
+    await db.insert(S.appSettings).values({ key: "profile", value: { name: "Hugo Example", defaultLanguage: "fi", timeZone: "Europe/Helsinki", emailSignature: "" } });
+    try {
+      const a = await assembleDraftInput(db, { contactId: c.id, now });
+      expect(a.input.styleCard).toBe("- Learned card: short sentences");
+      expect(a.input.researchBrief).toContain("Dynamics");
+      expect(a.input.recentAngles).toEqual(["erp"]);
+      expect(a.input.formality).toBe("informal");
+      expect(a.input.account).toEqual({ name: "Rakenne Esimerkki Oyj", industry: "Construction", country: "FI" });
+      expect(a.input.accountName).toBe("Rakenne Esimerkki");
+      expect(a.input.senderName).toBe("Hugo");
+      expect(a.input.language).toBe("fi");
+      expect(a.input.doNotRepeat).toContain("ERP-hanke");
+      expect(a.input.pastInteractions?.length).toBe(1);
+      expect(a.input.products[0].proofPoints?.length).toBeGreaterThan(0);
+
+      // Without a learned card, the hand-written rules are the fallback.
+      await db.update(S.voiceProfiles).set({ styleCard: null });
+      const b = await assembleDraftInput(db, { contactId: c.id, now });
+      expect(b.input.styleCard).toContain("Lead with the point");
+    } finally {
+      await db.update(S.voiceProfiles).set({ styleCard: null });
+      await db.delete(S.appSettings).where(eq(S.appSettings.key, "profile"));
+    }
+  });
+});

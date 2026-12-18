@@ -29,6 +29,14 @@ export async function getProfile(db: Db): Promise<Profile> {
   return r.success ? r.data : ProfileSchema.parse({});
 }
 
+/** The saved profile, or null when the owner never saved one (callers then fall back to voice_profiles). */
+export async function getSavedProfile(db: Db): Promise<Profile | null> {
+  const [row] = await db.select().from(appSettings).where(eq(appSettings.key, KEY));
+  if (!row) return null;
+  const r = ProfileSchema.safeParse(row.value ?? {});
+  return r.success ? r.data : null;
+}
+
 export async function saveProfile(db: Db, p: Profile): Promise<Profile> {
   const value = ProfileSchema.parse(p);
   await db.insert(appSettings).values({ key: KEY, value }).onConflictDoUpdate({ target: appSettings.key, set: { value } });

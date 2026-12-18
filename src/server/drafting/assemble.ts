@@ -1,8 +1,11 @@
 /**
- * Assembles the grounded DraftInput for one contact from the database:
- * style card, non-expired facts (plus mandate facts derived from the triggers
- * table), account memory, past interactions, doNotRepeat from fingerprints of
- * recent sent mail, and the product library ranked by industry and mandate fit.
+ * The one path that assembles the grounded DraftInput for one contact:
+ * the learned style card (voice_profiles.style_card, falling back to the
+ * rules), non-expired facts (plus mandate facts derived from the triggers
+ * table), account memory, past interactions, the latest fresh research brief,
+ * angles already used with the account, the Finnish register, doNotRepeat from
+ * fingerprints of recent sent mail, the product library ranked by industry and
+ * mandate fit, and the sender from the Settings profile.
  */
 import { and, asc, desc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../db/create";
@@ -10,7 +13,9 @@ import * as S from "../db/schema";
 import { HttpError } from "../http";
 import type { DraftInput } from "../integrations/ai/types";
 import { countryName, type DraftChannel, type DraftLanguage } from "./constants";
+import { SINA_RE, TE_RE } from "../intelligence/style";
 import { opening } from "./gate";
+import { getSenderSettings } from "./sender";
 
 export type AssembleOptions = {
   contactId: string;
@@ -19,6 +24,8 @@ export type AssembleOptions = {
   angle?: string | null;
   steer?: string | null;
   slots?: string[];
+  /** false marks a batch/background draft (refused first when the AI budget is spent). */
+  essential?: boolean;
   now?: Date;
 };
 
@@ -59,7 +66,7 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
   if (contact.status !== "active") throw new HttpError(409, contact.status === "left" ? "This person has left the company" : "This address bounced");
   const accountId = contact.accountId;
 
-  const [[account], factRows, memory, past, mandateRows, productRows, [profile], [me], accountFps, recentFps, sent] = await Promise.all([
+  const [[account], factRows, memory, past, mandateRows, productRows, [profile], sender, accountFps, recentFps, sent, sentDrafts, [brief], inbound] = await Promise.all([
     db.select().from(S.accounts).where(eq(S.accounts.id, accountId)),
     db
       .select()
@@ -83,7 +90,7 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
       .limit(6),
     db.select().from(S.products),
     db.select().from(S.voiceProfiles).limit(1),
-    db.select().from(S.teammates).where(eq(S.teammates.isMe, true)).limit(1),
+    getSenderSettings(db),
     db.select().from(S.messageFingerprints).where(eq(S.messageFingerprints.accountId, accountId)).orderBy(desc(S.messageFingerprints.createdAt)).limit(20),
     db.select().from(S.messageFingerprints).orderBy(desc(S.messageFingerprints.createdAt)).limit(30),
     db
@@ -92,10 +99,28 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
       .where(and(eq(S.interactions.direction, "outbound"), inArray(S.interactions.channel, ["email", "linkedin"]), sql`${S.interactions.body} is not null`))
       .orderBy(desc(S.interactions.occurredAt))
       .limit(200),
+    db
+      .select({ angle: S.drafts.angle, subject: S.drafts.subject })
+      .from(S.drafts)
+      .where(and(eq(S.drafts.accountId, accountId), eq(S.drafts.status, "sent")))
+      .orderBy(desc(S.drafts.updatedAt))
+      .limit(10),
+    db
+      .select({ text: S.researchBriefs.text, staleAfter: S.researchBriefs.staleAfter })
+      .from(S.researchBriefs)
+      .where(eq(S.researchBriefs.accountId, accountId))
+      .orderBy(desc(S.researchBriefs.generatedAt))
+      .limit(1),
+    db
+      .select({ body: S.interactions.body })
+      .from(S.interactions)
+      .where(and(eq(S.interactions.accountId, accountId), eq(S.interactions.direction, "inbound")))
+      .orderBy(desc(S.interactions.occurredAt))
+      .limit(10),
   ]);
   if (!account) throw new HttpError(404, "Account not found");
 
-  const language: DraftLanguage = o.language ?? (contact.language === "fi" ? "fi" : contact.language === "en" ? "en" : profile?.defaultLanguage === "fi" ? "fi" : "en");
+  const language: DraftLanguage = o.language ?? (contact.language === "fi" ? "fi" : contact.language === "en" ? "en" : sender.language);
 
   // One mandate per country, nearest first.
   const seenCountry = new Set<string>();
@@ -119,9 +144,21 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
   const bannedPhrases = profile?.bannedPhrases ?? [];
   const doNotRepeat = dedupe([
     ...bannedPhrases,
-    ...accountFps.flatMap((f) => [...f.phrases, f.callToAction ?? ""]),
+    ...accountFps.flatMap((f) => [...f.phrases, f.callToAction ?? "", f.proofPoint ?? ""]),
+    ...sentDrafts.map((d) => d.subject ?? ""),
     ...recentFps.flatMap((f) => f.phrases.slice(0, 1)),
   ]).slice(0, 40);
+
+  // Angles already used with this account (sent drafts first, then fingerprints), newest first.
+  const recentAngles = dedupe([...sentDrafts.map((d) => d.angle ?? ""), ...accountFps.map((f) => f.angle ?? "")]).slice(0, 6);
+
+  // Finnish register: formal unless the contact's side writes with sinä (or memory says so).
+  const memoryText = memory.map((m) => m.entry).join("\n");
+  const theirText = [...inbound.map((i) => i.body ?? ""), memoryText].join("\n");
+  const sina = theirText.match(SINA_RE)?.length ?? 0;
+  const te = theirText.match(TE_RE)?.length ?? 0;
+  const informalNote = /\b(informal|sinuttelu|first-name terms|use sinä)\b/i.test(memoryText);
+  const formality: DraftInput["formality"] = informalNote || sina > te ? "informal" : "formal";
 
   const recentOpenings = dedupe([...recentFps.flatMap((f) => f.phrases.slice(0, 1)), ...sent.map((s) => opening(s.body ?? ""))]).slice(0, 200);
 
@@ -133,7 +170,8 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
     .slice(0, 2)
     .map((p) => ({ name: p.name, oneLiner: p.oneLiner, proofPoints: p.proofPoints.slice(0, 2) }));
 
-  const styleCard = [
+  // The learned card wins; the hand-written rules (and one example) are the fallback.
+  const styleCard = profile?.styleCard?.trim() || [
     ...(profile?.rules ?? []).map((r) => `- ${r.rule}${r.example ? ` (e.g. "${r.example}")` : ""}`),
     ...(profile?.examples ?? []).slice(0, 1).map((e) => `Example of my writing:\n${e}`),
   ].join("\n");
@@ -162,7 +200,12 @@ export async function assembleDraftInput(db: Db, o: AssembleOptions): Promise<As
       direction: p.direction,
       summary: p.summary ?? p.subject ?? "",
     })),
-    senderName: me?.name?.split(" ")[0],
+    senderName: sender.firstName,
+    account: { name: account.name, industry: account.industry, country: account.hqCountry },
+    researchBrief: brief && (!brief.staleAfter || brief.staleAfter > now) ? brief.text : undefined,
+    recentAngles,
+    formality,
+    essential: o.essential,
   };
   return { input, contact, account, facts, recentOpenings, bannedPhrases };
 }
